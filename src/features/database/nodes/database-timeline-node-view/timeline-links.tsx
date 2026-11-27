@@ -4,9 +4,11 @@ import type { ID } from "src/types";
 import type { TimelinePlacement } from "../../hooks/use-timeline-layout";
 import { ROW_HEIGHT } from "../../hooks/use-timeline-layout";
 import {
+  LINK_SHAPE,
   linkMidpoint,
   linkPath,
   type DependencyEdge,
+  type LinkPoint,
 } from "../../utils/dependencies";
 import { useLinkDraft } from "../../utils/link-draft-store";
 
@@ -16,7 +18,30 @@ export interface LinkedBar extends TimelinePlacement {
 }
 
 /** How far an arrowhead stops short of the bar it points at. */
-const TIP_GAP = 4;
+const TIP_GAP = LINK_SHAPE.gap;
+/** The arms of the chevron at the end of a line. */
+const HEAD = 6;
+/** The dot where a line leaves its bar. Set here rather than in CSS: `r`
+ *  as a style property is newer than the browsers this has to run in. */
+const TAIL = 1.75;
+
+/**
+ * The head, as two strokes rather than a marker.
+ *
+ * A `marker` is sized in stroke widths unless told otherwise, so the old
+ * triangle grew and shrank with the line and had to be filled to be seen at
+ * all. Every route arrives horizontally, pointing right, so the head needs
+ * no orientation of its own: it is two arms meeting at the tip.
+ */
+function Head({ at }: { at: LinkPoint }) {
+  const arm = HEAD * 0.62;
+  return (
+    <path
+      className="db-tl-link__head"
+      d={`M ${at.x - HEAD} ${at.y - arm} L ${at.x} ${at.y} L ${at.x - HEAD} ${at.y + arm}`}
+    />
+  );
+}
 
 /**
  * The arrows between bars: one curve per link, from the end of what blocks
@@ -54,6 +79,8 @@ function TimelineLinksImpl({
       conflict: boolean;
       edge: DependencyEdge;
       at: { x: number; y: number };
+      tail: LinkPoint;
+      head: LinkPoint;
     }[] = [];
     for (const edge of edges) {
       const a = bars[edge.from];
@@ -76,6 +103,8 @@ function TimelineLinksImpl({
         edge,
         at: linkMidpoint(tail, head),
         d: linkPath(tail, head),
+        tail,
+        head,
       });
     }
     return out;
@@ -100,23 +129,7 @@ function TimelineLinksImpl({
       height={height}
       // Not aria-hidden: an arrow carries a button that removes the link.
       role="presentation"
-      // The marker is defined per layer rather than per page: two timelines
-      // on one page would otherwise share one id and the second would point
-      // at the first's.
     >
-      <defs>
-        <marker
-          id="db-tl-arrow"
-          viewBox="0 0 10 10"
-          refX="8"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto-start-reverse"
-        >
-          <path d="M 0 1 L 9 5 L 0 9 z" fill="currentColor" />
-        </marker>
-      </defs>
       {paths.map((p) => (
         <g
           key={p.key}
@@ -129,8 +142,16 @@ function TimelineLinksImpl({
             className="db-tl-link"
             data-conflict={p.conflict || undefined}
             d={p.d}
-            markerEnd="url(#db-tl-arrow)"
           />
+          {/* Where it leaves: a dot on the bar's edge, so a line that runs
+              a long way still shows which bar it started from. */}
+          <circle
+            className="db-tl-link__tail"
+            cx={p.tail.x}
+            cy={p.tail.y}
+            r={TAIL}
+          />
+          <Head at={p.head} />
           {/* A line and a half is nothing to aim at: this one is wide,
               invisible, and the thing the pointer actually meets. */}
           <path className="db-tl-link__grab" d={p.d} />
@@ -161,15 +182,26 @@ function TimelineLinksImpl({
         </g>
       ))}
       {draft && (
-        <path
-          className="db-tl-link db-tl-link--draft"
+        <g
+          className="db-tl-link-group db-tl-link-group--draft"
           data-refused={draft.over && !draft.valid ? "" : undefined}
-          d={linkPath(
-            { x: draft.anchorX, y: draft.anchorY },
-            { x: draft.x, y: draft.y },
-          )}
-          markerEnd="url(#db-tl-arrow)"
-        />
+        >
+          <path
+            className="db-tl-link db-tl-link--draft"
+            data-refused={draft.over && !draft.valid ? "" : undefined}
+            d={linkPath(
+              { x: draft.anchorX, y: draft.anchorY },
+              { x: draft.x, y: draft.y },
+            )}
+          />
+          <circle
+            className="db-tl-link__tail"
+            cx={draft.anchorX}
+            cy={draft.anchorY}
+            r={TAIL}
+          />
+          <Head at={{ x: draft.x, y: draft.y }} />
+        </g>
       )}
     </svg>
   );

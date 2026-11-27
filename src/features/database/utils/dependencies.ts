@@ -174,50 +174,118 @@ export interface LinkPoint {
   y: number;
 }
 
-/** How far an arrow stands off a bar it loops around. */
-const LOOP_OUT = 18;
+/**
+ * The shape of every arrow, in pixels.
+ *
+ * One place, because the drawing is split between this file (the route) and
+ * timeline-links.tsx (the head and the tail), and the two have to agree
+ * about where a line ends.
+ */
+export const LINK_SHAPE = {
+  /** Straight out of the bar before the line is allowed to turn. Nothing
+   *  bends at a bar's own edge: that is what made the old curve look like
+   *  it was being pulled out of the bar rather than leaving it. */
+  stub: 18,
+  /** How round a turn is. 0 would be a right angle. */
+  radius: 15,
+  /** How far short of the next bar the head stops. */
+  gap: 5,
+  /** How far below a row the way round dips, when both ends share one. */
+  detour: 18,
+} as const;
 
 /**
- * The curve from the end of one bar to the start of the next.
+ * The line from the end of one bar to the start of the next.
  *
- * Forwards — the usual way round — it is a single bezier, leaving the right
- * edge horizontally and arriving at the left edge the same way, so it reads
- * as a line between two bars rather than a line across the chart.
+ * Out of the right edge, across to a turn near the far bar, down or up, and
+ * in at the left edge — with the corners rounded. Whatever the bars do, it
+ * leaves and arrives horizontally, so the head always points the same way
+ * and the line never crosses a bar it is not about.
  *
  * A record can also be dated before the thing blocking it ends, which is
- * exactly what the arrow is there to show. The curve then leaves to the
- * right, turns back through the space between the two rows, and comes into
- * the left edge from the left — never through the bars themselves.
+ * exactly what the arrow is there to show. It then leaves right, turns back
+ * along the gap between the two rows, and comes into the left edge from the
+ * left — through the gap, never through the bars.
+ *
+ * It is all straight lines and quarter turns, so it costs nothing to draw a
+ * few hundred of them, and a rounded corner never needs more room than it
+ * has: every radius is clamped to the space the turn is given.
  */
 export function linkPath(a: LinkPoint, b: LinkPoint): string {
+  const { stub, radius, detour } = LINK_SHAPE;
+  const rise = b.y - a.y;
+  const down = rise >= 0 ? 1 : -1;
+  const sameRow = Math.abs(rise) < 0.5;
   const forward = b.x - a.x;
-  if (forward >= LOOP_OUT) {
-    const pull = Math.max(forward * 0.5, 22);
-    return `M ${r(a.x)} ${r(a.y)} C ${r(a.x + pull)} ${r(a.y)}, ${r(b.x - pull)} ${r(b.y)}, ${r(b.x)} ${r(b.y)}`;
+
+  // Along one row, the usual way round: there is nothing to turn.
+  if (sameRow && forward > 0) return `M ${r(a.x)} ${r(a.y)} H ${r(b.x)}`;
+
+  // Room ahead for the whole turn: one step across, at a column near the
+  // bar it is pointing at.
+  if (forward > stub * 2) {
+    const turn = Math.max(a.x + stub, b.x - stub);
+    const rad = Math.min(
+      radius,
+      Math.abs(rise) / 2,
+      turn - a.x,
+      Math.abs(b.x - turn),
+    );
+    return (
+      `M ${r(a.x)} ${r(a.y)} H ${r(turn - rad)} ` +
+      `Q ${r(turn)} ${r(a.y)} ${r(turn)} ${r(a.y + rad * down)} ` +
+      `V ${r(b.y - rad * down)} ` +
+      `Q ${r(turn)} ${r(b.y)} ${r(turn + rad)} ${r(b.y)} H ${r(b.x)}`
+    );
   }
-  const out = a.x + LOOP_OUT;
-  const back = b.x - LOOP_OUT;
-  const mid = (a.y + b.y) / 2;
+
+  // The way round: out, along the gap between the rows, back, and in. Two
+  // ends on one row have no gap between them, so it dips below instead.
+  const out = a.x + stub;
+  const back = b.x - stub;
+  const mid = sameRow ? a.y + detour : (a.y + b.y) / 2;
+  const rad = Math.min(
+    radius,
+    Math.abs(mid - a.y) / 2,
+    Math.abs(b.y - mid) / 2,
+    Math.abs(out - back) / 2,
+    stub,
+  );
   return (
-    `M ${r(a.x)} ${r(a.y)} ` +
-    `C ${r(out + 20)} ${r(a.y)}, ${r(out + 20)} ${r(mid)}, ${r((out + back) / 2)} ${r(mid)} ` +
-    `C ${r(back - 20)} ${r(mid)}, ${r(back - 20)} ${r(b.y)}, ${r(b.x)} ${r(b.y)}`
+    `M ${r(a.x)} ${r(a.y)} H ${r(out - rad)} ` +
+    `Q ${r(out)} ${r(a.y)} ${r(out)} ${r(a.y + rad * down)} ` +
+    `V ${r(mid - rad * down)} ` +
+    `Q ${r(out)} ${r(mid)} ${r(out - rad)} ${r(mid)} ` +
+    `H ${r(back + rad)} ` +
+    `Q ${r(back)} ${r(mid)} ${r(back)} ${r(mid + rad * down)} ` +
+    `V ${r(b.y - rad * down)} ` +
+    `Q ${r(back)} ${r(b.y)} ${r(back + rad)} ${r(b.y)} H ${r(b.x)}`
   );
 }
 
 /**
- * The middle of that curve, where the button to undo the link is put.
+ * The middle of that line, where the button to undo the link is put.
  *
- * Worked out rather than measured off the drawn path: the same two shapes,
- * at halfway. The forward curve leaves and arrives horizontally, so its
- * halfway point is simply the middle of the two ends; the way round is two
- * curves joined, and the join is the middle of it.
+ * Worked out rather than measured off the drawn path, and placed where the
+ * line is going somewhere rather than turning: on the step across, or on
+ * the run back between the rows.
  */
 export function linkMidpoint(a: LinkPoint, b: LinkPoint): LinkPoint {
-  if (b.x - a.x >= LOOP_OUT) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const { stub, detour } = LINK_SHAPE;
+  const sameRow = Math.abs(b.y - a.y) < 0.5;
+  const forward = b.x - a.x;
+  if (sameRow && forward > 0) {
+    return { x: r((a.x + b.x) / 2), y: r(a.y) };
+  }
+  if (forward > stub * 2) {
+    return {
+      x: r(Math.max(a.x + stub, b.x - stub)),
+      y: r((a.y + b.y) / 2),
+    };
+  }
   return {
-    x: (a.x + LOOP_OUT + (b.x - LOOP_OUT)) / 2,
-    y: (a.y + b.y) / 2,
+    x: r((a.x + stub + (b.x - stub)) / 2),
+    y: r(sameRow ? a.y + detour : (a.y + b.y) / 2),
   };
 }
 

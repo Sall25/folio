@@ -157,50 +157,97 @@ describe("a link that would close a loop", () => {
   });
 });
 
-describe("the curve between two bars", () => {
-  const ends = (d: string) => {
-    const nums = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    return {
-      start: { x: nums[0], y: nums[1] },
-      end: { x: nums[nums.length - 2], y: nums[nums.length - 1] },
-    };
+describe("the line between two bars", () => {
+  /** Every number in the path, in the order it is drawn. */
+  const nums = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  /** Every point the pen passes through. H and V carry one number each, so
+   *  the path has to be read by its commands rather than in pairs. */
+  const points = (d: string) => {
+    const at = { x: 0, y: 0 };
+    const out: { x: number; y: number }[] = [];
+    for (const [, cmd, rest] of d.matchAll(/([MHVQ])\s*([-\d.\s]*)/g)) {
+      const n = (rest.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      if (cmd === "M") [at.x, at.y] = n;
+      else if (cmd === "H") at.x = n[0];
+      else if (cmd === "V") at.y = n[0];
+      else {
+        out.push({ x: n[0], y: n[1] }); // the control point counts too
+        [at.x, at.y] = [n[2], n[3]];
+      }
+      out.push({ ...at });
+    }
+    return out;
+  };
+  /** Where the pen is put down, and where it is lifted. */
+  const start = (d: string) => ({ x: nums(d)[0], y: nums(d)[1] });
+  const end = (d: string) => {
+    // Every route ends with a horizontal run into the bar: "… H <x>", at
+    // the height the last vertical left it on.
+    const last = /H (-?\d+(\.\d+)?)\s*$/.exec(d.trim());
+    return Number(last![1]);
   };
 
   it("runs from where it is given to where it is going", () => {
     const d = linkPath({ x: 100, y: 20 }, { x: 300, y: 54 });
-    expect(ends(d).start).toEqual({ x: 100, y: 20 });
-    expect(ends(d).end).toEqual({ x: 300, y: 54 });
+    expect(start(d)).toEqual({ x: 100, y: 20 });
+    expect(end(d)).toBe(300);
   });
 
-  it("is one curve when the next bar starts after this one ends", () => {
+  it("leaves and arrives horizontally, whatever the rows do", () => {
     const d = linkPath({ x: 100, y: 20 }, { x: 300, y: 54 });
-    expect(d.match(/C/g)).toHaveLength(1);
-    // Leaves and arrives horizontally: both handles share their point's y.
-    const nums = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    expect(nums[3]).toBe(20); // first handle, on the start's line
-    expect(nums[5]).toBe(54); // second handle, on the end's line
+    // Straight out of the bar first: the second command is a horizontal.
+    expect(d).toMatch(/^M 100 20 H /);
+    // And a horizontal into the next one.
+    expect(d).toMatch(/H 300$/);
+  });
+
+  it("turns near the bar it points at, not halfway across the chart", () => {
+    // The old curve pulled by half the distance, so the further apart the
+    // bars the lazier the sweep. The turn now sits a stub short of the
+    // target however long the run is.
+    const near = linkPath({ x: 100, y: 20 }, { x: 300, y: 54 });
+    const far = linkPath({ x: 100, y: 20 }, { x: 900, y: 54 });
+    const turnOf = (d: string) => nums(d)[3]; // the first corner's control x
+    expect(turnOf(near)).toBe(300 - 18);
+    expect(turnOf(far)).toBe(900 - 18);
   });
 
   it("goes round when the next bar starts first", () => {
     // The whole point of the arrow: it says the dates are the wrong way
     // round. It must not be drawn straight through the two bars.
     const d = linkPath({ x: 300, y: 20 }, { x: 120, y: 54 });
-    expect(d.match(/C/g)).toHaveLength(2);
-    const xs = d
-      .match(/-?\d+(\.\d+)?\s\d+(\.\d+)?/g)!
-      .map((p) => Number(p.split(" ")[0]));
+    const xs = points(d).map((p) => p.x);
     expect(Math.max(...xs)).toBeGreaterThan(300); // out past the first bar
     expect(Math.min(...xs)).toBeLessThan(120); // and back past the second
+    // Along the gap between the two rows, not across either of them.
+    expect(d).toContain(" 37 "); // (20 + 54) / 2
   });
 
   it("goes round when the two bars only just meet", () => {
-    // A gap too small for a curve to turn in still gets the long way round.
-    expect(
-      linkPath({ x: 100, y: 20 }, { x: 110, y: 54 }).match(/C/g),
-    ).toHaveLength(2);
-    expect(
-      linkPath({ x: 100, y: 20 }, { x: 140, y: 54 }).match(/C/g),
-    ).toHaveLength(1);
+    const round = linkPath({ x: 100, y: 20 }, { x: 110, y: 54 });
+    const across = linkPath({ x: 100, y: 20 }, { x: 140, y: 54 });
+    // Four corners the way round, two when there is room to step across.
+    expect(round.match(/Q/g)).toHaveLength(4);
+    expect(across.match(/Q/g)).toHaveLength(2);
+  });
+
+  it("is a straight line along a row, and a dip below it going back", () => {
+    expect(linkPath({ x: 100, y: 40 }, { x: 260, y: 40 })).toBe(
+      "M 100 40 H 260",
+    );
+    const back = linkPath({ x: 260, y: 40 }, { x: 100, y: 40 });
+    expect(back.match(/Q/g)).toHaveLength(4);
+    expect(back).toContain(" 58 "); // the dip, 18 below the row
+  });
+
+  it("never asks for a corner rounder than the room it has", () => {
+    // Bars on neighbouring rows a hair apart: a 15px corner would overshoot
+    // the 2px between them and draw a loop.
+    const ys = points(linkPath({ x: 100, y: 20 }, { x: 300, y: 22 })).map(
+      (p) => p.y,
+    );
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(20);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(22);
   });
 
   it("carries no more digits than a screen can show", () => {
@@ -335,16 +382,18 @@ describe("a link in trouble", () => {
 // ── Where the button that unlinks sits ───────────────────────────────────
 
 describe("the middle of a link", () => {
-  it("is halfway between the two ends, the usual way round", () => {
+  it("sits on the step across, the usual way round", () => {
+    // Where the line is going somewhere rather than turning: the column it
+    // steps down, halfway between the two rows.
     expect(linkMidpoint({ x: 100, y: 20 }, { x: 300, y: 60 })).toEqual({
-      x: 200,
+      x: 282,
       y: 40,
     });
   });
 
-  it("is on the curve, not merely between the ends, going round", () => {
-    // Going round, the path is two curves joined; the join is its middle,
-    // and it sits between the two bars rather than on top of either.
+  it("is on the line, not merely between the ends, going round", () => {
+    // Going round, the button belongs on the run between the two rows
+    // rather than on top of either bar.
     const a = { x: 300, y: 20 };
     const b = { x: 120, y: 60 };
     const mid = linkMidpoint(a, b);
@@ -353,10 +402,17 @@ describe("the middle of a link", () => {
     expect(mid.x).toBeLessThan(a.x);
   });
 
-  it("stays put when the two ends share a row", () => {
+  it("stays on the row when both ends share one", () => {
     expect(linkMidpoint({ x: 100, y: 40 }, { x: 260, y: 40 })).toEqual({
       x: 180,
       y: 40,
+    });
+  });
+
+  it("follows the dip when a link along one row goes backwards", () => {
+    expect(linkMidpoint({ x: 260, y: 40 }, { x: 100, y: 40 })).toEqual({
+      x: 180,
+      y: 58,
     });
   });
 });

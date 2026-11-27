@@ -309,18 +309,41 @@ $tl-header-height: 61; // fallback for --tl-header-height (TOTAL_HEADER_HEIGHT)
   // clipped at the layer's edge.
   overflow: visible;
   z-index: 2;
-  color: var(--tt-gray-light-a-400);
+  // The line, the dot it leaves from and the head it arrives with all take
+  // this colour: one declaration decides how loud a link is.
+  color: rgba(40, 44, 51, 0.4);
 
   .dark & {
-    color: var(--tt-gray-dark-a-400);
+    color: rgba(244, 244, 255, 0.4);
   }
 }
 
 .db-tl-link {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  // A hairline. The shape carries the meaning — where it leaves, where it
+  // turns, where it arrives — and a heavier line only makes a chart with
+  // many links harder to read.
+  stroke-width: 1;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Where the line leaves the bar. Its radius is an attribute, not a style:
+// timeline-links.tsx sets it, so it works wherever the app runs.
+.db-tl-link__tail {
+  fill: currentColor;
+  stroke: none;
+}
+
+// Where it arrives: two strokes, not a filled triangle, and never scaled
+// by the line's own weight.
+.db-tl-link__head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 // An arrow is a thing to read, but it can also be taken away: the layer
@@ -337,9 +360,18 @@ $tl-header-height: 61; // fallback for --tl-header-height (TOTAL_HEADER_HEIGHT)
   cursor: pointer;
 }
 
-.db-tl-link-group[data-held] .db-tl-link {
-  stroke-width: 2;
+// Under the pointer: the colour is set on the group, so the dot and the
+// head follow the line instead of staying grey behind it.
+.db-tl-link-group[data-held] {
   color: var(--tt-brand-color-400);
+
+  .db-tl-link {
+    stroke-width: 1.75;
+  }
+
+  .db-tl-link__head {
+    stroke-width: 1.75;
+  }
 }
 
 // The button that unlinks, at the middle of the arrow it belongs to.
@@ -373,20 +405,24 @@ $tl-header-height: 61; // fallback for --tl-header-height (TOTAL_HEADER_HEIGHT)
 
 // A link whose two records overlap: the one waiting starts before the one
 // blocking it has finished, which is the plan contradicting itself. Red,
-// arrowhead included — the marker paints itself in currentColor.
+// head and tail included: they inherit the colour from the line's group.
 .db-tl-link[data-conflict] {
   color: var(--tt-color-red-inc-1, #ef4444);
+  stroke: var(--tt-color-red-inc-1, #ef4444);
 }
 
 // The one being drawn: dashed while the pointer is down, and red where it
 // would make a record wait on itself (or is already there).
-.db-tl-link--draft {
-  stroke-dasharray: 4 4;
+.db-tl-link-group--draft {
   color: var(--tt-brand-color-400);
 
   &[data-refused] {
     color: var(--tt-color-red-inc-1, #ef4444);
   }
+}
+
+.db-tl-link--draft {
+  stroke-dasharray: 4 4;
 }
 
 // ── The dots a dependency is drawn from ────────────────────────────────────
