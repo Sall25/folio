@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
   CellValue,
@@ -100,7 +100,7 @@ function TimelineBarInner({
   blockingByRecord: Record<string, string[]>;
 }) {
   const { nodeRef, isResizing, startWidth } = useResizableNode();
-  const { drag, isDragging, handlers } = useTimelineBarDrag({
+  const { isDragging, handlers } = useTimelineBarDrag({
     index,
     rowCount,
     cellWidth,
@@ -119,6 +119,13 @@ function TimelineBarInner({
     blockingByRecord,
     setCellValue,
   });
+
+  // Rebuilt only when the record or the view's choice of properties
+  // changes, not on every render of the bar.
+  const otherProps = useMemo(
+    () => cardProperties(properties, record, view),
+    [properties, record, view],
+  );
 
   const adjusting = isDragging || isResizing;
   useEffect(() => {
@@ -144,12 +151,10 @@ function TimelineBarInner({
       style={{
         top: (held ? held.top : rowTop(index)) - 2.2,
         left: held ? held.left : placement.left,
-        // Where the card would land, while the pointer is still down.
-        // A transform, so the drag costs no layout and the card it is
-        // standing in for stays where it is until the drop commits.
-        transform: drag
-          ? `translate(${drag.columns * cellWidth}px, ${drag.rows * ROW_HEIGHT}px)`
-          : undefined,
+        // No transform here. While the pointer is down the drag writes one
+        // straight to this element, once a frame (use-timeline-bar-drag.ts):
+        // a card carries its record's cells, and re-rendering those to move
+        // a box was the whole cost of the gesture.
         // While the handle is being dragged the provider sets the width on
         // this element directly, and a width from here would snap it back
         // to the dates on every render until the drag ends. Not none at
@@ -174,7 +179,7 @@ function TimelineBarInner({
         clippedLeft={placement.clippedLeft}
         clippedRight={placement.clippedRight}
         canResize
-        otherProps={cardProperties(properties, record, view)}
+        otherProps={otherProps}
         properties={properties}
       />
 
@@ -237,13 +242,17 @@ export function TimelineBar({
   }, [held]);
 
   // This database's gantt, not another one's: a page can hold several, and
-  // a bar belongs in the grid of its own.
-  const scope = databaseId
-    ? document.querySelector<HTMLElement>(`[data-database-id="${databaseId}"]`)
-    : null;
-  const gantt = (scope ?? document).querySelector<HTMLElement>(
-    ".db-tl-gantt__body",
-  );
+  // a bar belongs in the grid of its own. Looked up when the database
+  // changes rather than on every render: this ran twice per render, and a
+  // drag used to render a hundred times a second.
+  const gantt = useMemo(() => {
+    const scope = databaseId
+      ? document.querySelector<HTMLElement>(
+          `[data-database-id="${databaseId}"]`,
+        )
+      : null;
+    return (scope ?? document).querySelector<HTMLElement>(".db-tl-gantt__body");
+  }, [databaseId]);
   if (!gantt) return null;
 
   // A column is an hour in the Day timeframe and a day everywhere else, so

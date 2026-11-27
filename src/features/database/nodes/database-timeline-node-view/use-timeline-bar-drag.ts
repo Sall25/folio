@@ -1,4 +1,9 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { ROW_HEIGHT, type CellUnit } from "../../hooks/use-timeline-layout";
 
 // Dragging a card.
@@ -49,7 +54,35 @@ export function useTimelineBarDrag({
 }: Options) {
   const origin = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
-  const [drag, setDrag] = useState<BarDragState | null>(null);
+  // Where the card is being dragged to, and the box it is drawn in.
+  //
+  // Not state. A card carries its record's name and its properties, and
+  // every one of those is a cell that would be rendered again on every
+  // pointer move — a hundred times a second, to move a box that only needs
+  // a transform. The move is written straight to the element instead, once
+  // per frame, and React hears about the gesture twice: when it starts and
+  // when it ends.
+  const box = useRef<HTMLElement | null>(null);
+  const at = useRef<BarDragState>({ columns: 0, rows: 0 });
+  const frame = useRef<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const paint = () => {
+    frame.current = null;
+    const el = box.current;
+    if (!el) return;
+    const { columns, rows } = at.current;
+    el.style.transform = `translate(${columns * cellWidth}px, ${rows * ROW_HEIGHT}px)`;
+  };
+
+  const stopPainting = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  };
+
+  // A card unmounted mid-drag — a filter changing underneath, a view
+  // switching — leaves a frame booked against an element that has gone.
+  useEffect(() => stopPainting, []);
 
   /** Snapped to columns and rows, and kept inside the list. */
   const stateAt = (e: { clientX: number; clientY: number }): BarDragState => {
@@ -87,12 +120,16 @@ export function useTimelineBarDrag({
       Math.abs(e.clientY - from.y) < THRESHOLD
     )
       return;
+    const el = e.currentTarget as HTMLElement;
     if (!moved.current) {
       moved.current = true;
+      box.current = el;
+      // The one render the gesture costs: it is what puts the ring on the
+      // card and marks its row in the table beside the grid.
+      setDragging(true);
       // Now that it is a drag, the pointer belongs to this card: it keeps
       // receiving moves after it has been dragged off itself, and the drop
       // still arrives if it ends somewhere else entirely.
-      const el = e.currentTarget as HTMLElement;
       if (typeof el.setPointerCapture === "function") {
         try {
           el.setPointerCapture(e.pointerId);
@@ -104,14 +141,24 @@ export function useTimelineBarDrag({
     }
     // The caret has no business here: this is a card, not text.
     e.preventDefault();
-    setDrag(stateAt(e));
+    at.current = stateAt(e);
+    // One paint per frame, whatever the pointer's rate: a trackpad can
+    // report faster than the screen can draw.
+    if (frame.current === null) frame.current = requestAnimationFrame(paint);
   }
 
   function onPointerUp(e: ReactPointerEvent) {
     const was = moved.current;
     const state = stateAt(e);
     origin.current = null;
-    setDrag(null);
+    stopPainting();
+    // The card goes back to being placed by its dates: the drop writes
+    // them, and until they land the bar is held where it was put
+    // (timeline-bar.tsx).
+    if (box.current) box.current.style.transform = "";
+    box.current = null;
+    at.current = { columns: 0, rows: 0 };
+    if (was) setDragging(false);
     if (!was) return;
     if (state.columns !== 0 || state.rows !== 0) onDrop(state);
   }
@@ -125,8 +172,7 @@ export function useTimelineBarDrag({
   }
 
   return {
-    drag,
-    isDragging: drag !== null,
+    isDragging: dragging,
     handlers: {
       onPointerDown,
       onPointerMove,
