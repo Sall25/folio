@@ -181,3 +181,390 @@
   gap: 4px;
   /* no overflow — nothing clips the chip dropdowns */
 }
+// ── Where the bar sits ──────────────────────────────────────────────────────
+// Two places, chosen by the person and kept on their machine
+// (utils/selection-bar-place.ts). Both are fixed to the window rather than
+// laid into the view: a database can be anywhere down a long page, and a
+// bar that scrolls away with it is a bar you have to go and find.
+//
+// The bar's own contents are unchanged in both — the same count, the same
+// property chips, the same actions. Only the box moves.
+
+// Below what is on show. Takes no room, and reads the same in every view.
+.db-selection-toolbar[data-place="float"] {
+  position: fixed;
+  z-index: 50;
+  top: auto;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  max-width: min(960px, calc(100vw - 32px));
+  animation: db-selection-bar-rise 120ms ease;
+}
+
+// Beside it, where there is room to name the records in hand. As tall as
+// what it holds, not as tall as the window: a column of mostly nothing
+// reads as a panel that failed to load.
+.db-selection-toolbar[data-place="rail"] {
+  position: fixed;
+  z-index: 50;
+  top: 96px;
+  left: auto;
+  right: 16px;
+  bottom: auto;
+  max-height: calc(100vh - 112px);
+  align-items: stretch;
+  width: 252px;
+  max-width: calc(100vw - 32px);
+  animation: db-selection-bar-slide 120ms ease;
+
+  .db-selection-toolbar__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 8px;
+    overflow-y: auto;
+  }
+
+  // The rules between the bar's own groups are horizontal here — those
+  // ones only. The ones between the buttons inside a group stay upright,
+  // or every action lands on a line of its own.
+  > .db-selection-toolbar__row > .tiptap-separator[data-orientation="vertical"] {
+    width: 100%;
+    height: 1px;
+    align-self: stretch;
+  }
+
+  .db-selection-toolbar__lead,
+  .db-selection-toolbar__scroll,
+  .db-selection-toolbar__actions {
+    width: 100%;
+  }
+
+  .db-selection-toolbar__lead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // One property to a line, left-aligned, and no rules between them: the
+  // chips are a list here, not a row, and a rule every other chip in a
+  // wrapped row is what made it look like spilled type.
+  .db-selection-toolbar__props {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 1px;
+    overflow-x: visible;
+    max-height: 34vh;
+    overflow-y: auto;
+
+    > .tiptap-separator {
+      display: none;
+    }
+
+    .db-selection-toolbar__chip,
+    button.db-selection-toolbar__chip {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    input.db-selection-toolbar__input {
+      width: 100%;
+    }
+  }
+
+  // One row along the bottom, as they are in the floating bar.
+  .db-selection-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding-top: 2px;
+  }
+}
+
+// A row has no room for the list, whatever is rendered into it.
+.db-selection-toolbar[data-place="float"] .db-selection-toolbar__list {
+  display: none;
+}
+
+// The records in hand, named. Rail only — a row has no room for this.
+.db-selection-toolbar__list {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--tt-border-color);
+  border-bottom: 1px solid var(--tt-border-color);
+
+  li {
+    padding: 3px 8px;
+    font-size: 13px;
+    color: var(--tt-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// "Only these" — the database cut down to what was picked. A button,
+// because dropping it is the thing you want next.
+button.db-selection-toolbar__set {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin: 0 0 0 4px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--tt-selection-color);
+  color: var(--tt-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 45%,
+      transparent
+    );
+  }
+}
+
+@keyframes db-selection-bar-rise {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes db-selection-bar-slide {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-selection-toolbar[data-place="float"],
+  .db-selection-toolbar[data-place="rail"] {
+    animation: none;
+  }
+}
+
+// A phone has no room for a rail, and little for a wide bar: both become a
+// strip across the bottom.
+@media (max-width: 640px) {
+  .db-selection-toolbar[data-place="rail"],
+  .db-selection-toolbar[data-place="float"] {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    transform: none;
+    animation: none;
+
+    .db-selection-toolbar__row {
+      flex-direction: row;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    .db-selection-toolbar__list {
+      display: none;
+    }
+  }
+}
+
+
+// ── The rail's own parts ────────────────────────────────────────────────────
+
+// Picked up by this, and put away from it. The whole strip is the handle,
+// so there is no hunting for a few pixels of it.
+.db-selection-toolbar__grip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 2px 4px;
+  margin: -2px -2px 0;
+  border-radius: var(--tt-radius-sm);
+  cursor: grab;
+  touch-action: none;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+
+  .db-selection-toolbar__count {
+    padding: 0 2px;
+  }
+
+  // The one that puts it away sits at the end of the strip.
+  > button:last-child {
+    margin-left: auto;
+  }
+}
+
+.db-selection-toolbar[data-moving] {
+  // Carried: no transition under the pointer, and above everything.
+  transition: none;
+  animation: none;
+  z-index: 60;
+  cursor: grabbing;
+
+  .db-selection-toolbar__grip {
+    cursor: grabbing;
+  }
+}
+
+// Where it would land, drawn against the side it would stick to.
+.db-selection-dock {
+  position: fixed;
+  top: 72px;
+  bottom: 16px;
+  width: 252px;
+  border: 1px dashed
+    color-mix(in srgb, var(--tt-brand-color-400) 55%, transparent);
+  border-radius: var(--tt-radius-md);
+  background: var(--tt-selection-color);
+  pointer-events: none;
+  z-index: -1;
+
+  &[data-edge="left"] {
+    left: 0;
+  }
+
+  &[data-edge="right"] {
+    right: 0;
+  }
+}
+
+// Which record the values belong to: all of them, or the one that is lit.
+// The list is the scope control, which is why it sits above the chips.
+// `button.` and the explicit height beat the app's own button rules, which
+// centre their contents and give them a height of their own.
+button.db-selection-toolbar__pick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: var(--tt-radius-sm);
+  background: transparent;
+  color: var(--tt-text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+
+  > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > span:last-child:not(:first-child) {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: var(--tt-gray-light-a-100, rgba(0, 0, 0, 0.04));
+  }
+
+  .dark &:hover {
+    background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.06));
+  }
+
+  &[data-on] {
+    background: var(--tt-selection-color);
+  }
+
+  &--all {
+    font-weight: 600;
+  }
+}
+
+// Put away. Sticks to the side it was left at, carries the count, and
+// points the way it opens.
+button.db-selection-tab {
+  position: fixed;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  top: 120px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 5px;
+  border: 1px solid var(--tt-border-color);
+  background: var(--tt-gray-light-50);
+  color: var(--tt-brand-color-400);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--tt-shadow-elevated-md);
+  cursor: pointer;
+
+  .dark & {
+    background: var(--tt-gray-dark-100);
+  }
+
+  &[data-edge="left"] {
+    left: 0;
+    border-left: 0;
+    border-radius: 0 var(--tt-radius-md) var(--tt-radius-md) 0;
+  }
+
+  &[data-edge="right"] {
+    right: 0;
+    border-right: 0;
+    border-radius: var(--tt-radius-md) 0 0 var(--tt-radius-md);
+  }
+
+  &:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 45%,
+      transparent
+    );
+  }
+
+  .tiptap-button-icon {
+    color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  }
+}
+
+// A panel docked to a side has a straight edge against it.
+.db-selection-toolbar[data-dock="right"] {
+  border-radius: var(--tt-radius-md) 0 0 var(--tt-radius-md) !important;
+}
+
+.db-selection-toolbar[data-dock="left"] {
+  left: 0;
+  right: auto;
+  border-radius: 0 var(--tt-radius-md) var(--tt-radius-md) 0 !important;
+}
+
+// Loose: as tall as it needs, wherever it was left (the node carries its
+// own left/top).
+.db-selection-toolbar[data-place="rail"]:not([data-dock]) {
+  bottom: auto;
+  right: auto;
+}

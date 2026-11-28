@@ -448,6 +448,15 @@ interface BaseView {
   subItems?: SubItemsSettings;
   /** How this view shows dependencies (when the database has them). */
   dependencies?: DependenciesSettings;
+  /**
+   * The records this view is cut down to — a working set someone pinned,
+   * which is a filter nobody had to write ("the twelve things from
+   * Tuesday's meeting"). Absent is the ordinary state: every record.
+   *
+   * A set made in passing is not this: it lives for the session only
+   * (utils/working-set.ts). Pinning one is an edit, made once, on purpose.
+   */
+  workingSet?: ID[];
 }
 
 /** A view's dependency settings (View options › Dependencies). */

@@ -28,6 +28,7 @@ import { useDatabaseTitle } from "../hooks/use-database-title";
 import { useNewRowEditState } from "./new-row-edit-context";
 import { useVisibleSelection } from "../hooks/use-visible-selection";
 import { useResolvedRecords } from "../hooks/use-resolved-records";
+import { setWorkingSet } from "../utils/working-set";
 import { useTableLayout } from "../hooks/use-table-layout";
 import { useRecordCreation } from "../hooks/use-record-creation";
 import { CardActionsProvider, TimelineViewProvider } from ".";
@@ -144,7 +145,13 @@ export function DatabaseProvider({
     peopleCounts,
     subItems,
     parentPropertyId,
-  } = useResolvedRecords(resolvedRecords, source, db, editingRecordId);
+  } = useResolvedRecords(
+    resolvedRecords,
+    source,
+    db,
+    editingRecordId,
+    attrs.id,
+  );
   const { tableLayout, groupProp } = useTableLayout(sortedRecords, source, db);
 
   const { listLayout } = useListLayout(sortedRecords, source, db);
@@ -168,6 +175,15 @@ export function DatabaseProvider({
     () => sortedRecords.filter((r) => visibleSelection.includes(r.id)),
     [sortedRecords, visibleSelection],
   );
+
+  // A set pinned to the view is on as soon as the view is: that is what
+  // pinning bought (utils/working-set.ts). A set made in passing is not
+  // here — it belongs to the tab, not to the page.
+  const pinnedSet = db.activeView?.workingSet;
+  useEffect(() => {
+    if (pinnedSet) setWorkingSet(attrs.id, pinnedSet);
+    else setWorkingSet(attrs.id, null);
+  }, [attrs.id, pinnedSet]);
 
   const activeView = db.activeView;
   const onUpdateView = useCallback(

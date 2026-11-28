@@ -13,6 +13,7 @@ import {
   matchesPeopleFilter,
   type AssigneeCounts,
 } from "../utils/assignee";
+import { useWorkingSet } from "../utils/working-set";
 import {
   countsSubItems,
   layoutSubItems,
@@ -42,21 +43,33 @@ export function useResolvedRecords(
   source: DataSource | null,
   db: UseDatabaseReturn,
   editingRecordId: string | null,
+  /** Whose working set to honour, when one is on (utils/working-set.ts). */
+  databaseId?: ID | null,
 ): ResolvedRecords {
   const activeView = db.activeView;
   // For the "Me" person filter.
   const meId = useSession().session?.user.id ?? null;
   // For relation filters and sorts, which go by the linked pages' titles.
   const titleOf = usePageTitles();
+  // "Only these": the database cut down to a handful someone picked, which
+  // is a filter nobody had to write. Before the view's own filters, because
+  // it is a smaller question than they are — and here, in the one place
+  // every view reads its records from, so a set made in the graph is the
+  // set the timeline draws.
+  const set = useWorkingSet(databaseId);
 
   return useMemo(() => {
     const props = source?.properties ?? [];
 
+    const chosen = set
+      ? resolvedRecords.filter((r) => set.includes(r.id))
+      : resolvedRecords;
+
     const filtered = activeView?.filters?.length
-      ? resolvedRecords.filter((r) =>
+      ? chosen.filter((r) =>
           recordMatchesFilters(r, activeView.filters, props, { meId, titleOf }),
         )
-      : resolvedRecords;
+      : chosen;
 
     const q = db.searchQuery.trim().toLowerCase();
     const searched = q
@@ -123,5 +136,6 @@ export function useResolvedRecords(
     db.personFilter,
     db.openRows,
     source?.id,
+    set,
   ]);
 }
