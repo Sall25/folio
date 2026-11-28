@@ -232,6 +232,7 @@ export function SelectionToolbar({
             onDraftChange={setDraft}
             onEdit={setEditingId}
             onSetValue={onSetValue}
+            withValues={rail}
           />
         </div>
 

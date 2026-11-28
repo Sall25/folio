@@ -61,6 +61,8 @@
 }
 
 .folio-panel__title {
+  flex: 1 1 auto;
+  text-align: left;
   font-size: 13px;
   font-weight: 600;
   color: var(--tt-text-primary);
@@ -78,14 +80,11 @@
   max-width: 40%;
 }
 
-// The one that puts it away, and the one that unpins it, sit at the end.
-.folio-panel__grip > button:nth-last-of-type(1),
-.folio-panel__grip > button:nth-last-of-type(2) {
+// The title takes the room, so the buttons end up at the end of the strip
+// without being pushed there by a margin that depends on how many of them
+// there are.
+.folio-panel__grip > button {
   flex: none;
-}
-
-.folio-panel__grip > button:first-of-type {
-  margin-left: auto;
 }
 
 .folio-panel__body {
