@@ -7,6 +7,7 @@ import { useRecordRowState } from "../../utils/record-selection-store";
 import { recordSelection } from "../../utils/record-selection-store";
 import { beginRowDragSelect } from "../../utils/row-drag-select";
 import { useRowAnchor } from "../../hooks/use-row-anchor";
+import { useRecordPick } from "../../hooks/use-record-pick";
 import {
   observeRecord,
   showsRecordsAsRows,
@@ -20,6 +21,8 @@ import { CalendarEventBar } from "../database-calendar-node-view/calendar-event-
 /** One object, so a record with no links doesn't re-render on every
  *  publish. */
 const EMPTY_BLOCKING: Record<string, string[]> = {};
+/** Stable, so the pick handler is not rebuilt on every render. */
+const EMPTY_ORDER: string[] = [];
 
 function resetBoxOverrides(box: HTMLElement) {
   box.style.removeProperty("display");
@@ -51,6 +54,14 @@ export default function DatabaseRecordNodeView({
   const { isSelected, isHovered, isAdjusting } = useRecordRowState(
     databaseId,
     recordId,
+  );
+  // A press on this record's card or bar: a pick, or the press that opens
+  // it. Rows have their own gesture (row-drag-select.ts); the other views
+  // draw a record as one element and share this one.
+  const onPick = useRecordPick(
+    databaseId,
+    recordId,
+    data?.sortedRecordIds ?? EMPTY_ORDER,
   );
   const [wrapperEl, setWrapperEl] = useState<HTMLElement | null>(null);
 
@@ -285,6 +296,8 @@ export default function DatabaseRecordNodeView({
         {segments.map((segment, i) => (
           <CalendarEventBar
             key={i}
+            selected={isSelected}
+            onPick={onPick}
             record={record}
             view={view}
             segment={segment}
@@ -327,6 +340,8 @@ export default function DatabaseRecordNodeView({
         draggable="true"
       >
         <BoardCardBody
+          selected={isSelected}
+          onPick={onPick}
           record={record}
           properties={properties}
           titleProp={titleProp}

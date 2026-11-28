@@ -1,4 +1,12 @@
-import { memo, useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type {
   DatabaseProperty,
@@ -48,6 +56,8 @@ import {
   type Camera,
 } from "../../utils/graph-camera";
 import { useGraphCanvas } from "./use-graph-canvas";
+import { pickRecord, type PickModifiers } from "../../hooks/use-record-pick";
+import { useRecordSelection } from "../../utils/record-selection-store";
 import { useGraphConnect, relationIdsOf } from "./use-graph-connect";
 import { ViewStage } from "../../components/view-stage";
 import "./database-graph-node-view.scss";
@@ -70,7 +80,7 @@ const LABEL_ZOOM = 0.7;
 
 function DatabaseGraphNodeViewImpl() {
   const { t } = useTranslation();
-  const { db, source, sortedRecords } = useDatabaseContext();
+  const { db, source, sortedRecords, attrs } = useDatabaseContext();
   const view = db.activeView?.type === "graph" ? db.activeView : undefined;
   const openRecord = useOpenRecord(db.activeView);
   const { setCellValue, updatePropertiesAsync } = useDataSource(source?.id);
@@ -287,6 +297,29 @@ function DatabaseGraphNodeViewImpl() {
     [graph.nodes, graph.neighbours, session.picked, view?.id],
   );
 
+  // ── The database's selection, which every view of it shares ──────────
+  // A page in the graph is one of this database's records, so a press with
+  // ⌘ or ⇧ picks it into the same set the table and the board pick into
+  // (hooks/use-record-pick.ts). Pages drawn here that belong to another
+  // database are not this database's to pick: they open, as they did.
+  const selected = useRecordSelection(attrs.id ?? null);
+  const inSet = useMemo(() => new Set(selected), [selected]);
+  const ownIds = useMemo(
+    () => sortedRecords.map((r) => r.id),
+    [sortedRecords],
+  );
+  // Which modifiers the press carried. The canvas tells us a node was
+  // opened, not how: it is a gesture that may have begun as a drag, and by
+  // the time it is known to be a press the event is long gone.
+  const mods = useRef<PickModifiers>({});
+  const openOrPick = useCallback(
+    (id: ID) => {
+      if (pickRecord(attrs.id ?? null, id, ownIds, mods.current)) return;
+      openRecord(id);
+    },
+    [attrs.id, ownIds, openRecord],
+  );
+
   const canvas = useGraphCanvas({
     box: BOX,
     viewId: view?.id,
@@ -295,11 +328,25 @@ function DatabaseGraphNodeViewImpl() {
     onMoveNode: pinNode,
     // While two pages are being picked, a press picks rather than opens:
     // the one gesture a canvas has, lent to the question being asked.
-    onOpen: session.pathMode ? pick : openRecord,
+    onOpen: session.pathMode ? pick : openOrPick,
     onUnpin: unpinNode,
     canLink: connect.canLink,
     onLink: connect.link,
   });
+
+  // Every press through this first, so the modifiers are in hand by the
+  // time the canvas says the node was opened rather than dragged.
+  const onNodePress = useCallback(
+    (event: React.PointerEvent, id: ID) => {
+      mods.current = {
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        shiftKey: event.shiftKey,
+      };
+      canvas.onNodePointerDown(event, id);
+    },
+    [canvas],
+  );
 
   // The wheel, listened for by hand: React's own wheel is passive, and a
   // zoom that cannot stop ⌘-wheel from zooming the whole page with it is
@@ -645,6 +692,7 @@ function DatabaseGraphNodeViewImpl() {
                     canvas.gesture.moving === node.id
                   }
                   isPicked={session.picked.includes(node.id)}
+                  isInSet={inSet.has(node.id)}
                   isHeld={held === node.id}
                   isMoving={canvas.gesture.moving === node.id}
                   isPlaced={!!view?.pinned?.[node.id]}
@@ -658,7 +706,7 @@ function DatabaseGraphNodeViewImpl() {
                         : undefined
                   }
                   onHold={setHeld}
-                  onPointerDown={canvas.onNodePointerDown}
+                  onPointerDown={onNodePress}
                 />
               );
             })}
@@ -867,6 +915,7 @@ function Node({
   fade,
   showLabel,
   isPicked,
+  isInSet,
   isHeld,
   isMoving,
   isPlaced,
@@ -885,6 +934,8 @@ function Node({
   showLabel: boolean;
   /** Picked as one end of "what joins these two?". */
   isPicked: boolean;
+  /** In the database's selection — the set every view of it shares. */
+  isInSet: boolean;
   isHeld: boolean;
   isMoving: boolean;
   isPlaced: boolean;
@@ -903,6 +954,7 @@ function Node({
       // stylesheet rather than fighting over one opacity.
       style={fade < 1 ? ({ "--db-graph-age": fade } as React.CSSProperties) : undefined}
       data-picked={isPicked || undefined}
+      data-selected={isInSet || undefined}
       data-held={isHeld || undefined}
       data-moving={isMoving || undefined}
       data-placed={isPlaced || undefined}

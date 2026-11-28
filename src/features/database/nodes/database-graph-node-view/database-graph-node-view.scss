@@ -344,6 +344,24 @@
       stroke-width: 3;
     }
 
+    // In the database's selection — the set every view of it shares
+    // (record-selection-store.ts). Thinner than the ring that marks one end
+    // of "what joins these two?", which is a question being asked right
+    // now; this is a page that was picked, possibly in another view.
+    &[data-selected] .db-graph__rim {
+      stroke: color-mix(in srgb, var(--tt-brand-color-400) 70%, transparent);
+      stroke-width: 2;
+    }
+
+    // Both: the question wins the rim, and the set says so underneath.
+    &[data-selected] .db-graph__face {
+      fill: color-mix(
+        in srgb,
+        var(--tt-brand-color-400) 14%,
+        var(--tt-bg-color)
+      );
+    }
+
     // Lifted while it is carried, and set back down where it is dropped:
     // the thing that makes a drag feel like picking something up.
     &[data-moving] {

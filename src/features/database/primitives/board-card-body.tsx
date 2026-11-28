@@ -34,6 +34,8 @@ export function BoardCardBody({
   setCellValue,
   color,
   subItemCount = 0,
+  selected = false,
+  onPick,
 }: {
   record: Page;
   properties: DatabaseProperty[];
@@ -50,6 +52,15 @@ export function BoardCardBody({
   color?: string;
   /** Sub-items under this row (databases with sub-items). */
   subItemCount?: number;
+  /** In the database's selection — the set every view of it shares. */
+  selected?: boolean;
+  /** Judges a press: true when it was a pick and the card should not open
+   *  (hooks/use-record-pick.ts). */
+  onPick?: (event: {
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+  }) => boolean;
 }) {
   const { t } = useTranslation();
   const onOpenRecord = useOpenRecord(view);
@@ -100,6 +111,7 @@ export function BoardCardBody({
       data-type="database-record"
       data-view-type={view.type}
       data-dragging={dragging}
+      data-selected={selected || undefined}
       // In a coloured board column the card takes its colour (see
       // board-card-body.scss): a tinted border, and a tinted card in dark.
       data-accent={(view.type === "board" && !!color) || undefined}
@@ -133,7 +145,11 @@ export function BoardCardBody({
         }
       }}
       onDragEnd={() => setDragging(false)}
-      onClick={() => onOpenRecord(recordId)}
+      onClick={(event) => {
+        // A pick keeps the card where it is; an ordinary press opens it.
+        if (onPick?.(event)) return;
+        onOpenRecord(recordId);
+      }}
     >
       {cardPreview === "cover" && (
         <>
