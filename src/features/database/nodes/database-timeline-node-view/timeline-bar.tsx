@@ -29,6 +29,7 @@ import {
   type TimelinePlacement,
 } from "../../hooks/use-timeline-layout";
 import { recordSelection } from "../../utils/record-selection-store";
+import { useViewGrid } from "../../utils/view-grids";
 import { TimelineCardBody } from "./timeline-card-body";
 import { useTimelineBarDrag, type BarDragState } from "./use-timeline-bar-drag";
 import { useTimelineLinkDrag } from "./use-timeline-link-drag";
@@ -242,17 +243,25 @@ export function TimelineBar({
   }, [held]);
 
   // This database's gantt, not another one's: a page can hold several, and
-  // a bar belongs in the grid of its own. Looked up when the database
-  // changes rather than on every render: this ran twice per render, and a
-  // drag used to render a hundred times a second.
+  // a bar belongs in the grid of its own.
+  //
+  // The grid publishes itself (timeline-grids.ts) rather than being searched
+  // for from the database node. Opening the view over the page portals the
+  // grid to the body, out of that node — a search from there then found
+  // nothing, and every bar in a staged timeline disappeared along with the
+  // arrows between them.
+  const published = useViewGrid("timeline", databaseId ?? undefined);
   const gantt = useMemo(() => {
+    if (published) return published;
+    // A timeline from before this existed, or a grid that has not mounted
+    // its body yet.
     const scope = databaseId
       ? document.querySelector<HTMLElement>(
           `[data-database-id="${databaseId}"]`,
         )
       : null;
     return (scope ?? document).querySelector<HTMLElement>(".db-tl-gantt__body");
-  }, [databaseId]);
+  }, [databaseId, published]);
   if (!gantt) return null;
 
   // A column is an hour in the Day timeframe and a day everywhere else, so

@@ -292,6 +292,7 @@ export default function DatabaseRecordNodeView({
             editor={editor ?? null}
             setCellValue={data.setCellValue}
             color={rowColor}
+            databaseId={databaseId}
           />
         ))}
       </>

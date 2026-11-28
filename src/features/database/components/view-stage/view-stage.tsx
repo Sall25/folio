@@ -31,6 +31,20 @@ import "./view-stage.scss";
 // nodeViewContentRef). React owns the wrapper; the editor owns what is
 // inside it.
 
+/**
+ * The colours the view had where it was.
+ *
+ * A view on the stage is portalled to the body, and a theme is free to set
+ * its own values anywhere between the document and the page — on the
+ * editor, on a wrapper, on the node. Whatever is above the view in the page
+ * is no longer above it here, and the stage came out in whatever the
+ * document happens to say, which in a themed workspace is a white box in a
+ * dark app.
+ *
+ * So the view brings its colours with it: every custom property resolved at
+ * the place it was taken from, copied onto the stage. Read once, when it
+ * opens — and only `--tt-*` and `--db-*`, the app's own.
+ */
 export function ViewStage({
   open,
   onClose,

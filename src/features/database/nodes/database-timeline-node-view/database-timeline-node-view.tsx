@@ -31,6 +31,7 @@ import {
 } from "../../utils/manage-in-calendar";
 import "./database-timeline-node-view.scss";
 import { useDatabaseContext } from "../../context/database-context";
+import { setViewGrid } from "../../utils/view-grids";
 import { useDatabaseColumnLayout } from "../../hooks/use-database-column-layout";
 import { DatabaseTableHeader } from "../database-table-node/database-table-header";
 import {
@@ -342,8 +343,21 @@ function DatabaseTimelineNodeViewImpl() {
     const header = scroll?.querySelector<HTMLElement>(".db-tl-header");
     const body = scroll?.querySelector<HTMLElement>(".db-tl-gantt__body");
     if (!header || !body) return;
+    let looking = 0;
+    let frame: number | null = null;
     const measure = () => {
       const next = header.getBoundingClientRect().height + body.clientTop;
+      // A header of no height is not a measurement — it is a header that
+      // has not been laid out yet. Opening the view over the page mounts
+      // this subtree again, and the first frame of that mount measured
+      // zero: the table's first row is exactly this tall, so every name
+      // sat a header above its own bar until something else happened to
+      // resize. Keep what we had and look again next frame.
+      if (next <= 0) {
+        if (looking++ < 20) frame = requestAnimationFrame(measure);
+        return;
+      }
+      looking = 0;
       // Only a real change: a no-op set here would be a render in a
       // ResizeObserver callback, every time.
       setHeaderHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
@@ -352,10 +366,76 @@ function DatabaseTimelineNodeViewImpl() {
     const ro = new ResizeObserver(measure);
     ro.observe(header);
     ro.observe(body);
-    return () => ro.disconnect();
-  }, []);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+    // Re-measured when the view moves between the page and the stage: the
+    // elements are new, and so is the room they are laid out in.
+  }, [staged]);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
+
+  // The names beside the grid, kept level with the bars.
+  //
+  // Nothing ever did this: in a page neither panel is tall enough to scroll
+  // on its own, because the whole thing stops at a ceiling. Given a screen
+  // they both scroll, and a row of names an inch above its bars is worse
+  // than no names at all. Whichever is scrolled carries the other, with a
+  // flag so the one being carried does not turn round and carry back.
+  useEffect(() => {
+    // The rows themselves: a grid inside the panel, which is what scrolls
+    // (the panel clips, see [data-staged] in the stylesheet).
+    const rows = layoutRef.current?.querySelector<HTMLElement>(".db-tl-grid");
+    const grid = scrollRef.current;
+    if (!rows || !grid) return;
+    let carrying = false;
+    const follow = (from: HTMLElement, to: HTMLElement) => () => {
+      if (carrying) return;
+      carrying = true;
+      to.scrollTop = from.scrollTop;
+      // Released after the scroll this caused has been delivered.
+      requestAnimationFrame(() => {
+        carrying = false;
+      });
+    };
+    const rowsScrolled = follow(rows, grid);
+    const gridScrolled = follow(grid, rows);
+    rows.addEventListener("scroll", rowsScrolled, { passive: true });
+    grid.addEventListener("scroll", gridScrolled, { passive: true });
+    return () => {
+      rows.removeEventListener("scroll", rowsScrolled);
+      grid.removeEventListener("scroll", gridScrolled);
+    };
+  }, [staged]);
+
+  // Opening the view over the page moves the grid to another parent, and a
+  // browser gives an element that has been moved a scroll of zero — so a
+  // timeline that was showing March came back at the start of its range,
+  // which is not where anybody was looking. The place is put back after the
+  // move, in a layout effect, before anything is painted.
+  //
+  // Null until there is somewhere to come back to. A zero meant "the start
+  // of the range", and this effect wrote it over the place the range opens
+  // at (openLeft, below) every time the view was mounted again — which
+  // React does on purpose in development, and happens in earnest whenever
+  // the node is rebuilt. The view then sat ten years before the page it was
+  // anchored to, in the first of its padding columns.
+  const scrollWas = useRef<number | null>(null);
+  // Which openLeft has been honoured. Up here with the scroll it belongs
+  // to: the restore below clears it when there is nothing to restore, which
+  // is what lets the range place itself again on a fresh mount.
+  const openedAtRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (scrollWas.current === null) {
+      openedAtRef.current = null;
+      return;
+    }
+    el.scrollLeft = scrollWas.current;
+    setScrollLeft(el.scrollLeft);
+  }, [staged]);
 
   // Which columns the header and the grid draw: the ones on screen and a
   // block either side, rounded outwards so that scrolling a few pixels asks
@@ -402,6 +482,9 @@ function DatabaseTimelineNodeViewImpl() {
     if (!scrollEl || !viewportEl) return;
 
     const update = () => {
+      // Only a real scroll: the zero a move leaves behind is restored by
+      // the layout effect above, and must not overwrite where we were.
+      if (scrollEl.scrollLeft > 0) scrollWas.current = scrollEl.scrollLeft;
       setScrollLeft(scrollEl.scrollLeft);
       setViewportWidth(viewportEl.clientWidth);
     };
@@ -415,7 +498,15 @@ function DatabaseTimelineNodeViewImpl() {
       ro.disconnect();
       scrollEl.removeEventListener("scroll", update);
     };
-  }, [gridWidth]);
+    // staged, because opening the view over the page builds these elements
+    // again: the scroller this listened to is then detached and the one on
+    // screen has nobody watching it. Everything drawn by the column rather
+    // than by the date — the month row, the day numbers, the lines down the
+    // grid, the arrows between records — comes off scrollLeft, so all of it
+    // went on being drawn for wherever the view was before it was opened,
+    // which is columns nowhere near the screen. The bars are placed by
+    // their dates and were the only thing left showing.
+  }, [gridWidth, staged]);
 
   // ── What lies past the right of the screen ────────────────────────────
   // The grid's right edge can fall outside what is on screen: the editor's
@@ -477,7 +568,9 @@ function DatabaseTimelineNodeViewImpl() {
       window.clearTimeout(settle);
       document.removeEventListener("transitionend", onTransitionEnd, true);
     };
-  }, []);
+    // Same reason: a viewport that has been rebuilt is not the one being
+    // measured, and the gutter would be the page's rather than the stage's.
+  }, [staged]);
 
   // ── Where a range opens ───────────────────────────────────────────────
   // On the page the view is anchored to, not on the first of the columns:
@@ -492,8 +585,6 @@ function DatabaseTimelineNodeViewImpl() {
     const lead = range.unit === "hour" ? DAY_LEAD_HOURS : 0;
     return (range.anchorIndex + lead) * range.cellWidth;
   }, [range]);
-
-  const openedAtRef = useRef<number | null>(null);
 
   // ── Center-on-target, deferred until the target's range has committed ──
   const pendingScrollRef = useRef<
@@ -531,11 +622,41 @@ function DatabaseTimelineNodeViewImpl() {
     const el = scrollRef.current;
     if (!el) return;
     if (openedAtRef.current === openLeft) return;
-    openedAtRef.current = openLeft;
     // A scroll that was asked for knows better than the range's own start.
-    if (pendingScrollRef.current) return;
-    el.scrollTo({ left: openLeft, behavior: "auto" });
-  }, [openLeft]);
+    if (pendingScrollRef.current) {
+      openedAtRef.current = openLeft;
+      return;
+    }
+
+    // Written until it takes, rather than once and hoped for. A scroller
+    // that has just been mounted — the node drawn for the first time, the
+    // view moved onto the stage — is handed its columns in the same frame,
+    // and a scroll written to an element that has not been laid out yet is
+    // clamped to zero and dropped. That left the view at the first of its
+    // padding columns, years before the page it is anchored to, with
+    // nothing to try again.
+    let tries = 0;
+    let frame: number | null = null;
+    const place = () => {
+      frame = null;
+      const node = scrollRef.current;
+      if (!node) return;
+      node.scrollLeft = openLeft;
+      if (Math.abs(node.scrollLeft - openLeft) <= 1) {
+        openedAtRef.current = openLeft;
+        // Where the view came back to if it is opened over the page.
+        scrollWas.current = node.scrollLeft;
+        setScrollLeft(node.scrollLeft);
+        return;
+      }
+      if (tries++ < 20) frame = requestAnimationFrame(place);
+    };
+    place();
+
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, [openLeft, staged]);
 
   // ── Scrolling past the range on show ──────────────────────────────────
   // There is nothing here, and that is the fix. The range is built with a
@@ -945,6 +1066,12 @@ function DatabaseTimelineNodeViewImpl() {
                   />
                   <div
                     className="db-tl-gantt__body"
+                    // Where this database's bars portal themselves into.
+                    // Published rather than searched for: opening the view
+                    // over the page moves this element out of the database
+                    // node, and a search from there then finds nothing
+                    // (timeline-grids.ts).
+                    ref={(el) => setViewGrid("timeline", attrs.id, el)}
                     style={{
                       width: gridWidth,
                       minWidth: gridWidth,

@@ -15,6 +15,7 @@ import {
   ResizableNodeProvider,
   useResizableNode,
 } from "src/components/tiptap-node/resizable-node";
+import { useViewGrid } from "../../utils/view-grids";
 import "./calendar-event-bar.scss";
 
 interface CalendarEventBarProps {
@@ -30,6 +31,9 @@ interface CalendarEventBarProps {
   ) => void;
   /** Conditional color (a pill colour name), when a rule matches. */
   color?: string;
+  /** Which calendar this event belongs to, so it is portalled into that
+   *  one's grid and not into another calendar on the same page. */
+  databaseId?: string | null;
 }
 
 // Rendered INSIDE ResizableNodeProvider, so it's the only place that can
@@ -170,11 +174,15 @@ export function CalendarEventBar({
   editor,
   setCellValue,
   color,
+  databaseId,
 }: CalendarEventBarProps) {
   const colWidthPxRef = useRef(0);
   const resizeIntentRef = useRef(false);
 
-  const grid = document.querySelector(".db-calendar__grid");
+  // The grid this calendar's events belong in, wherever the view is being
+  // shown (view-grids.ts); the search is what happens before one has said.
+  const published = useViewGrid("calendar", databaseId ?? undefined);
+  const grid = published ?? document.querySelector(".db-calendar__grid");
   if (!grid) return null;
 
   const canResizeRight = !segment.continuesAfter && !!view.datePropertyId;

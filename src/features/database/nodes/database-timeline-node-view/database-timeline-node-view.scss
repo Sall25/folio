@@ -1247,3 +1247,77 @@ $tl-header-height: 61; // fallback for --tl-header-height (TOTAL_HEADER_HEIGHT)
     opacity: 0.9;
   }
 }
+
+// ── Opened over the page ───────────────────────────────────────────────────
+// In a page everything about a timeline's height is a ceiling: the layout
+// and the grid's viewport both stop at $tl-max-height and each panel
+// scrolls inside that. On the stage the box is the room, so the ceilings
+// come off and the two panels take what there is.
+//
+// Nothing else is touched. The table's rows are a grid whose first row is
+// as tall as the gantt's header (--tl-header-height, measured), and that is
+// what keeps a name level with its bar — a rule here that changed how
+// either panel is laid out would be a rule that moved them apart.
+.db-tl-layout-wrap[data-staged] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .db-tl-toprow {
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .db-tl-layout,
+  .db-tl-viewport {
+    max-height: none;
+    min-height: 0;
+  }
+
+  // The grid scrolls inside the room it has instead of being as tall as its
+  // rows and cut off by the viewport.
+  .db-tl-scroll {
+    height: 100%;
+  }
+
+  // One scroller per panel, kept in step by the view (the names follow the
+  // bars and the bars follow the names). The panel's own rows are what has
+  // to move: .db-tl-grid clips them in a page — it is as tall as the panel
+  // allows and the rest is simply cut — so here it scrolls instead. Letting
+  // the layout scroll instead would carry the table and leave the grid
+  // where it was, which is the names sliding away from their bars.
+  .db-tl-layout {
+    overflow-y: hidden;
+  }
+
+  .db-tl-table {
+    overflow: hidden;
+  }
+
+  .db-tl-grid {
+    overflow-y: auto;
+    // Its own scrollbar would sit between the two panels and shift the
+    // rows; the grid beside it is the one with a bar.
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  // The panel's own column names, kept in sight. The gantt's header sticks
+  // inside the scroller it belongs to; over here the grid is the scroller,
+  // so row 1 went up with the rows and the names beside the bars lost their
+  // headings a few rows in. Sticky, not pinned by hand: it is still row 1
+  // of the grid, which is what keeps every column the width of its cells.
+  .db-header-row {
+    position: sticky;
+    top: 0;
+    // Over the rows that pass under it (a frozen first cell is 8, and keeps
+    // its own background).
+    z-index: 7;
+    background: var(--tt-bg-color, #fff);
+  }
+}
