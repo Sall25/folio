@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -200,16 +201,23 @@ export function ResizableNodeProvider({
   );
 
   const frameRef = useRef<number | null>(null);
+  // How wide the thing being resized is allowed to get. Measured once, when
+  // the handle goes down: reading it inside the frame meant measuring the
+  // page immediately after writing to it, which makes the browser lay the
+  // whole thing out again before it can answer — every frame, for as long
+  // as the drag lasts.
+  const roomRef = useRef(Infinity);
 
   const handleResize = useCallback(
     (deltaX: number, deltaY: number) => {
       if (!activeHandle) return;
 
-      if (frameRef.current) {
+      if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
       }
 
       frameRef.current = requestAnimationFrame(() => {
+        frameRef.current = null;
         const shouldPreserveAspectRatio =
           preserveAspectRatio.current || isShiftKeyPressed.current;
 
@@ -218,11 +226,8 @@ export function ResizableNodeProvider({
           deltaX,
           deltaY,
         );
-        // Clamp to parent container width
-        const parentWidth =
-          nodeRef.current?.parentElement?.getBoundingClientRect().width ??
-          Infinity;
-        const clampedWidth = Math.min(width, parentWidth);
+        // Clamp to parent container width, measured when the drag began.
+        const clampedWidth = Math.min(width, roomRef.current);
 
         const constrained = applyConstraints(
           clampedWidth,
@@ -295,6 +300,12 @@ export function ResizableNodeProvider({
   const handleMouseUp = useCallback(() => {
     if (!isResizing) return;
 
+    // A frame booked for a move that is over would write a width the drop
+    // has already decided against.
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
     setIsResizing(false);
     setActiveHandle(null);
 
@@ -329,6 +340,9 @@ export function ResizableNodeProvider({
 
       const width = nodeRef.current?.offsetWidth;
       const height = nodeRef.current?.offsetHeight;
+      roomRef.current =
+        nodeRef.current?.parentElement?.getBoundingClientRect().width ??
+        Infinity;
 
       setStartWidth(width ?? 0);
       setStartHeight(height ?? 0);
@@ -354,6 +368,13 @@ export function ResizableNodeProvider({
     handleKeyUp,
   ]);
 
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!isResizing) return;
 
@@ -376,20 +397,35 @@ export function ResizableNodeProvider({
     cleanupListeners,
   ]);
 
+  // One object per change rather than one per render: everything reading
+  // this context re-renders whenever the identity changes, and a node tree
+  // renders for all sorts of reasons that have nothing to do with resizing.
+  const value = useMemo(
+    () => ({
+      isResizing,
+      activeHandle,
+      startX,
+      startY,
+      startWidth,
+      startHeight,
+      aspectRatio,
+      handleResizeStart,
+      nodeRef,
+    }),
+    [
+      isResizing,
+      activeHandle,
+      startX,
+      startY,
+      startWidth,
+      startHeight,
+      aspectRatio,
+      handleResizeStart,
+    ],
+  );
+
   return (
-    <ResizableNodeContext.Provider
-      value={{
-        isResizing,
-        activeHandle,
-        startX,
-        startY,
-        startWidth,
-        startHeight,
-        aspectRatio,
-        handleResizeStart,
-        nodeRef,
-      }}
-    >
+    <ResizableNodeContext.Provider value={value}>
       {children}
     </ResizableNodeContext.Provider>
   );
