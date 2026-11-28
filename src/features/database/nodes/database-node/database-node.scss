@@ -1024,3 +1024,22 @@ body.db-row-dragselect {
   opacity: 0;
   pointer-events: none;
 }
+
+
+// ── Selected, but not the one being read ────────────────────────────────────
+// The selection's panel can be on one record of the set (its list says which,
+// and so does the view): that one keeps the full colour and the rest say they
+// are still selected, more faintly. The variable is enough for anything that
+// tints itself with it — a row's cells inherit it through .db-record, which is
+// display: contents — and the ring is dimmed on its own.
+.db-record[data-dimmed] {
+  --tt-selection-color: color-mix(
+    in srgb,
+    var(--tt-brand-color-400) 7%,
+    transparent
+  );
+}
+
+.react-renderer.node-databaseRecord:has(> .db-record[data-dimmed])::after {
+  opacity: 0.35;
+}

@@ -15,23 +15,13 @@ import { ActionMenu } from "./action-menu";
 import { ClearSelectionButton } from "./clear-selection-button";
 import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import {
-  ChevronLeft,
-  ChevronRight,
-  GripVertical,
-  ListFilter,
-  PanelRight,
-  Pin,
-  Rows3,
-} from "src/components/icons";
+import { ListFilter, PanelRight, Pin, Rows3 } from "src/components/icons";
 import { setWorkingSet, useWorkingSet } from "../../utils/working-set";
 import {
   setSelectionBarPlace,
-  setSelectionRailPose,
   useSelectionBarPlace,
-  useSelectionRailPose,
 } from "../../utils/selection-bar-place";
-import { useRailDrag } from "./use-rail-drag";
+import { Panel } from "src/features/panels/panel";
 
 /** Computed — never editable. */
 const READONLY_TYPES = [
@@ -145,11 +135,10 @@ export function SelectionToolbar({
     onUpdateView({ workingSet: pinned ? undefined : ids });
   }, [databaseId, set, recordIds, pinned, onUpdateView]);
 
-  // Where this person likes the bar: under the view, or beside it, and
-  // how the rail is sitting if that is the one.
+  // Where this person likes the bar: under the view, or beside it. Beside
+  // it, the bar is a panel like any other — carried, stretched and put
+  // away by the panel itself (src/features/panels).
   const place = useSelectionBarPlace();
-  const pose = useSelectionRailPose();
-  const drag = useRailDrag(pose);
 
   const focusRecords = focus ? records.filter((r) => r.id === focus) : records;
 
@@ -174,80 +163,10 @@ export function SelectionToolbar({
   if (recordIds?.length === 0 && !set) return null;
 
   const rail = place === "rail";
-  const edge = pose.edge ?? "right";
 
-  // Put away: a tab on the side it was left at, carrying the count. It
-  // points the way it opens, so it reads as the panel put aside rather
-  // than as some new control.
-  if (rail && pose.collapsed)
-    return createPortal(
-      <button
-        type="button"
-        className="db-selection-tab"
-        data-edge={edge}
-        style={pose.edge ? undefined : { top: pose.y }}
-        contentEditable={false}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => setSelectionRailPose({ collapsed: false })}
-        title={`${recordIds.length} selected — bring the panel back`}
-      >
-        {edge === "left" ? (
-          <ChevronRight className="tiptap-button-icon" size={16} />
-        ) : (
-          <ChevronLeft className="tiptap-button-icon" size={16} />
-        )}
-        <span>{recordIds.length}</span>
-      </button>,
-      document.body,
-    );
-
-  // Drawn on the body, not inside the database.
-  //
-  // The bar is fixed to the window, and a fixed box is only fixed to the
-  // window while nothing above it has a transform, a filter or a contain:
-  // one of those makes it the thing the box is fixed to instead. The editor
-  // has them, so a bar left in place pinned itself to the bottom of the
-  // database node — below the records, to be scrolled down to, which is the
-  // one place a bar for a selection must never be.
-  return createPortal(
-    <Card
-      className="db-selection-toolbar"
-      data-place={place}
-      data-dock={rail ? (pose.edge ?? undefined) : undefined}
-      data-moving={rail && drag.moving ? "" : undefined}
-      ref={rail ? drag.ref : undefined}
-      style={
-        rail && !pose.edge
-          ? { left: pose.x, top: pose.y, right: "auto", bottom: "auto" }
-          : undefined
-      }
-      contentEditable={false}
-      onPointerDown={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      {/* Where it would land, while it is being carried. */}
-      {rail && drag.landing && (
-        <span className="db-selection-dock" data-edge={drag.landing} />
-      )}
+  // The rows and the chips, which are the same in either place.
+  const contents = (
       <div className="db-selection-toolbar__row">
-        {/* Picked up here, and put away here. */}
-        {rail && (
-          <div className="db-selection-toolbar__grip" {...drag.handlers}>
-            <GripVertical className="tiptap-button-icon" size={15} />
-            <SelectionCount count={recordIds.length} />
-            <Button
-              variant="ghost"
-              tooltip="Put it away"
-              onClick={() => setSelectionRailPose({ collapsed: true })}
-            >
-              {edge === "left" ? (
-                <ChevronLeft className="tiptap-button-icon" size={16} />
-              ) : (
-                <ChevronRight className="tiptap-button-icon" size={16} />
-              )}
-            </Button>
-          </div>
-        )}
         {/* Fixed left — never scrolls */}
         <div className="db-selection-toolbar__lead">
           {!rail && <SelectionCount count={recordIds.length} />}
@@ -372,6 +291,38 @@ export function SelectionToolbar({
           <ClearSelectionButton onClick={onClearSelection} />
         </div>
       </div>
+  );
+
+  // Beside the view: a panel like any other, which carries, stretches and
+  // puts itself away (src/features/panels).
+  if (rail)
+    return (
+      <Panel
+        id={`selection:${databaseId}`}
+        title={`${recordIds.length} selected`}
+        note={set ? `only these · ${set.length}` : undefined}
+      >
+        {contents}
+      </Panel>
+    );
+
+  // Under it: one row, drawn on the body.
+  //
+  // A bar is fixed to the window, and a fixed box is only fixed to the
+  // window while nothing above it has a transform, a filter or a contain:
+  // one of those makes it the thing the box is fixed to instead. The editor
+  // has them, so a bar left in place pinned itself to the bottom of the
+  // database node — below the records, to be scrolled down to, which is the
+  // one place a bar for a selection must never be.
+  return createPortal(
+    <Card
+      className="db-selection-toolbar"
+      data-place={place}
+      contentEditable={false}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      {contents}
     </Card>,
     document.body,
   );

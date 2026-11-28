@@ -35,6 +35,7 @@ export function BoardCardBody({
   color,
   subItemCount = 0,
   selected = false,
+  dimmed = false,
   onPick,
 }: {
   record: Page;
@@ -54,6 +55,8 @@ export function BoardCardBody({
   subItemCount?: number;
   /** In the database's selection — the set every view of it shares. */
   selected?: boolean;
+  /** Selected, but another record is the one being read in the panel. */
+  dimmed?: boolean;
   /** Judges a press: true when it was a pick and the card should not open
    *  (hooks/use-record-pick.ts). */
   onPick?: (event: {
@@ -112,6 +115,7 @@ export function BoardCardBody({
       data-view-type={view.type}
       data-dragging={dragging}
       data-selected={selected || undefined}
+      data-dimmed={dimmed || undefined}
       // In a coloured board column the card takes its colour (see
       // board-card-body.scss): a tinted border, and a tinted card in dark.
       data-accent={(view.type === "board" && !!color) || undefined}

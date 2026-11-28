@@ -353,6 +353,16 @@
       stroke-width: 2;
     }
 
+    // Selected, with another page being read in the panel.
+    &[data-selected][data-dimmed] .db-graph__rim {
+      stroke: color-mix(in srgb, var(--tt-brand-color-400) 25%, transparent);
+      stroke-width: 1.5;
+    }
+
+    &[data-selected][data-dimmed] .db-graph__face {
+      fill: color-mix(in srgb, var(--tt-brand-color-400) 5%, var(--tt-bg-color));
+    }
+
     // Both: the question wins the rim, and the set says so underneath.
     &[data-selected] .db-graph__face {
       fill: color-mix(

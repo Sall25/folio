@@ -349,3 +349,18 @@
     var(--tt-selection-color)
   );
 }
+
+
+// Selected, with another record being read in the panel: still marked, and
+// standing back from the one that is.
+.db-board-card[data-selected][data-dimmed] {
+  --tt-selection-color: color-mix(
+    in srgb,
+    var(--tt-brand-color-400) 7%,
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tt-brand-color-400) 22%, transparent),
+    0 0 0 1px transparent;
+}

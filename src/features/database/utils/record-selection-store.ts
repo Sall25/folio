@@ -14,6 +14,11 @@ let hoveredDatabaseId: string | null = null;
 // the bar, read by the record's row in the table beside it, so the two
 // halves of one record show the same thing is happening to it.
 let adjustingRecordId: string | null = null;
+// The one record being read in the selection's own panel, and whose
+// database it belongs to. The others in the set stay selected, and say so
+// more faintly, so a panel saying "this one" is answered by the view.
+let focusedRecordId: string | null = null;
+let focusedDatabaseId: string | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -74,6 +79,18 @@ export const recordSelection = {
   },
   getAdjusting() {
     return adjustingRecordId;
+  },
+
+  // ── Being read in the panel (published by the selection bar) ─────────
+  setFocused(recordId: string | null, databaseId: string | null = null) {
+    if (focusedRecordId === recordId && focusedDatabaseId === databaseId)
+      return;
+    focusedRecordId = recordId;
+    focusedDatabaseId = recordId ? databaseId : null;
+    emit();
+  },
+  getFocused() {
+    return focusedRecordId;
   },
 
   getHovered() {
@@ -157,5 +174,31 @@ export function useRecordRowState(
     () => false,
   );
 
-  return { isSelected, isHovered, isAdjusting };
+  // Another record in this database is the one being read: this one is
+  // still selected, and says so more faintly.
+  const isDimmed = useSyncExternalStore(
+    subscribe,
+    () =>
+      !!recordId &&
+      !!focusedRecordId &&
+      focusedRecordId !== recordId &&
+      (!databaseId || focusedDatabaseId === databaseId),
+    () => false,
+  );
+
+  return { isSelected, isHovered, isAdjusting, isDimmed };
+}
+
+/** The record being read in the selection's panel, for a whole view to
+ *  stand back from. Null when the panel is on the set as a whole. */
+export function useFocusedRecord(databaseId: string | null) {
+  return useSyncExternalStore(
+    subscribe,
+    () =>
+      focusedRecordId &&
+      (!databaseId || focusedDatabaseId === databaseId)
+        ? focusedRecordId
+        : null,
+    () => null,
+  );
 }

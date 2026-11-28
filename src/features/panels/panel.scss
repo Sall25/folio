@@ -1,0 +1,269 @@
+// A panel: the box, its grip, its handles, and the tab it leaves behind.
+// What it holds brings its own styles; none of them are here.
+
+.folio-panel {
+  position: fixed;
+  z-index: 50;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-md) !important;
+  background: var(--tt-gray-light-50);
+  box-shadow: var(--tt-shadow-elevated-md);
+  overflow: hidden;
+  user-select: none;
+  animation: folio-panel-in 120ms ease;
+
+  .dark & {
+    background: var(--tt-gray-dark-100);
+  }
+
+  // Stuck to a side: a straight edge against it, and no gap.
+  &[data-dock="right"] {
+    right: 0;
+    left: auto;
+    border-radius: var(--tt-radius-md) 0 0 var(--tt-radius-md) !important;
+  }
+
+  &[data-dock="left"] {
+    left: 0;
+    right: auto;
+    border-radius: 0 var(--tt-radius-md) var(--tt-radius-md) 0 !important;
+  }
+
+  // Carried: no animation under the pointer, and above everything.
+  &[data-moving] {
+    animation: none;
+    transition: none;
+    z-index: 60;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  }
+}
+
+// Picked up by this, and put away from it. The whole strip is the handle,
+// so there is no hunting for a few pixels of it.
+.folio-panel__grip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 4px 6px 8px;
+  border-bottom: 1px solid var(--tt-border-color);
+  cursor: grab;
+  touch-action: none;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+
+  .folio-panel[data-moving] & {
+    cursor: grabbing;
+  }
+}
+
+.folio-panel__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tt-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-panel__note {
+  font-size: 11.5px;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40%;
+}
+
+// The one that puts it away, and the one that unpins it, sit at the end.
+.folio-panel__grip > button:nth-last-of-type(1),
+.folio-panel__grip > button:nth-last-of-type(2) {
+  flex: none;
+}
+
+.folio-panel__grip > button:first-of-type {
+  margin-left: auto;
+}
+
+.folio-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+}
+
+.folio-panel__footer {
+  flex: none;
+  border-top: 1px solid var(--tt-border-color);
+  padding: 6px;
+}
+
+// Stretched by these. Wide enough to catch, narrow enough not to eat the
+// edge of whatever is inside.
+.folio-panel__grab {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+
+  &--w {
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: ew-resize;
+
+    &[data-side="left"] {
+      left: 0;
+    }
+
+    &[data-side="right"] {
+      right: 0;
+    }
+  }
+
+  &--h {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    cursor: ns-resize;
+  }
+
+  &--c {
+    bottom: 0;
+    width: 14px;
+    height: 14px;
+
+    &[data-side="left"] {
+      left: 0;
+      cursor: nesw-resize;
+    }
+
+    &[data-side="right"] {
+      right: 0;
+      cursor: nwse-resize;
+    }
+  }
+}
+
+// Where it would land, drawn against the side it would stick to.
+.folio-panel-dock {
+  position: fixed;
+  top: 72px;
+  bottom: 16px;
+  width: 252px;
+  z-index: 49;
+  border: 1px dashed
+    color-mix(in srgb, var(--tt-brand-color-400) 55%, transparent);
+  border-radius: var(--tt-radius-md);
+  background: var(--tt-selection-color);
+  pointer-events: none;
+
+  &[data-edge="left"] {
+    left: 0;
+  }
+
+  &[data-edge="right"] {
+    right: 0;
+  }
+}
+
+// Put away. Sticks to the side it was left at, says what it is, and points
+// the way it opens.
+button.folio-panel-tab {
+  position: fixed;
+  top: 120px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 9px 5px;
+  border: 1px solid var(--tt-border-color);
+  background: var(--tt-gray-light-50);
+  color: var(--tt-brand-color-400);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--tt-shadow-elevated-md);
+  cursor: pointer;
+
+  .dark & {
+    background: var(--tt-gray-dark-100);
+  }
+
+  // Along the tab, not across it: a stack of these is a column of names.
+  > span {
+    writing-mode: vertical-rl;
+    max-height: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &[data-edge="left"] {
+    left: 0;
+    border-left: 0;
+    border-radius: 0 var(--tt-radius-md) var(--tt-radius-md) 0;
+  }
+
+  &[data-edge="right"] {
+    right: 0;
+    border-right: 0;
+    border-radius: var(--tt-radius-md) 0 0 var(--tt-radius-md);
+  }
+
+  &:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 45%,
+      transparent
+    );
+  }
+
+  .tiptap-button-icon {
+    color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  }
+}
+
+@keyframes folio-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-panel {
+    animation: none;
+  }
+}
+
+// A phone has no room for a panel beside anything: it lies across the
+// bottom instead, and its handles come off.
+@media (max-width: 640px) {
+  .folio-panel {
+    left: 8px !important;
+    right: 8px !important;
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto !important;
+    max-height: 50vh;
+    border-radius: var(--tt-radius-md) !important;
+  }
+
+  .folio-panel__grab {
+    display: none;
+  }
+}

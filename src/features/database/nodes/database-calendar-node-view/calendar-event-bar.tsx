@@ -36,6 +36,8 @@ interface CalendarEventBarProps {
   databaseId?: string | null;
   /** In the database's selection — the set every view of it shares. */
   selected?: boolean;
+  /** Selected, but another record is the one being read in the panel. */
+  dimmed?: boolean;
   /** Judges a press: true when it was a pick and the bar should not open
    *  (hooks/use-record-pick.ts). */
   onPick?: (event: {
@@ -61,10 +63,12 @@ function CalendarBarInner({
   resizeIntentRef,
   color,
   selected,
+  dimmed,
   onPick,
 }: {
   color?: string;
   selected?: boolean;
+  dimmed?: boolean;
   onPick?: (event: {
     metaKey?: boolean;
     ctrlKey?: boolean;
@@ -113,6 +117,7 @@ function CalendarBarInner({
       data-record-id={recordId}
       data-cc={color}
       data-selected={selected || undefined}
+      data-dimmed={dimmed || undefined}
       draggable
       style={{
         ...(color
@@ -198,6 +203,7 @@ export function CalendarEventBar({
   color,
   databaseId,
   selected,
+  dimmed,
   onPick,
 }: CalendarEventBarProps) {
   const colWidthPxRef = useRef(0);
@@ -250,6 +256,7 @@ export function CalendarEventBar({
         resizeIntentRef={resizeIntentRef}
         color={color}
         selected={selected}
+        dimmed={dimmed}
         onPick={onPick}
       />
     </ResizableNodeProvider>,

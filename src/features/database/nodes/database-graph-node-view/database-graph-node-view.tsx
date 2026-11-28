@@ -57,7 +57,10 @@ import {
 } from "../../utils/graph-camera";
 import { useGraphCanvas } from "./use-graph-canvas";
 import { pickRecord, type PickModifiers } from "../../hooks/use-record-pick";
-import { useRecordSelection } from "../../utils/record-selection-store";
+import {
+  useFocusedRecord,
+  useRecordSelection,
+} from "../../utils/record-selection-store";
 import { useGraphConnect, relationIdsOf } from "./use-graph-connect";
 import { ViewStage } from "../../components/view-stage";
 import "./database-graph-node-view.scss";
@@ -304,6 +307,9 @@ function DatabaseGraphNodeViewImpl() {
   // database are not this database's to pick: they open, as they did.
   const selected = useRecordSelection(attrs.id ?? null);
   const inSet = useMemo(() => new Set(selected), [selected]);
+  // The one being read in the selection's panel, if any: the others in the
+  // set stand back from it.
+  const beingRead = useFocusedRecord(attrs.id ?? null);
   const ownIds = useMemo(
     () => sortedRecords.map((r) => r.id),
     [sortedRecords],
@@ -693,6 +699,7 @@ function DatabaseGraphNodeViewImpl() {
                   }
                   isPicked={session.picked.includes(node.id)}
                   isInSet={inSet.has(node.id)}
+                  isDimmed={!!beingRead && beingRead !== node.id}
                   isHeld={held === node.id}
                   isMoving={canvas.gesture.moving === node.id}
                   isPlaced={!!view?.pinned?.[node.id]}
@@ -916,6 +923,7 @@ function Node({
   showLabel,
   isPicked,
   isInSet,
+  isDimmed,
   isHeld,
   isMoving,
   isPlaced,
@@ -936,6 +944,8 @@ function Node({
   isPicked: boolean;
   /** In the database's selection — the set every view of it shares. */
   isInSet: boolean;
+  /** In it, but another page is the one being read in the panel. */
+  isDimmed: boolean;
   isHeld: boolean;
   isMoving: boolean;
   isPlaced: boolean;
@@ -955,6 +965,7 @@ function Node({
       style={fade < 1 ? ({ "--db-graph-age": fade } as React.CSSProperties) : undefined}
       data-picked={isPicked || undefined}
       data-selected={isInSet || undefined}
+      data-dimmed={isDimmed || undefined}
       data-held={isHeld || undefined}
       data-moving={isMoving || undefined}
       data-placed={isPlaced || undefined}

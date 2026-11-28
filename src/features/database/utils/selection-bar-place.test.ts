@@ -3,8 +3,6 @@ import {
   forgetSelectionBarPlace,
   selectionBarPlace,
   setSelectionBarPlace,
-  selectionRailPose,
-  setSelectionRailPose,
   subscribeSelectionBarPlace,
 } from "./selection-bar-place";
 
@@ -79,51 +77,5 @@ describe("where the selection bar sits", () => {
     off();
     setSelectionBarPlace("rail");
     expect(watcher).not.toHaveBeenCalled();
-  });
-});
-
-describe("how the rail is sitting", () => {
-  it("starts open and stuck to the right", () => {
-    expect(selectionRailPose()).toMatchObject({
-      collapsed: false,
-      edge: "right",
-    });
-  });
-
-  it("is put away, and says so", () => {
-    const watcher = vi.fn();
-    subscribeSelectionBarPlace(watcher);
-    setSelectionRailPose({ collapsed: true });
-    expect(selectionRailPose().collapsed).toBe(true);
-    expect(watcher).toHaveBeenCalledTimes(1);
-  });
-
-  it("comes loose, and remembers where it was left", () => {
-    setSelectionRailPose({ edge: null, x: 320, y: 180 });
-    expect(selectionRailPose()).toMatchObject({ edge: null, x: 320, y: 180 });
-  });
-
-  it("says nothing when nothing moved", () => {
-    setSelectionRailPose({ edge: "right" });
-    const watcher = vi.fn();
-    subscribeSelectionBarPlace(watcher);
-    setSelectionRailPose({ edge: "right" });
-    expect(watcher).not.toHaveBeenCalled();
-  });
-
-  it("keeps it for next time", () => {
-    const kept = store();
-    vi.stubGlobal("localStorage", kept);
-    setSelectionRailPose({ collapsed: true, edge: "left" });
-    expect(JSON.parse(kept.kept["folio-selection-rail"])).toMatchObject({
-      collapsed: true,
-      edge: "left",
-    });
-  });
-
-  it("still moves when it cannot be kept", () => {
-    vi.stubGlobal("localStorage", refuses());
-    expect(() => setSelectionRailPose({ collapsed: true })).not.toThrow();
-    expect(selectionRailPose().collapsed).toBe(true);
   });
 });

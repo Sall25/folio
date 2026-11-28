@@ -51,7 +51,7 @@ export default function DatabaseRecordNodeView({
   const databaseId = node.attrs.databaseId as string | null;
 
   const data = useDatabaseBridgeData(editor, databaseId);
-  const { isSelected, isHovered, isAdjusting } = useRecordRowState(
+  const { isSelected, isHovered, isAdjusting, isDimmed } = useRecordRowState(
     databaseId,
     recordId,
   );
@@ -247,6 +247,7 @@ export default function DatabaseRecordNodeView({
           data-type="database-record"
           data-record-id={recordId}
           data-selected={isSelected || undefined}
+          data-dimmed={isDimmed || undefined}
           data-hovered={isHovered || undefined}
           // Its bar is being dragged or resized over in the gantt: the row
           // is the same record, and shows it the way a selected one does.
@@ -297,6 +298,7 @@ export default function DatabaseRecordNodeView({
           <CalendarEventBar
             key={i}
             selected={isSelected}
+            dimmed={isDimmed}
             onPick={onPick}
             record={record}
             view={view}
@@ -341,6 +343,7 @@ export default function DatabaseRecordNodeView({
       >
         <BoardCardBody
           selected={isSelected}
+          dimmed={isDimmed}
           onPick={onPick}
           record={record}
           properties={properties}
@@ -366,6 +369,7 @@ export default function DatabaseRecordNodeView({
       data-type="database-record"
       data-record-id={recordId ?? undefined}
       data-selected={isSelected || undefined}
+      data-dimmed={isDimmed || undefined}
       data-hovered={isHovered || undefined}
       className="db-record"
       style={{
