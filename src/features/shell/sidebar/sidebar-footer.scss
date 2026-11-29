@@ -1,8 +1,10 @@
-// The sidebar's footer: the floating dock, inset from the edges.
+// The sidebar's footer: your account, on a hairline above it so it holds
+// its own against the page tree scrolling behind.
 .sb-footer {
   flex-shrink: 0;
   width: 100%;
   box-sizing: border-box;
+  border-top: 1px solid var(--tt-border-color-tint);
   // Clear of the phone's home indicator.
-  padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 5px calc(4px + env(safe-area-inset-bottom, 0px));
 }

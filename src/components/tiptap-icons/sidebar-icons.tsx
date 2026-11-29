@@ -13,6 +13,7 @@ export const SbHomeIcon = icon("SbHomeIcon", "home");
 export const SbInboxIcon = icon("SbInboxIcon", "inbox");
 export const SbChatsIcon = icon("SbChatsIcon", "chat");
 export const SbSearchIcon = icon("SbSearchIcon", "search");
+export const SbTeamsIcon = icon("SbTeamsIcon", "groups");
 export const SbPageIcon = icon("SbPageIcon", "description");
 export const SbChevronDownIcon = icon("SbChevronDownIcon", "keyboard_arrow_down");
 export const SbCollapseIcon = icon("SbCollapseIcon", "keyboard_double_arrow_left");

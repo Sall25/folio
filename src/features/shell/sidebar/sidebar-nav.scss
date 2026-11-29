@@ -1,6 +1,22 @@
 $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
 
-// Home · Inbox · Chats · Search, one row each (SidebarNavRow).
+// The block the navigation sits in: between the top row and the page
+// tree, with a hairline under it so the fixed rows read as their own
+// group rather than as the first three pages.
+.sb-nav-block {
+  flex: none;
+  // The sidebar is a Card, and a Card centres what it holds (card.scss):
+  // without this the block sizes itself to its longest label and sits in
+  // the middle, and it stops following the sidebar as it is resized.
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 5px 6px;
+  border-bottom: 1px solid var(--tt-border-color-tint);
+  margin-bottom: 4px;
+}
+
+// Home · Inbox · Chats · Teamspaces · Search, one row each (SidebarNavRow).
 .sb-nav {
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ import {
   SbHomeIcon,
   SbInboxIcon,
   SbSearchIcon,
+  SbTeamsIcon,
 } from "src/components/tiptap-icons/sidebar-icons";
 import { TbX } from "src/components/tiptap-icons/tabler-icons";
 import { useNotificationState } from "src/features/inbox/notification/notification-context";
@@ -21,9 +22,10 @@ import { SidebarNavCount, SidebarNavRow } from "./sidebar-nav-row";
 import { SidebarSearchInput } from "./sidebar-search-input";
 import "./sidebar-nav.scss";
 
-type NavId = "pages" | "inbox" | "chats";
+type NavId = "pages" | "inbox" | "chats" | "teams";
 
-// The sidebar's top navigation, one row each: Home, Inbox, Chats, Search.
+// The sidebar's top navigation, one row each: Home, Inbox, Chats,
+// Teamspaces, Search.
 // Each row swaps what the sidebar body shows; Inbox and Chats carry their
 // unread counts. Home again while already on Home goes to the space's home
 // page. Search turns its own row into the find input (× or Esc puts the row
@@ -48,7 +50,9 @@ export const SidebarNav = memo(() => {
 
   const isSearching = sidebarView === "search";
   const active: NavId | null =
-    sidebarView === "inbox" || sidebarView === "chats"
+    sidebarView === "inbox" ||
+    sidebarView === "chats" ||
+    sidebarView === "teams"
       ? sidebarView
       : sidebarView === "pages"
         ? "pages"
@@ -97,6 +101,13 @@ export const SidebarNav = memo(() => {
         active={active === "chats"}
         trailing={<SidebarNavCount value={chatTotal} />}
         onClick={() => select("chats")}
+      />
+
+      <SidebarNavRow
+        icon={<SbTeamsIcon />}
+        label={t("sidebar.teamspaces", "Teamspaces")}
+        active={active === "teams"}
+        onClick={() => select("teams")}
       />
 
       {/* The Search row and the find input share one slot and cross-fade. */}

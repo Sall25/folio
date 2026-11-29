@@ -15,14 +15,13 @@ import {
   useEditorLayoutState,
 } from "../context/editor-layout-context";
 import { User } from "./sidebar-user";
-import { SidebarFind } from "./sidebar-dock";
 import { NewPageButton } from "./new-page-button";
 import { isDesktopApp } from "src/lib/desktop";
 import "./sidebar-tabs.scss";
 
-// Top row: the space switcher, collapse, and New page. The find row opens
-// under it while searching. The tabs and your account sit in the dock at the
-// bottom (sidebar-footer).
+// Top row: the space switcher, collapse, and New page. Below it the
+// navigation rows (sidebar-nav), where Search turns into the find input;
+// your account sits at the foot (sidebar-footer).
 export const SidebarHeader = memo(() => {
   const { t } = useTranslation();
   const { onCollapsedChange, collapseWithFloat } = useEditorLayoutActions();
@@ -70,7 +69,6 @@ export const SidebarHeader = memo(() => {
           <NewPageButton className="sb-top__new" />
         </div>
 
-        <SidebarFind />
         <Spacer orientation="vertical" size={4} />
       </CardItemGroup>
     </CardHeader>
