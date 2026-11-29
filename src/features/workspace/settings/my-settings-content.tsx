@@ -45,7 +45,6 @@ import {
 import type { Page } from "src/types";
 import "./workspace-settings-content.scss";
 import { AppearancePicker } from "./appearance-picker";
-import { IconStyleSettings } from "./icon-style-settings";
 
 function SettingRow({
   label,
@@ -175,7 +174,6 @@ export function MySettingsContent() {
         />
       </SettingRow>
       <AppearancePicker />
-      <IconStyleSettings />
       <OfflineFavoritesRow />
       {isDesktopApp && <OfflineWorkspaceRow />}
       {isDesktopApp && <OfflineMediaRows />}

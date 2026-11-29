@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ListTodoIcon = createIcon("ListTodoIcon", "checklist");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ListChecks as ListTodoIcon,
+} from "lucide-react";

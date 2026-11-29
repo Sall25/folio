@@ -19,7 +19,6 @@ import { WorkspacePresence } from "../features/shell/presence/workspace-presence
 import {
   DesktopAttention,
   DesktopDeepLinkNavigator,
-  DesktopRail,
   DesktopSidebarJoin,
   DesktopTabs,
   DesktopTabsSync,
@@ -65,7 +64,6 @@ export default function SignedInApp() {
                                 <DesktopTabsSync />
                                 <DesktopTabs />
                                 <DesktopSidebarJoin />
-                                <DesktopRail />
                                 <DesktopAttention />
                                 <DesktopDeepLinkNavigator />
                                 <DesktopUpdater />

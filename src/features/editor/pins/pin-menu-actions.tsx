@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { createIcon } from "src/components/icons";
+import { PanelRight, PanelTop, Pin, PinOff, User, UsersRound } from "src/components/icons";
 import { MenuRow } from "src/features/database/components/menu-row";
 import { NavigableMenuItem } from "src/features/database/components/navigable-menu-item";
 import { pinMenuTarget } from "./pin-menu-target";
@@ -12,12 +12,12 @@ import "./pins.scss";
 // The block menu's "Pin" row, for blocks that can be pinned: a flyout with
 // Pin to side, Pin to top (the Pomodoro, as a chip) and Unpin everywhere.
 
-const PinIcon = createIcon("PinKeep", "keep");
-const SideIcon = createIcon("PinSide", "right_panel_open");
-const TopIcon = createIcon("PinTop", "top_panel_open");
-const UnpinIcon = createIcon("PinOff", "keep_off");
-const MineIcon = createIcon("PinMine", "person");
-const TeamIcon = createIcon("PinTeam", "groups");
+const PinIcon = Pin;
+const SideIcon = PanelRight;
+const TopIcon = PanelTop;
+const UnpinIcon = PinOff;
+const MineIcon = User;
+const TeamIcon = UsersRound;
 
 /** Blocks with a top-bar version. */
 const TOP_TYPES = new Set(["pomodoro"]);

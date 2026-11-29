@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const MessageIcon = createIcon("MessageIcon", "chat");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  MessageSquare as MessageIcon,
+} from "lucide-react";

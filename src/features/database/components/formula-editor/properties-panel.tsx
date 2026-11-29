@@ -66,7 +66,6 @@ export default function PropertiesPanel({
             <DynamicIcon
               name={PROPERTY_TYPE_ICONS[prop.config.type]}
               size={16}
-              filled={false}
             />
             <span
               className="tiptap-button-text"

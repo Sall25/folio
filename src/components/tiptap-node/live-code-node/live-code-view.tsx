@@ -3,7 +3,8 @@ import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import {
   Copy,
-  createIcon,
+  Folder as FilesIcon,
+  Image as ImageIcon,
   Maximize2,
   Monitor,
   Play,
@@ -48,9 +49,6 @@ import "./live-code-node.scss";
 /** How long after the last change the result re-runs. */
 const RUN_DELAY = 350;
 
-/** The material names Folio draws from (src/components/icons). */
-const FilesIcon = createIcon("LiveCodeFiles", "folder");
-const ImageIcon = createIcon("LiveCodeDrop", "image");
 
 /** One list, so that a block with no pictures makes no new one each render. */
 const NO_ASSETS: LiveCodeAsset[] = [];

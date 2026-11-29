@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ClearAllContentIcon = createIcon("ClearAllContentIcon", "delete_sweep");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Trash as ClearAllContentIcon,
+} from "lucide-react";

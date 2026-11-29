@@ -1,6 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const TriangleChevronIcon = createIcon(
-  "TriangleChevronIcon",
-  "play_arrow",
-);
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Play as TriangleChevronIcon,
+} from "lucide-react";

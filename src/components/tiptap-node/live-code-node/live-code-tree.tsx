@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createIcon, Pencil, Plus, Trash2 } from "src/components/icons";
+import {
+  Folder as FolderIcon,
+  Image as ImageIcon,
+  Pencil,
+  Play as PlayIcon,
+  Plus,
+  Trash2,
+} from "src/components/icons";
 import {
   canMoveInto,
   kindOf,
@@ -19,10 +26,6 @@ import type { LiveCodeUpload } from "./use-live-code-uploads";
 // last file leaves. That keeps the whole tree one flat list of names,
 // which is also how the frame's own references read.
 
-/** The material names Folio draws from (src/components/icons). */
-const FolderIcon = createIcon("LiveCodeFolder", "folder");
-const PlayIcon = createIcon("LiveCodeEntry", "play_arrow");
-const ImageIcon = createIcon("LiveCodeImage", "image");
 
 /** What a row being dragged carries. Ours alone: a picture dragged in
  *  from the desktop is a file to upload, which the block handles. */

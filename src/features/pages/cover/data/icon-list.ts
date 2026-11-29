@@ -1,4 +1,4 @@
-import { MATERIAL_ICON_NAMES } from "./material-icon-names";
+import { LUCIDE_ICON_NAMES } from "./lucide-icon-names";
 
 /**
  
@@ -31,8 +31,8 @@ export type IconColor = (typeof ICON_COLORS)[number];
 export type IconColorValue = IconColor["value"];
 export const DEFAULT_ICON_COLOR = ICON_COLORS[0];
 
-// An entry is just a name + default color. The name is a Material Symbols
-// name ("home", "chevron_right", "description") — the same string DynamicIcon
+// An entry is just a name + default color. The name is a Lucide name
+// ("house", "chevron-right", "file-text") — the same string DynamicIcon
 // draws and page.cover.iconName stores.
 export type IconEntry = {
   name: string;
@@ -42,15 +42,15 @@ export type IconEntry = {
 
 export type IconName = string;
 
-// Built lazily on first call, then cached: every Material Symbols glyph, so
-// the picker can never list a name DynamicIcon can't draw.
+// Built lazily on first call, then cached: every Lucide icon, so the
+// picker can never list a name DynamicIcon can't draw.
 let _iconList: IconEntry[] | null = null;
 
 export function getIconList(): IconEntry[] {
   if (_iconList) return _iconList;
   // Names starting with a digit ("10k", "360") go last.
-  const words = MATERIAL_ICON_NAMES.filter((n) => !/^\d/.test(n));
-  const numbers = MATERIAL_ICON_NAMES.filter((n) => /^\d/.test(n));
+  const words = LUCIDE_ICON_NAMES.filter((n) => !/^\d/.test(n));
+  const numbers = LUCIDE_ICON_NAMES.filter((n) => /^\d/.test(n));
   _iconList = [...words, ...numbers].map((name) => ({
     name,
     color: DEFAULT_ICON_COLOR.value,

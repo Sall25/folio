@@ -2,11 +2,7 @@ import type { CSSProperties } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import {
-  createIcon,
-  RotateCcw,
-  type IconComponent,
-} from "src/components/icons";
+import { Bell, CalendarRange, CircleDot, CirclePlay, Clock, Filter, GalleryHorizontal, MoveHorizontal, Palette, RotateCcw, SlidersHorizontal, Timer, type IconComponent } from "src/components/icons";
 import { MenuRow } from "src/features/database/components/menu-row";
 import { NavigableMenuItem } from "src/features/database/components/navigable-menu-item";
 import {
@@ -33,19 +29,19 @@ const COLORS = [
   { name: "purple", value: "#8e4ec6" },
 ] as const;
 
-const LookIcon = createIcon("PomodoroViewCarousel", "view_carousel");
-const ColorIcon = createIcon("PomodoroPalette", "palette");
-const SizeIcon = createIcon("PomodoroWidth", "width");
-const TimingIcon = createIcon("PomodoroTimer", "timer");
-const SoundIcon = createIcon("PomodoroNotifications", "notifications");
-const AutoStartIcon = createIcon("PomodoroAutoplay", "autoplay");
+const LookIcon = GalleryHorizontal;
+const ColorIcon = Palette;
+const SizeIcon = MoveHorizontal;
+const TimingIcon = Timer;
+const SoundIcon = Bell;
+const AutoStartIcon = CirclePlay;
 
 const LOOK_ICONS: Record<PomodoroLook, IconComponent> = {
-  ring: createIcon("PomodoroRadioButtonChecked", "radio_button_checked"),
-  clock: createIcon("PomodoroSchedule", "schedule"),
-  line: createIcon("PomodoroLinearScale", "linear_scale"),
-  flip: createIcon("PomodoroFilter9Plus", "filter_9_plus"),
-  sheet: createIcon("PomodoroEventNote", "event_note"),
+  ring: CircleDot,
+  clock: Clock,
+  line: SlidersHorizontal,
+  flip: Filter,
+  sheet: CalendarRange,
 };
 
 function patch(editor: Editor, pos: number, attrs: Partial<PomodoroAttrs>) {

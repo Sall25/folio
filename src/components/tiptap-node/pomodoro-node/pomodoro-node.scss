@@ -124,8 +124,6 @@
     background: var(--tt-bg-subtle, rgba(55, 53, 47, 0.06));
     color: var(--tt-text-secondary);
     cursor: pointer;
-
-    .material-icon,
     svg {
       width: 20px;
       height: 20px;
@@ -535,8 +533,6 @@
     color: #fff;
     cursor: pointer;
     --mi-fill: 1;
-
-    .material-icon,
     svg {
       width: 13px;
       height: 13px;

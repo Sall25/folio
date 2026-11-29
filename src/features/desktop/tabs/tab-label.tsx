@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { MaterialIcon } from "src/components/icons";
+import { IconByName, MessagesSquare } from "src/components/icons";
 import { usePage } from "src/hooks/use-pages";
 import { useChatRoom } from "src/hooks/use-chat";
 import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
@@ -56,11 +56,11 @@ export function useTabLabel(path: string): { title: string; icon: ReactNode } {
   if (place.kind === "chat") {
     return {
       title: room?.name || t("chat.title"),
-      icon: <MaterialIcon name="forum" size={16} />,
+      icon: <MessagesSquare  size={16} />,
     };
   }
   return {
     title: t(`sidebar.${place.kind}`),
-    icon: <MaterialIcon name={PLACE_ICON[place.kind]} size={16} />,
+    icon: <IconByName name={PLACE_ICON[place.kind]} size={16} />,
   };
 }

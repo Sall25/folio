@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/core";
 import { useCurrentEditor } from "@tiptap/react";
-import { MaterialIcon } from "src/components/icons";
+import { FileText, IconByName } from "src/components/icons";
 import { usePage } from "src/hooks/use-pages";
 import { usePeopleBase } from "src/hooks/use-people";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
@@ -147,13 +147,13 @@ function PinCard({
         />
       ) : isLoading ? null : (
         <div className="pin-mine__missing">
-          <MaterialIcon name={page ? "link_off" : "lock"} size={16} />
+          <IconByName name={page ? "link_off" : "lock"} size={16} />
           {page ? t("pins.removed") : t("pins.noAccess")}
         </div>
       )}
       {page && (
         <button type="button" className="pin-mine__source" onClick={goTo}>
-          <MaterialIcon name="description" size={13} />
+          <FileText  size={13} />
           <span>{page.title || t("page.untitled")}</span>
         </button>
       )}

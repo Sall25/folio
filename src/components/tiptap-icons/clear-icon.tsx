@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ClearIcon = createIcon("ClearIcon", "ink_eraser");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Eraser as ClearIcon,
+} from "lucide-react";

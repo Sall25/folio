@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const LockIcon = createIcon("LockIcon", "lock");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Lock as LockIcon,
+} from "lucide-react";

@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const TeamspaceIcon = createIcon("TeamspaceIcon", "groups");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  UsersRound as TeamspaceIcon,
+} from "lucide-react";

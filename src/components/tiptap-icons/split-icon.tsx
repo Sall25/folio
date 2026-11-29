@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const SplitIcon = createIcon("SplitIcon", "call_split");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Split as SplitIcon,
+} from "lucide-react";

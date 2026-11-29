@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const PenIcon = createIcon("PenIcon", "edit_square");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  SquarePen as PenIcon,
+} from "lucide-react";

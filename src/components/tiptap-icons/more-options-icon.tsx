@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const MoreOptionsIcon = createIcon("MoreOptionsIcon", "more_horiz");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Ellipsis as MoreOptionsIcon,
+} from "lucide-react";

@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { useBrowserTab, type BrowserTabIcon } from "./use-browser-tab";
 import { useActivePageState } from "../../pages/context/active-page-context";
 import { resolveIconName } from "../../pages/cover/icon-name";
-import {
-  ICON_FAMILIES,
-  splitIconName,
-} from "src/components/icons/icon-style";
+import { lookupIcon } from "src/components/icons/icon-lookup";
 
 function resolveColor(raw: string | null): string {
   const FALLBACK = "#5b5b5b";
@@ -27,45 +24,33 @@ function resolveColor(raw: string | null): string {
 
 // Page icons are Material Symbols glyphs (see DynamicIcon). Draw the same
 // glyph from the icon font onto a canvas and use it as a PNG data-URL, so the
-// tab shows the icon the page shows, in its style and weight (the icon's own,
-// else the app's). A canvas can't set the font's fill axis, so the tab draws
-// the glyph's outlined form.
+// tab shows the icon the page shows, in the colour it was given.
+//
+// Lucide draws SVG rather than glyphs from a font, so the favicon is the
+// icon's own markup rendered to a data URL — no canvas, and no waiting on
+// a font to load. react-dom/server is pulled in only when a page with an
+// icon is opened.
 const FAVICON_SIZE = 64;
 
-async function materialIconToFaviconHref(
+async function iconToFaviconHref(
   name: string,
   color: string,
 ): Promise<string | null> {
-  const glyph = resolveIconName(name);
-  const { override } = splitIconName(name);
-  const app = getComputedStyle(document.documentElement);
-  const family = override.variant
-    ? `"${ICON_FAMILIES[override.variant]}"`
-    : app.getPropertyValue("--mi-family").trim() ||
-      `"${ICON_FAMILIES.outlined}"`;
-  const weight =
-    override.weight ?? (Number(app.getPropertyValue("--mi-wght")) || 400);
-  const font = `${weight} ${FAVICON_SIZE}px ${family}`;
-
+  const Icon = lookupIcon(resolveIconName(name));
+  if (!Icon) return null;
   try {
-    await document.fonts.load(font, glyph);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const svg = renderToStaticMarkup(
+      createElement(Icon, {
+        size: FAVICON_SIZE,
+        color,
+        strokeWidth: 2,
+      }),
+    );
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   } catch {
     return null;
   }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = FAVICON_SIZE;
-  canvas.height = FAVICON_SIZE;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  ctx.font = font;
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  // The glyphs sit on the baseline and fill the em square above it.
-  ctx.fillText(glyph, FAVICON_SIZE / 2, FAVICON_SIZE);
-  return canvas.toDataURL("image/png");
 }
 
 /**
@@ -105,7 +90,7 @@ export function usePageBrowserTab(
     const resolvedColor = resolveColor(color);
 
     let cancelled = false;
-    materialIconToFaviconHref(iconName, resolvedColor).then((href) => {
+    iconToFaviconHref(iconName, resolvedColor).then((href) => {
       if (!cancelled && href) setResolved({ key: iconKey, href });
     });
     return () => {

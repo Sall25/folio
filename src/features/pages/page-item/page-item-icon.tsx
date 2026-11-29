@@ -99,8 +99,8 @@ export function PageItemIcon({
           // <DynamicIcon
           //   name="description"
           //   size={21}
-          //   weight={400}
-          //   filled={false}
+          //
+          //
           //   style={{
           //     color:
           //       !cover.color || cover.color === "var(--tt-text-color)"

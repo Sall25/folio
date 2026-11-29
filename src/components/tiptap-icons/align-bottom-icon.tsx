@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const AlignBottomIcon = createIcon("AlignBottomIcon", "vertical_align_bottom");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  AlignVerticalJustifyEnd as AlignBottomIcon,
+} from "lucide-react";

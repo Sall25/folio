@@ -1,28 +1,47 @@
-import { createIcon, type IconProps } from "src/components/icons";
-
 // The sidebar's older icon set, kept under its names so its call sites
-// don't change. 24px by default.
+// do not change. Lucide's own 24px default.
 //   <TbHome size={17} />
 
-export type TablerIconProps = IconProps;
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronsUpDown,
+  Ellipsis,
+  FileText,
+  House,
+  Inbox,
+  MessagesSquare,
+  PanelsTopLeft,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  SquarePen,
+  Trash2,
+  X,
+} from "lucide-react";
 
-export const TbArrowRight = createIcon("TbArrowRight", "arrow_forward");
-export const TbBooks = createIcon("TbBooks", "local_library");
-export const TbChevronDown = createIcon("TbChevronDown", "keyboard_arrow_down");
-export const TbChevronRight = createIcon("TbChevronRight", "keyboard_arrow_right");
-export const TbChevronsLeft = createIcon("TbChevronsLeft", "keyboard_double_arrow_left");
-export const TbChevronsRight = createIcon("TbChevronsRight", "keyboard_double_arrow_right");
-export const TbDots = createIcon("TbDots", "more_horiz");
-export const TbEdit = createIcon("TbEdit", "edit_square");
-export const TbFileText = createIcon("TbFileText", "description");
-export const TbHome = createIcon("TbHome", "home");
-export const TbInbox = createIcon("TbInbox", "inbox");
-export const TbMessages = createIcon("TbMessages", "forum");
-export const TbPin = createIcon("TbPin", "keep");
-export const TbPinnedOff = createIcon("TbPinnedOff", "keep_off");
-export const TbPlus = createIcon("TbPlus", "add");
-export const TbSearch = createIcon("TbSearch", "search");
-export const TbSelector = createIcon("TbSelector", "unfold_more");
-export const TbTemplate = createIcon("TbTemplate", "space_dashboard");
-export const TbTrash = createIcon("TbTrash", "delete");
-export const TbX = createIcon("TbX", "close");
+export const TbArrowRight = ArrowRight;
+export const TbBooks = BookOpen;
+export const TbChevronDown = ChevronDown;
+export const TbChevronRight = ChevronRight;
+export const TbChevronsLeft = ChevronsLeft;
+export const TbChevronsRight = ChevronsRight;
+export const TbDots = Ellipsis;
+export const TbEdit = SquarePen;
+export const TbFileText = FileText;
+export const TbHome = House;
+export const TbInbox = Inbox;
+export const TbMessages = MessagesSquare;
+export const TbPin = Pin;
+export const TbPinnedOff = PinOff;
+export const TbPlus = Plus;
+export const TbSearch = Search;
+export const TbSelector = ChevronsUpDown;
+export const TbTemplate = PanelsTopLeft;
+export const TbTrash = Trash2;
+export const TbX = X;

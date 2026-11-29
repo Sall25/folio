@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { JSONContent } from "@tiptap/core";
-import { MaterialIcon } from "src/components/icons";
+import { ArrowLeftRight, Copy } from "src/components/icons";
 import {
   Card,
   CardGroupLabel,
@@ -74,7 +74,7 @@ function DropMenu({ drop }: { drop: PendingPinDrop }) {
           className="pin-drop-menu__item"
           onClick={() => insert(asCopy(node))}
         >
-          <MaterialIcon name="content_copy" size={17} />
+          <Copy  size={17} />
           <span>
             <b>{t("pins.drop.copy")}</b>
             <small>{t("pins.drop.copyHint")}</small>
@@ -88,7 +88,7 @@ function DropMenu({ drop }: { drop: PendingPinDrop }) {
             insert({ type: "blockRef", attrs: { pageId, blockId } })
           }
         >
-          <MaterialIcon name="sync_alt" size={17} />
+          <ArrowLeftRight  size={17} />
           <span>
             <b>{t("pins.drop.live")}</b>
             <small>{t("pins.drop.liveHint")}</small>

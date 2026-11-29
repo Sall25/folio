@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { MaterialIcon } from "src/components/icons";
+import { GripVertical, IconByName, Pin } from "src/components/icons";
 import { pinTargets } from "./pin-targets";
 import { endPinDrag, startPinDrag, type PinDragPayload } from "./pin-drop";
 import "./pins.scss";
@@ -59,7 +59,7 @@ export function PinFrame({
           onClick={onGoTo}
           title={t("pins.goTo")}
         >
-          <MaterialIcon name={icon} size={15} />
+          <IconByName name={icon} size={15} />
           <span>{label}</span>
         </button>
         {extra}
@@ -81,7 +81,7 @@ export function PinFrame({
             }}
             onDragEnd={endPinDrag}
           >
-            <MaterialIcon name="drag_indicator" size={15} />
+            <GripVertical  size={15} />
           </span>
         )}
         {onUnpin && (
@@ -92,7 +92,7 @@ export function PinFrame({
             aria-label={t("pins.unpin")}
             title={t("pins.unpin")}
           >
-            <MaterialIcon name="keep" size={15} />
+            <Pin  size={15} />
           </button>
         )}
       </header>
@@ -116,7 +116,7 @@ export function PinStub({
   const { t } = useTranslation();
   return (
     <div className="pin-stub">
-      <MaterialIcon name={icon} size={16} />
+      <IconByName name={icon} size={16} />
       <span className="pin-stub__text">
         <b>{label}</b> · {t("pins.pinnedTo", { where })}
       </span>

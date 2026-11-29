@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const SortAscIcon = createIcon("SortAscIcon", "arrow_upward");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ArrowUp as SortAscIcon,
+} from "lucide-react";

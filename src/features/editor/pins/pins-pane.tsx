@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useCurrentEditor, useEditorState } from "@tiptap/react";
-import { MaterialIcon } from "src/components/icons";
+import { Pin, X } from "src/components/icons";
 import {
   useEditorLayoutActions,
   useEditorLayoutState,
@@ -101,7 +101,7 @@ function PaneContent() {
       }}
     >
       <header className="pins-pane__head">
-        <MaterialIcon name="keep" size={18} filled />
+        <Pin  size={18} fill="currentColor" />
         <span className="pins-pane__title">{t("pins.panel")}</span>
         <button
           type="button"
@@ -110,7 +110,7 @@ function PaneContent() {
           aria-label={t("pins.close")}
           title={t("pins.close")}
         >
-          <MaterialIcon name="close" size={18} />
+          <X  size={18} />
         </button>
       </header>
 

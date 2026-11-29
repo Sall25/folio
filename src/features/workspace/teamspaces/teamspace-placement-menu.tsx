@@ -13,7 +13,7 @@ import {
 } from "src/components/tiptap-ui-primitive/popover";
 import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { MenuRow } from "src/features/database/components/menu-row";
-import { createIcon } from "src/components/icons";
+import { PanelLeft } from "src/components/icons";
 import { useMyWorkspaces, useOwnedWorkspaces } from "src/hooks/use-workspaces";
 import { useTeamspaces } from "src/hooks/use-teamspaces";
 import { useCurrentPerson } from "src/hooks/use-session";
@@ -30,7 +30,7 @@ import "./teamspace-placement-menu.scss";
 // owners, "Move to…", which changes its home for everyone: the same move as
 // in teamspace settings (move_teamspace), to a workspace you own.
 
-const ShowInIcon = createIcon("TeamspaceShowIn", "view_sidebar");
+const ShowInIcon = PanelLeft;
 
 export function TeamspacePlacementMenu({ teamspaceId }: { teamspaceId: ID }) {
   const { t } = useTranslation();

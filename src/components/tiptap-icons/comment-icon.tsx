@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const CommentIcon = createIcon("CommentIcon", "comment");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  MessageSquare as CommentIcon,
+} from "lucide-react";

@@ -25,7 +25,7 @@
     align-items: center;
     justify-content: center;
     color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 50%, transparent));
-    :is(svg, .material-icon) { width: 24px; height: 20px; }
+    svg { width: 24px; height: 20px; }
   }
 
   // Body column: title + content stacked, takes the rest of the width.

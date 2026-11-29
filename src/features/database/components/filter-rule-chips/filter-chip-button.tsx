@@ -77,7 +77,6 @@ export const FilterChipButton = forwardRef<
         className="tiptap-button-icon"
         size={18}
         style={{ color: "inherit" }}
-        weight={200}
       />
       <span className="tiptap-button-text">
         {!advanced && (

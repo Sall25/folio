@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const AlignTopIcon = createIcon("AlignTopIcon", "vertical_align_top");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  AlignVerticalJustifyStart as AlignTopIcon,
+} from "lucide-react";

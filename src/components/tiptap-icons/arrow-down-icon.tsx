@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ArrowDownIcon = createIcon("ArrowDownIcon", "arrow_downward");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ArrowDown as ArrowDownIcon,
+} from "lucide-react";

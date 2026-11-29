@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { useCurrentEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, MaterialIcon, MessageSquareText } from "src/components/icons";
+import { ArrowUp, IconByName, Maximize2, MessageSquareText, PanelRight } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { usePageViewActions } from "src/features/pages/context/page-view-context";
 import {
@@ -144,8 +144,8 @@ function ChatBody({ pageId }: { pageId: ID }) {
                         tooltip={t("pageChat.openSide")}
                         onClick={() => peek(thread, "Peek")}
                       >
-                        <MaterialIcon
-                          name="right_panel_open"
+                        <PanelRight
+                          
                           size={16}
                           className="tiptap-button-icon"
                         />
@@ -157,7 +157,7 @@ function ChatBody({ pageId }: { pageId: ID }) {
                         tooltip={t("pageChat.openCenter")}
                         onClick={() => peek(thread, "Center")}
                       >
-                        <MaterialIcon
+                        <IconByName
                           name="pip"
                           size={16}
                           className="tiptap-button-icon"
@@ -170,8 +170,8 @@ function ChatBody({ pageId }: { pageId: ID }) {
                         tooltip={t("pageChat.openPage")}
                         onClick={() => seeInPage(thread)}
                       >
-                        <MaterialIcon
-                          name="open_in_full"
+                        <Maximize2
+                          
                           size={16}
                           className="tiptap-button-icon"
                         />

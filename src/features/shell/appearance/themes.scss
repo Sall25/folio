@@ -18,7 +18,7 @@
   #root,
   .tiptap.ProseMirror,
   .tiptap.ProseMirror p,
-  .sb-find .sb-search {
+  .sb-nav__search-input .sb-search {
     font-family: $stack;
   }
 
@@ -48,11 +48,9 @@
     --space-accent: var(--theme-accent) !important;
   }
 
-  .sb-dock.space-accent {
-    background: var(--sb-dock-bg);
-    box-shadow: var(--sb-dock-shadow);
-    --sb-dock-active-bg: var(--theme-dock-active-bg);
-    --sb-dock-active-color: var(--theme-dock-active-color);
+  .sb-nav-block.space-accent {
+    --sb-active-bg: var(--theme-dock-active-bg);
+    --sb-active-color: var(--theme-dock-active-color);
   }
 
   .sidebar--accent .page-item.active {
@@ -191,12 +189,12 @@
   --sb-count-bg: rgba(109, 79, 224, 0.1);
   --sb-count-color: var(--aurora-violet-deep);
   --sb-divider: rgba(76, 57, 160, 0.1);
-  --sb-dock-bg: rgba(255, 255, 255, 0.6);
-  --sb-dock-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 8px 24px rgba(76, 57, 160, 0.1);
+  --sb-nav-bg: rgba(255, 255, 255, 0.6);
+  --sb-nav-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 8px 24px rgba(76, 57, 160, 0.1);
   --theme-dock-active-bg: #ffffff;
   --theme-dock-active-color: var(--aurora-violet-deep);
-  --sb-dock-active-bg: var(--theme-dock-active-bg);
-  --sb-dock-active-color: var(--theme-dock-active-color);
+  --sb-nav-active-bg: var(--theme-dock-active-bg);
+  --sb-nav-active-color: var(--theme-dock-active-color);
   --sb-scrlbr-width: thin;
   --sb-scrlbr-color: rgba(76, 57, 160, 0.2) transparent;
 
@@ -274,11 +272,11 @@
     color: var(--aurora-violet-deep);
   }
 
-  .sb-dock {
+  .sb-nav-block {
     border-radius: 16px;
   }
 
-  .sb-dock__tab.is-active {
+  .sb-nav-row.is-active {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(109, 79, 224, 0.18);
   }
 
@@ -588,12 +586,12 @@ html:root[data-theme="aurora"] {
   --sb-count-bg: rgba(255, 255, 255, 0.06);
   --sb-count-color: var(--mn-muted);
   --sb-divider: rgba(255, 255, 255, 0.06);
-  --sb-dock-bg: rgba(255, 255, 255, 0.04);
-  --sb-dock-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.072);
+  --sb-nav-bg: rgba(255, 255, 255, 0.04);
+  --sb-nav-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.072);
   --theme-dock-active-bg: var(--mn-lime-soft);
   --theme-dock-active-color: var(--mn-lime);
-  --sb-dock-active-bg: var(--theme-dock-active-bg);
-  --sb-dock-active-color: var(--theme-dock-active-color);
+  --sb-nav-active-bg: var(--theme-dock-active-bg);
+  --sb-nav-active-color: var(--theme-dock-active-color);
   --sb-scrlbr-width: thin;
   --sb-scrlbr-color: rgba(255, 255, 255, 0.12) transparent;
   --app-scrollbar-thumb: rgba(255, 255, 255, 0.108);
@@ -700,11 +698,11 @@ html:root[data-theme="aurora"] {
     color: var(--mn-muted);
   }
 
-  .sb-dock {
+  .sb-nav-block {
     border-radius: 14px;
   }
 
-  .sb-dock__tab.is-active {
+  .sb-nav-row.is-active {
     box-shadow: inset 0 0 0 1px var(--mn-lime-ring), 0 0 16px rgba(246, 236, 209, 0.2);
   }
 
@@ -1006,12 +1004,12 @@ html:root[data-theme="midnight"] {
   --sb-count-bg: transparent;
   --sb-count-color: var(--nb-pencil);
   --sb-divider: rgba(36, 50, 79, 0.12);
-  --sb-dock-bg: transparent;
-  --sb-dock-shadow: none;
+  --sb-nav-bg: transparent;
+  --sb-nav-shadow: none;
   --theme-dock-active-bg: #ffd54f;
   --theme-dock-active-color: var(--nb-ink);
-  --sb-dock-active-bg: var(--theme-dock-active-bg);
-  --sb-dock-active-color: var(--theme-dock-active-color);
+  --sb-nav-active-bg: var(--theme-dock-active-bg);
+  --sb-nav-active-color: var(--theme-dock-active-color);
   --sb-scrlbr-width: thin;
   --sb-scrlbr-color: rgba(36, 50, 79, 0.2) transparent;
 
@@ -1177,27 +1175,24 @@ html:root[data-theme="midnight"] {
     color: var(--nb-pencil);
   }
 
-  // Dock: paper index tabs; the open one is yellow and sticks up.
-  .sb-dock {
-    align-items: flex-end;
-    gap: 4px;
-    padding: 0 2px;
-  }
-
-  .sb-dock__tab {
-    border-radius: 8px 8px 0 0;
+  // Navigation: paper tabs down the side, the open one yellow and pulled
+  // out of the stack. They were a row of index tabs along the bottom; the
+  // rows are a column now, so the tab sticks out to the right instead of
+  // up, and keeps its torn-paper edge on the left.
+  .sb-nav .sb-nav-row {
+    border-radius: 0 8px 8px 0;
     background: var(--nb-paper);
-    box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.28), 0 -2px 6px rgba(36, 50, 79, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.28), -2px 0 6px rgba(36, 50, 79, 0.06);
     transition: transform 0.12s ease;
 
     &:hover {
-      transform: translateY(-2px);
+      transform: translateX(2px);
     }
 
     &.is-active {
       background: #ffd54f;
-      box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.3), 0 -2px 6px rgba(36, 50, 79, 0.08);
-      transform: translateY(-6px);
+      box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.3), -2px 0 6px rgba(36, 50, 79, 0.08);
+      transform: translateX(6px);
     }
   }
 
@@ -1616,13 +1611,13 @@ html:root[data-theme="notebook"] {
   --sb-count-bg: var(--retro-paper);
   --sb-count-color: var(--retro-ink);
   --sb-divider: rgba(29, 26, 43, 0.18);
-  --sb-dock-bg: var(--retro-paper);
-  --sb-dock-shadow: inset 0 0 0 2px var(--retro-ink), 4px 4px 0 var(--retro-ink);
+  --sb-nav-bg: var(--retro-paper);
+  --sb-nav-shadow: inset 0 0 0 2px var(--retro-ink), 4px 4px 0 var(--retro-ink);
   --theme-dock-active-bg: var(--retro-pink);
   --theme-dock-active-color: var(--retro-ink);
   --sb-doc-tab-height: 32px;
-  --sb-dock-active-bg: var(--theme-dock-active-bg);
-  --sb-dock-active-color: var(--theme-dock-active-color);
+  --sb-nav-active-bg: var(--theme-dock-active-bg);
+  --sb-nav-active-color: var(--theme-dock-active-color);
   --sb-scrlbr-width: thin;
   --sb-scrlbr-color: rgba(29, 26, 43, 0.2) transparent;
 
@@ -1679,7 +1674,7 @@ html:root[data-theme="notebook"] {
     color: var(--retro-ink);
   }
 
-  .sb-dock__tab.is-active {
+  .sb-nav-row.is-active {
     box-shadow: inset 0 0 0 2px var(--retro-ink);
   }
 
@@ -1872,12 +1867,12 @@ html:root[data-theme="retro"] {
   --sb-count-bg: var(--wp-card);
   --sb-count-color: var(--wp-muted);
   --sb-divider: var(--wp-line);
-  --sb-dock-bg: var(--wp-card);
-  --sb-dock-shadow: inset 0 0 0 1px var(--wp-hair);
+  --sb-nav-bg: var(--wp-card);
+  --sb-nav-shadow: inset 0 0 0 1px var(--wp-hair);
   --theme-dock-active-bg: var(--wp-accent);
   --theme-dock-active-color: var(--wp-accent-ink);
-  --sb-dock-active-bg: var(--theme-dock-active-bg);
-  --sb-dock-active-color: var(--theme-dock-active-color);
+  --sb-nav-active-bg: var(--theme-dock-active-bg);
+  --sb-nav-active-color: var(--theme-dock-active-color);
   --sb-scrlbr-width: thin;
   --sb-scrlbr-color: var(--wp-line) transparent;
   --sp-surface: var(--tt-card-bg-color);
@@ -1945,7 +1940,7 @@ html:root[data-theme="retro"] {
     color: var(--wp-muted);
   }
 
-  .sb-dock {
+  .sb-nav-block {
     border-radius: 14px;
   }
 

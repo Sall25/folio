@@ -560,7 +560,8 @@
     "personalSpace": "{{name}}'s Space",
     "pinned": "Pinned",
     "pin": "Pin to teamspace",
-    "unpin": "Unpin"
+    "unpin": "Unpin",
+    "teamspaces": "Teamspaces"
   },
   "library": {
     "title": "Library",
@@ -2217,8 +2218,7 @@
     "layouts": {
       "split": "Side by side",
       "stacked": "Stacked",
-      "result": "Result only",
-      "code": "Code"
+      "result": "Result only"
     },
     "present": "Present full screen",
     "result": "Result",
@@ -2229,28 +2229,6 @@
     "discard": "Delete my copy",
     "tryIt": "Try it myself",
     "copy": "Copy",
-    "copied": "Copied",
-    "showResult": "Result",
-    "showCode": "Code",
-    "onStage": "Open over the page",
-    "resize": "Resize the panes",
-    "resizeHeight": "Resize the block",
-    "title": "Live code",
-    "close": "Close",
-    "files": "Files",
-    "newFile": "New file",
-    "rename": "Rename",
-    "delete": "Delete",
-    "closeFile": "Close this file",
-    "noFiles": "No files yet",
-    "entry": "run",
-    "entryHint": "The page that runs when the result is shown",
-    "makeEntry": "Run this page",
-    "addImages": "Add images",
-    "dropImages": "Drop images to add them to the project",
-    "uploadFailed": "Failed",
-    "newFileIn": "New file in this folder",
-    "namePlaceholder": "styles/name.css",
-    "namePlaceholderIn": "name.css"
+    "copied": "Copied"
   }
 }

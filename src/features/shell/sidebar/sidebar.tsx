@@ -6,6 +6,7 @@ import { calculateDrawerWidth, calculateSidebarWidth } from "src/lib/utils";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarBody } from "./sidebar-body";
 import { SidebarFooter } from "./sidebar-footer";
+import { SidebarNav } from "./sidebar-nav";
 import { CustomizeSidebarPanel } from "./customize-sidebar-panel";
 import { useSectionOrder } from "../hooks/use-sidebar-order";
 import { useHiddenSections } from "../hooks/use-hidden-sections";
@@ -113,6 +114,12 @@ export const Sidebar = memo(() => {
             zIndex: 899,
           }}
         />
+      )}
+
+      {showContent && !peeking && !customizeSidebarOpen && (
+        <div className="sb-nav-block">
+          <SidebarNav />
+        </div>
       )}
 
       {showContent && !customizeSidebarOpen && <SidebarBody />}

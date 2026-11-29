@@ -199,7 +199,7 @@
     color: var(--tt-text-secondary);
 
     .page-icon,
-    .page-icon > :is(svg, .material-icon) {
+    .page-icon > svg {
       width: 16px !important;
       height: 16px !important;
     }

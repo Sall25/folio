@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const UsersIcon = createIcon("UsersIcon", "group");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Users as UsersIcon,
+} from "lucide-react";

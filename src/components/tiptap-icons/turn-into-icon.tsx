@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const TurnIntoIcon = createIcon("TurnIntoIcon", "swap_horiz");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ArrowLeftRight as TurnIntoIcon,
+} from "lucide-react";

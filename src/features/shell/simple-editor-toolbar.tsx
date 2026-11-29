@@ -13,11 +13,10 @@ import { LinkIcon } from "src/components/tiptap-icons/link-icon";
 import { MorePopover } from "./more-popover";
 import { useActivePageState } from "../pages/context/active-page-context";
 import type { ID, PageCategory, View } from "src/types";
-import { LibraryBig, Menu, MessageSquareText } from "src/components/icons";
+import { LibraryBig, Menu, MessageSquareText, Pin } from "src/components/icons";
 import { PageCategorySelect } from "../pages/page-category-select";
 import { Breadcrumbs } from "./breadcrumbs";
 import { PinTopSlot, usePinCounts } from "../editor/pins";
-import { createIcon } from "src/components/icons";
 import { usePatchPage } from "src/hooks/use-patch-page";
 import { patchPage } from "src/api/pages";
 import EditedTimeButton from "../pages/edited-time-button/edited-time-button";
@@ -137,7 +136,7 @@ function DiscussionTrigger() {
   );
 }
 
-const PinsIcon = createIcon("ToolbarPins", "keep");
+const PinsIcon = Pin;
 
 /** Opens the pins pane; the badge counts this page's pins, yours and the
  *  teamspace's. */
@@ -164,7 +163,7 @@ function PinsTrigger() {
     >
       <PinsIcon
         className="tiptap-button-icon"
-        filled={pinsOpen}
+        fill={pinsOpen ? "currentColor" : "none"}
         style={{ color: "var(--tt-text-primary)" }}
       />
       {total > 0 && <span className="pins-trigger__badge">{total}</span>}

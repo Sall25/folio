@@ -93,7 +93,6 @@ export function SortPanel({
                     <DynamicIcon
                       name={iconName}
                       size={20}
-                      filled={false}
                       className="tiptap-button-icon"
                     />
                   )}
