@@ -30,6 +30,9 @@ import { tags } from "@lezer/highlight";
 import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
 import { javascript } from "@codemirror/lang-javascript";
+import { liveCodeSync } from "./live-code-sync";
+import type * as Y from "yjs";
+import type { Awareness } from "y-protocols/awareness";
 
 export type LiveCodeLanguage = "html" | "css" | "js";
 
@@ -94,23 +97,43 @@ const languageFor = (lang: LiveCodeLanguage) =>
       ? css()
       : javascript();
 
-/** One tab's CodeMirror editor. Follows `value` when it changes from
- *  elsewhere (someone else typing, a reset), unless you're typing in it. */
+/**
+ * One file's CodeMirror editor.
+ *
+ * With a `text` from the page's shared document it is bound to it: two
+ * people typing in the same file merge character by character and see each
+ * other's cursor, and nothing here has to sync anything. Without one — an
+ * export, a published page, a reader's own copy — it follows `value` as it
+ * changes from elsewhere, unless you are the one typing.
+ */
 export function LiveCodeEditor({
   language,
   value,
   readOnly,
   onChange,
   label,
+  text,
+  awareness,
+  cursorKey,
 }: {
   language: LiveCodeLanguage;
   value: string;
   readOnly: boolean;
   onChange: (value: string) => void;
   label: string;
+  /** The file in the page's document, when the page has one. */
+  text?: Y.Text | null;
+  awareness?: Awareness | null;
+  /** Which file this is, so that carets from another are not drawn here. */
+  cursorKey?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  // Read when the editor is built, not on every render: changing which
+  // file is open rebuilds it (the key on the element), and a binding
+  // cannot be swapped under a running one.
+  const shared = useRef(text ?? null);
+  shared.current = text ?? null;
   const editable = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -123,13 +146,13 @@ export function LiveCodeEditor({
     const v = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: value,
+        doc: shared.current ? shared.current.toString() : value,
         extensions: [
           lineNumbers(),
           highlightActiveLineGutter(),
           highlightActiveLine(),
           drawSelection(),
-          history(),
+          ...(text ? [] : [history()]),
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
@@ -157,6 +180,16 @@ export function LiveCodeEditor({
             )
               onChangeRef.current(u.state.doc.toString());
           }),
+          // Bound to the file in the page's document, where there is one.
+          // It brings its own history, so the plain one above is dropped:
+          // undo must undo your own typing and not your neighbour's.
+          ...(shared.current
+            ? liveCodeSync(
+                shared.current,
+                awareness ?? null,
+                cursorKey ?? label,
+              )
+            : []),
         ],
       }),
     });
@@ -180,7 +213,7 @@ export function LiveCodeEditor({
 
   useEffect(() => {
     const v = view.current;
-    if (!v) return;
+    if (!v || shared.current) return;
     const current = v.state.doc.toString();
     if (current === value) return;
     // Don't fight the person typing here: their own text wins until they

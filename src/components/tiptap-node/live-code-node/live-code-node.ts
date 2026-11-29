@@ -27,6 +27,20 @@ export interface LiveCodeAttrs {
   height: number;
   /** How much of the width the code takes when both are shown, in percent. */
   codeSize: number;
+  /**
+   * The project's files, by path.
+   *
+   * While a page is open the files are shared types in its own document,
+   * where two people editing one file merge character by character
+   * (live-code-files.ts). This is the copy that goes with the page itself:
+   * what a reader sees, what an export holds, what the block is built from
+   * again when it is pasted somewhere else.
+   */
+  files: Record<string, string>;
+  /** Pictures and the like, uploaded rather than typed. */
+  assets: { path: string; url: string }[];
+  /** The page that runs when the result is shown. */
+  entry: string;
 }
 
 /** Its own size, before anyone drags anything. */
@@ -41,6 +55,9 @@ export const LIVE_CODE_STARTER: Omit<LiveCodeAttrs, "blockId"> = {
   layout: "code",
   height: LIVE_CODE_HEIGHT,
   codeSize: 50,
+  files: {},
+  assets: [],
+  entry: "index.html",
 };
 
 const newId = () =>
@@ -64,6 +81,24 @@ const numberAttr = (name: string, fallback: number, low: number, high: number) =
   },
   renderHTML: (attrs: Record<string, unknown>) => ({
     [`data-${name}`]: String(attrs[name] ?? fallback),
+  }),
+});
+
+/** Something larger than a word, kept as JSON in the markup. */
+const jsonAttr = <T,>(name: string, fallback: T) => ({
+  default: fallback,
+  parseHTML: (el: HTMLElement) => {
+    const raw = el.getAttribute(`data-${name}`);
+    if (!raw) return fallback;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      // A block whose markup was mangled on the way here still opens.
+      return fallback;
+    }
+  },
+  renderHTML: (attrs: Record<string, unknown>) => ({
+    [`data-${name}`]: JSON.stringify(attrs[name] ?? fallback),
   }),
 });
 
@@ -96,6 +131,9 @@ export const LiveCodeExtension = Node.create({
         LIVE_CODE_MAX_HEIGHT,
       ),
       codeSize: numberAttr("codesize", 50, 20, 80),
+      files: jsonAttr<Record<string, string>>("files", {}),
+      assets: jsonAttr<{ path: string; url: string }[]>("assets", []),
+      entry: textAttr("entry", "index.html"),
     };
   },
 

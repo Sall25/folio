@@ -2236,6 +2236,15 @@
     "resize": "Resize the panes",
     "resizeHeight": "Resize the block",
     "title": "Live code",
-    "close": "Close"
+    "close": "Close",
+    "files": "Files",
+    "newFile": "New file",
+    "rename": "Rename",
+    "delete": "Delete",
+    "closeFile": "Close this file",
+    "noFiles": "No files yet",
+    "entry": "run",
+    "entryHint": "The page that runs when the result is shown",
+    "makeEntry": "Run this page"
   }
 }
