@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { MaterialIcon } from "src/components/icons";
+import { AppWindow, Search } from "src/components/icons";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { usePages } from "src/hooks/use-pages";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
@@ -164,7 +164,7 @@ function Switcher({ onClose }: { onClose: () => void }) {
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="quick-switcher__search">
-          <MaterialIcon name="search" size={18} />
+          <Search  size={18} />
           <input
             autoFocus
             value={query}
@@ -210,7 +210,7 @@ function Switcher({ onClose }: { onClose: () => void }) {
                       styles={{ width: 16, height: 16, fontSize: 14 }}
                     />
                   ) : (
-                    <MaterialIcon name="tab" size={16} />
+                    <AppWindow  size={16} />
                   )}
                 </span>
                 <span className="quick-switcher__title">

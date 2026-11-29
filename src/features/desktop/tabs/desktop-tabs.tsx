@@ -6,7 +6,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { MaterialIcon } from "src/components/icons";
+import { ArrowLeft, ArrowRight, Plus, X } from "src/components/icons";
 import { SyncStatus } from "src/features/shell/offline/sync-status";
 import { TITLE_BAR_SLOT_ID } from "../title-bar/desktop-title-bar";
 import { QuickSwitcher } from "../quick-switcher/quick-switcher";
@@ -62,7 +62,7 @@ function TabStrip() {
           disabled={!active?.back.length}
           onClick={() => tabs.back()}
         >
-          <MaterialIcon name="arrow_back" size={18} />
+          <ArrowLeft  size={18} />
         </button>
         <button
           type="button"
@@ -72,7 +72,7 @@ function TabStrip() {
           disabled={!active?.forward.length}
           onClick={() => tabs.forward()}
         >
-          <MaterialIcon name="arrow_forward" size={18} />
+          <ArrowRight  size={18} />
         </button>
       </div>
 
@@ -114,7 +114,7 @@ function TabStrip() {
           title={`${t("desktop.newTab")} (Ctrl+T)`}
           onClick={() => tabs.open()}
         >
-          <MaterialIcon name="add" size={18} />
+          <Plus  size={18} />
         </button>
         <div className="desktop-tabs__fill" data-tauri-drag-region />
       </div>
@@ -213,7 +213,7 @@ function TabButton({
           title={`${t("desktop.closeTab")} (Ctrl+W)`}
           onClick={() => tabs.close(tab.id)}
         >
-          <MaterialIcon name="close" size={14} />
+          <X  size={14} />
         </button>
       )}
     </div>

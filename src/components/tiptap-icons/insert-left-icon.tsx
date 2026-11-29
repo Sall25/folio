@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const InsertLeftIcon = createIcon("InsertLeftIcon", "add_column_left");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  BetweenVerticalStart as InsertLeftIcon,
+} from "lucide-react";

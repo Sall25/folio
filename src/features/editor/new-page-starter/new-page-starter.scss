@@ -91,7 +91,7 @@
     flex: none;
     color: var(--page-starter-muted);
 
-    :is(svg, .material-icon) {
+    svg {
       display: block;
     }
   }

@@ -115,7 +115,6 @@ export function FilterRow({
               <DynamicIcon
                 name={iconName}
                 size={16}
-                filled={false}
                 className="tiptap-button-icon"
               />
             )}
@@ -146,7 +145,6 @@ export function FilterRow({
                     <DynamicIcon
                       name={PROPERTY_TYPE_ICONS[p.config.type]}
                       size={16}
-                      filled={false}
                       className="tiptap-button-icon"
                     />
                     <span className="tiptap-button-text">{p.name}</span>

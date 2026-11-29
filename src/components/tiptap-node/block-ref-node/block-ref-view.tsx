@@ -6,7 +6,7 @@ import {
   useEditorState,
   type ReactNodeViewProps,
 } from "@tiptap/react";
-import { MaterialIcon } from "src/components/icons";
+import { ArrowLeftRight, IconByName } from "src/components/icons";
 import { fetchPageOrShared } from "src/api/pages";
 import { queryKeys } from "src/lib/queryKeys";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
@@ -71,7 +71,7 @@ export function BlockRefView({ editor, node, selected }: ReactNodeViewProps) {
       contentEditable={false}
     >
       <div className="block-ref__head">
-        <MaterialIcon name="sync_alt" size={14} />
+        <ArrowLeftRight  size={14} />
         <span>{t("pins.live.from")}</span>
         {page ? (
           <button type="button" className="block-ref__source" onClick={goTo}>
@@ -91,7 +91,7 @@ export function BlockRefView({ editor, node, selected }: ReactNodeViewProps) {
           <div className="block-ref__loading" />
         ) : (
           <div className="pin-mine__missing">
-            <MaterialIcon name={page ? "link_off" : "lock"} size={16} />
+            <IconByName name={page ? "link_off" : "lock"} size={16} />
             {page ? t("pins.removed") : t("pins.noAccess")}
           </div>
         )}

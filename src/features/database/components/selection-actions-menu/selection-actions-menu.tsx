@@ -262,7 +262,6 @@ export function SelectionActionsMenu({
                   <DynamicIcon
                     name={PROPERTY_TYPE_ICONS[prop.config.type]}
                     size={16}
-                    filled={false}
                     className="tiptap-button-icon"
                   />
                   <span className="tiptap-button-text">{prop.name}</span>

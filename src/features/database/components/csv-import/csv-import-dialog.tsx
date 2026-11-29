@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, X } from "src/components/icons";
-import { MaterialIcon } from "src/components/icons";
+import { ArrowRight, CircleAlert, FileText, TriangleAlert, Upload, X } from "src/components/icons";
+
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { SpinnerRing } from "src/components/tiptap-ui-primitive/spinner-ring";
 import type { DatabaseProperty, Page, Person } from "src/types";
@@ -263,7 +263,7 @@ function CsvImportDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="csv-import__header">
-          <MaterialIcon name="upload_file" size={22} />
+          <Upload  size={22} />
           <h2 id="csv-import-title">
             {t("database.import.title", { name: title })}
           </h2>
@@ -273,7 +273,7 @@ function CsvImportDialog({
         </header>
 
         <div className="csv-import__file">
-          <MaterialIcon name="description" size={18} />
+          <FileText  size={18} />
           <b>{file.name}</b>
           {table && (
             <span>
@@ -361,12 +361,12 @@ function CsvImportDialog({
         <footer className="csv-import__footer">
           {failed ? (
             <span className="csv-import__warning">
-              <MaterialIcon name="error" size={17} />
+              <CircleAlert  size={17} />
               {t("database.import.failed")}
             </span>
           ) : warnings > 0 ? (
             <span className="csv-import__warning">
-              <MaterialIcon name="warning" size={17} />
+              <TriangleAlert  size={17} />
               {t("database.import.warnings", { count: warnings })}
             </span>
           ) : null}

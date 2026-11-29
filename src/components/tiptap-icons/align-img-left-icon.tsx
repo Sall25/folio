@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const AlignImgLeftIcon = createIcon("AlignImgLeftIcon", "format_image_left");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  AlignHorizontalJustifyStart as AlignImgLeftIcon,
+} from "lucide-react";

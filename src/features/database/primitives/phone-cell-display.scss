@@ -45,7 +45,7 @@
       text-decoration: underline;
     }
 
-    :is(svg, .material-icon) {
+    svg {
       flex-shrink: 0;
     }
   }

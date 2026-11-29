@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const GripVerticalIcon = createIcon("GripVerticalIcon", "drag_indicator");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  GripVertical as GripVerticalIcon,
+} from "lucide-react";

@@ -85,7 +85,6 @@ class PropPillWidget extends WidgetType {
         <DynamicIcon
           name={PROPERTY_TYPE_ICONS[this.prop.config.type]}
           size={12}
-          filled={false}
           className="formula-prop-pill__icon"
         />
         <span className="formula-prop-pill__name">{this.prop.name}</span>

@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const HomeIcon = createIcon("HomeIcon", "home");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  House as HomeIcon,
+} from "lucide-react";

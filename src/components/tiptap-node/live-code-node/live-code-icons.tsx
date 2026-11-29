@@ -1,4 +1,4 @@
-import { createIcon } from "src/components/icons";
+import { Image } from "src/components/icons";
 import { kindOf } from "./live-code-paths";
 
 // What each kind of file looks like.
@@ -9,8 +9,6 @@ import { kindOf } from "./live-code-paths";
 // column of names. A picture is the exception, because it is the one kind
 // that is not code at all and the one whose row opens something other
 // than an editor.
-
-const Image = createIcon("LiveCodeImageFile", "image");
 
 /** The mark for a path, coloured by what it holds. */
 export function FileIcon({

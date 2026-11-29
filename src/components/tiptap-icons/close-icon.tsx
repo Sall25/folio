@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const CloseIcon = createIcon("CloseIcon", "close");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  X as CloseIcon,
+} from "lucide-react";

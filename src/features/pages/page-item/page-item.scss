@@ -66,11 +66,11 @@
       opacity 100ms ease,
       background-color 100ms ease;
 
-    :is(svg, .material-icon) {
+    svg {
       transition: transform 120ms ease;
     }
 
-    &[data-expanded="true"] :is(svg, .material-icon) {
+    &[data-expanded="true"] svg {
       transform: rotate(90deg);
     }
 
@@ -145,7 +145,7 @@
     color: var(--sb-icon-color);
     opacity: 1 !important;
 
-    :is(svg, .material-icon) {
+    svg {
       display: block;
     }
   }
@@ -163,7 +163,7 @@
       color: var(--sb-icon-color);
       opacity: 1 !important;
 
-      :is(svg, .material-icon) {
+      svg {
         display: block;
       }
     }
@@ -409,12 +409,12 @@
   color: var(--sb-icon-color);
   cursor: pointer;
 
-  :is(svg, .material-icon) {
+  svg {
     display: block;
     transition: transform 0.15s ease;
   }
 
-  &[data-expanded="true"] :is(svg, .material-icon) {
+  &[data-expanded="true"] svg {
     transform: rotate(90deg);
   }
 
@@ -448,7 +448,7 @@
     height: 20px;
     color: var(--sb-icon-color);
 
-    :is(svg, .material-icon) {
+    svg {
       max-width: 18px;
       max-height: 18px;
     }
@@ -488,7 +488,7 @@
     justify-content: center;
     color: var(--ts-tint);
 
-    :is(svg, .material-icon) {
+    svg {
       max-width: 15px;
       max-height: 15px;
     }

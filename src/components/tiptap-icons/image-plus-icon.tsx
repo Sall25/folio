@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ImagePlusIcon = createIcon("ImagePlusIcon", "add_photo_alternate");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ImagePlus as ImagePlusIcon,
+} from "lucide-react";

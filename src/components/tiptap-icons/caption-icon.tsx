@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const CaptionIcon = createIcon("CaptionIcon", "subtitles");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Captions as CaptionIcon,
+} from "lucide-react";

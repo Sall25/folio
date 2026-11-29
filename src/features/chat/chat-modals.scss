@@ -151,7 +151,7 @@
     color: var(--tt-text-secondary);
     cursor: pointer;
 
-    :is(svg, .material-icon) {
+    svg {
       margin-top: 2px;
       flex-shrink: 0;
     }

@@ -124,7 +124,6 @@ export default function FormulaEditor({
               <DynamicIcon
                 name="warning"
                 size={13}
-                filled={false}
                 className="formula-error__icon"
               />
               <span>{error}</span>

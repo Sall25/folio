@@ -140,7 +140,6 @@ export function GroupPanel({
                     <DynamicIcon
                       name={iconName}
                       size={20}
-                      filled={false}
                       className="tiptap-button-icon"
                     />
                   )}

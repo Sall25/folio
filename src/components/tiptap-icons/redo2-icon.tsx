@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const Redo2Icon = createIcon("Redo2Icon", "redo");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Redo2 as Redo2Icon,
+} from "lucide-react";

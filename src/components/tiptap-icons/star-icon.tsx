@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const StarIcon = createIcon("StarIcon", "star");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Star as StarIcon,
+} from "lucide-react";

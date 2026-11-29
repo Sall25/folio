@@ -4,13 +4,10 @@ import "../src/styles/_variables.scss";
 import "../src/styles/_keyframe-animations.scss";
 import "../src/styles/_utilities.scss";
 import "./i18n/config.ts";
-import "material-symbols/rounded.css";
-import "material-symbols/outlined.css";
 
 // import './styles/main.scss'
 import App from "./app/App.tsx";
 import { installStaleChunkRecovery } from "./lib/stale-chunk-recovery";
-import { applyStoredIconStyle } from "./components/icons/icon-style.ts";
 import { installDesktopLinks, isDesktopApp } from "./lib/desktop";
 import { installDesktopDeepLinks } from "./features/desktop/deep-links/deep-links";
 
@@ -19,7 +16,6 @@ import { installDesktopDeepLinks } from "./features/desktop/deep-links/deep-link
 installStaleChunkRecovery();
 
 // The icon style chosen in My settings, before the first render.
-applyStoredIconStyle();
 
 // Desktop app: links to other sites open in the default browser, and the
 // app draws its own title bar (features/desktop).

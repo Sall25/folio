@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ListOrderedIcon = createIcon("ListOrderedIcon", "format_list_numbered");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ListOrdered as ListOrderedIcon,
+} from "lucide-react";

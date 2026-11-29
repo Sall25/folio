@@ -208,7 +208,6 @@ export function FilterPanel({
                     <DynamicIcon
                       name={iconName}
                       size={size ?? 20}
-                      filled={false}
                       className={className}
                     />
                   )}

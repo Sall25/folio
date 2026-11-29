@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const FileText = createIcon("FileText", "description");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  FileText,
+} from "lucide-react";

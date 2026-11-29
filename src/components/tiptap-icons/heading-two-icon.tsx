@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const HeadingTwoIcon = createIcon("HeadingTwoIcon", "format_h2");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Heading2 as HeadingTwoIcon,
+} from "lucide-react";

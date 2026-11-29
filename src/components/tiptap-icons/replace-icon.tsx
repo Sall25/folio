@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ReplaceIcon = createIcon("ReplaceIcon", "find_replace");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Replace as ReplaceIcon,
+} from "lucide-react";

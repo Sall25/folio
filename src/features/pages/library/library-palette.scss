@@ -149,7 +149,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
 
-    :is(svg, .material-icon) {
+    svg {
       opacity: 0.5;
     }
   }

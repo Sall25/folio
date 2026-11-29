@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const Undo2Icon = createIcon("Undo2Icon", "undo");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Undo2 as Undo2Icon,
+} from "lucide-react";

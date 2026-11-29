@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const SettingsSlidersIcon = createIcon("SettingsSlidersIcon", "tune");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  SlidersHorizontal as SettingsSlidersIcon,
+} from "lucide-react";
