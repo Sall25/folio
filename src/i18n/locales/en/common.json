@@ -208,8 +208,7 @@
     "roomActions": "Room actions",
     "mentionedYou": "You were mentioned",
     "privatePage": "Private page",
-    "someone": "someone",
-    "inviteSkipped": "{{names}} could not be added: they are not in this room's teamspace."
+    "someone": "someone"
   },
   "showcase": {
     "defaultName": "Showcase",
@@ -2218,7 +2217,8 @@
     "layouts": {
       "split": "Side by side",
       "stacked": "Stacked",
-      "result": "Result only"
+      "result": "Result only",
+      "code": "Code"
     },
     "present": "Present full screen",
     "result": "Result",
@@ -2229,6 +2229,28 @@
     "discard": "Delete my copy",
     "tryIt": "Try it myself",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "showResult": "Result",
+    "showCode": "Code",
+    "onStage": "Open over the page",
+    "resize": "Resize the panes",
+    "resizeHeight": "Resize the block",
+    "title": "Live code",
+    "close": "Close",
+    "files": "Files",
+    "newFile": "New file",
+    "rename": "Rename",
+    "delete": "Delete",
+    "closeFile": "Close this file",
+    "noFiles": "No files yet",
+    "entry": "run",
+    "entryHint": "The page that runs when the result is shown",
+    "makeEntry": "Run this page",
+    "addImages": "Add images",
+    "dropImages": "Drop images to add them to the project",
+    "uploadFailed": "Failed",
+    "newFileIn": "New file in this folder",
+    "namePlaceholder": "styles/name.css",
+    "namePlaceholderIn": "name.css"
   }
 }
