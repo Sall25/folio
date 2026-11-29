@@ -60,6 +60,19 @@ function keep() {
   listeners.forEach((run) => run());
 }
 
+/** A block pin names the page it is on and the block in it. */
+export function blockPinId(pageId: string, blockId: string): string {
+  return `${pageId}#${blockId}`;
+}
+
+/** The two halves of one, for a pin that came from a page. */
+export function splitBlockPin(id: string): { pageId: string; blockId: string } {
+  const at = id.indexOf("#");
+  return at === -1
+    ? { pageId: "", blockId: id }
+    : { pageId: id.slice(0, at), blockId: id.slice(at + 1) };
+}
+
 /** How a pin is named in a pose and in the stack. */
 export function panelIdOf(pin: Pick<Pin, "kind" | "id">): string {
   return `${pin.kind}:${pin.id}`;

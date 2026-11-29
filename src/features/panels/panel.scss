@@ -331,3 +331,30 @@ button.folio-panel-tab--stacked {
   height: 100%;
   min-height: 0;
 }
+
+// A mirror in a panel keeps the pane's own look for what it holds, and
+// this is the line under it: back to the block itself, in the page.
+button.folio-panel__goto {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 0 6px 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-sm);
+  background: transparent;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  font: inherit;
+  font-size: 12.5px;
+  height: auto;
+  min-height: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tt-text-primary);
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 45%,
+      transparent
+    );
+  }
+}

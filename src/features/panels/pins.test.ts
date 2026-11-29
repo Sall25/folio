@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   allPins,
+  blockPinId,
+  splitBlockPin,
   forgetPins,
   isPinned,
   panelIdOf,
@@ -63,6 +65,19 @@ describe("what is pinned", () => {
     expect(isPinned("block", "x")).toBe(false);
     expect(panelIdOf({ kind: "chat", id: "x" })).toBe("chat:x");
     expect(panelIdOf({ kind: "block", id: "x" })).toBe("block:x");
+  });
+
+  it("names a block by its page and its block", () => {
+    const id = blockPinId("page7", "block42");
+    expect(id).toBe("page7#block42");
+    expect(splitBlockPin(id)).toEqual({ pageId: "page7", blockId: "block42" });
+  });
+
+  it("reads a block id that carries no page", () => {
+    expect(splitBlockPin("block42")).toEqual({
+      pageId: "",
+      blockId: "block42",
+    });
   });
 
   it("unpins", () => {

@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { ChevronLeft, ChevronRight, GripVertical, X } from "src/components/icons";
 import { setPanelPose, usePanelPose } from "./panel-pose";
+import { stackHost, subscribeStacks } from "./panel-stack-host";
 import { usePanelGestures } from "./use-panel-gestures";
 import "./panel.scss";
 
@@ -33,9 +34,11 @@ export interface PanelProps {
   onClose?: () => void;
   /** Under the body, outside the scroll: a composer, a row of actions. */
   footer?: ReactNode;
-  /** Its tab is drawn by the stack of pinned panels, which lines them all
-   *  up down the edge; put away, this one draws nothing at all. */
-  inStack?: boolean;
+  /** Shown on the tab in place of the title: a count, a room. */
+  tabLabel?: string;
+  /** Opening it from its tab. The default simply opens it; a stack of
+   *  panels uses this to put away whatever was docked on that side. */
+  onOpen?: () => void;
   children: ReactNode;
 }
 
@@ -46,28 +49,36 @@ export function Panel({
   icon,
   onClose,
   footer,
-  inStack = false,
+  tabLabel,
+  onOpen,
   children,
 }: PanelProps) {
   const pose = usePanelPose(id);
   const gestures = usePanelGestures(id, pose);
   const edge = pose.edge ?? "right";
+  // Every tab goes in the one column for its side, in the order the
+  // panels were mounted. Drawn on their own they piled on top of each
+  // other at whatever height each had been given.
+  const stack = useSyncExternalStore(
+    subscribeStacks,
+    () => stackHost(edge),
+    () => null,
+  );
 
   // Put away: a tab on the side it was left at, carrying its icon and its
   // title. It points the way it opens, so it reads as the panel put aside
   // rather than as some new control.
-  if (pose.collapsed && inStack) return null;
-
   if (pose.collapsed)
     return createPortal(
       <button
         type="button"
         className="folio-panel-tab"
         data-edge={edge}
-        style={pose.edge ? undefined : { top: pose.y }}
+        data-stacked={stack ? "" : undefined}
+        style={stack || pose.edge ? undefined : { top: pose.y }}
         contentEditable={false}
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => setPanelPose(id, { collapsed: false })}
+        onClick={() => (onOpen ? onOpen() : setPanelPose(id, { collapsed: false }))}
         title={`${title} — open it again`}
       >
         {edge === "left" ? (
@@ -76,9 +87,11 @@ export function Panel({
           <ChevronLeft className="tiptap-button-icon" size={16} />
         )}
         {icon}
-        <span>{note || title}</span>
+        <span>{tabLabel || title}</span>
       </button>,
-      document.body,
+      // The column for this side, or the body for a session that has no
+      // stack mounted (a page with no panels host).
+      stack ?? document.body,
     );
 
   return createPortal(
