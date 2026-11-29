@@ -1,11 +1,102 @@
 #!/bin/sh
-# Before every push: the typecheck (~20 s), so a red build is caught here
-# instead of on GitHub. The build itself runs in CI only (too slow here).
-# Skip once, knowingly: git push --no-verify (CI still runs everything).
+# Before every push: the typecheck, and the tests the commits being pushed
+# can actually reach.
+#
+# It used to be the whole suite. That is the right answer for a repository
+# where a push is rare and the suite is quick, and the wrong one here: the
+# suite grows with every feature, a push happens many times a day, and
+# nearly all of it is testing code the push has not touched. Whatever the
+# pushed files cannot reach, they cannot break — vitest walks each test
+# file's imports and runs the ones that lead to something changed.
+#
+# The whole suite still runs when the push changes how the suite is built
+# or run, and in CI on the pull request. To force it once:
+#   FOLIO_FULL_TESTS=1 git push
+# To skip these checks once, knowingly: git push --no-verify
+#
+# git hands this hook, on stdin, one line per ref being pushed:
+#   <local ref> <local sha> <remote ref> <remote sha>
 
-echo "pre-push: typecheck…"
-npx tsc --noEmit -p tsconfig.app.json || {
+ZERO=0000000000000000000000000000000000000000
+
+fail() {
   echo ""
-  echo "pre-push: typecheck failed — push stopped."
+  echo "pre-push: $1 — push stopped."
   exit 1
 }
+
+# The tools, run from node_modules rather than through npx: npx resolves
+# the binary again on every call, which is a noticeable part of the wait on
+# Windows and buys nothing here.
+run() {
+  tool=$1
+  shift
+  if [ -x "node_modules/.bin/$tool" ]; then
+    "node_modules/.bin/$tool" "$@"
+  else
+    npx "$tool" "$@"
+  fi
+}
+
+# Where to compare from, for a branch the remote has never seen: whatever
+# it grew out of. origin/main if it is there, the first commit if not.
+base_for() {
+  local_sha=$1
+  for ref in origin/main origin/master main master; do
+    if git rev-parse --verify --quiet "$ref" >/dev/null; then
+      git merge-base "$ref" "$local_sha" 2>/dev/null && return 0
+    fi
+  done
+  git rev-list --max-parents=0 "$local_sha" 2>/dev/null | tail -1
+}
+
+changed=""
+pushing=0
+
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  # A branch being deleted: nothing of ours is going anywhere.
+  [ "$local_sha" = "$ZERO" ] && continue
+  pushing=1
+
+  if [ "$remote_sha" = "$ZERO" ]; then
+    base=$(base_for "$local_sha")
+  else
+    base=$remote_sha
+  fi
+
+  if [ -z "$base" ]; then
+    # Nothing to compare against: answer for everything.
+    changed="ALL"
+    break
+  fi
+
+  files=$(git diff --name-only --diff-filter=ACMR "$base" "$local_sha" 2>/dev/null)
+  [ -z "$files" ] && continue
+  changed=$(printf '%s\n%s' "$changed" "$files")
+done
+
+[ "$pushing" = "0" ] && exit 0
+
+echo "pre-push: typecheck…"
+run tsc --noEmit -p tsconfig.app.json || fail "typecheck failed"
+
+# How the suite itself is built or run: every test is in reach of that.
+wide=$(printf '%s\n' "$changed" | grep -E '^(vite\.config\.ts|package(-lock)?\.json|tsconfig[^/]*\.json|scripts/|\.githooks/)' | head -1)
+
+if [ -n "$FOLIO_FULL_TESTS" ] || [ "$changed" = "ALL" ] || [ -n "$wide" ]; then
+  echo "pre-push: tests (all)…"
+  run vitest run --reporter=dot || fail "tests failed"
+  exit 0
+fi
+
+code=$(printf '%s\n' "$changed" | grep -E '\.(ts|tsx)$' | grep -v '^src/_unused/' | sort -u)
+
+if [ -z "$code" ]; then
+  echo "pre-push: tests — nothing pushed that code is built from, skipped."
+  exit 0
+fi
+
+echo "pre-push: tests (what the pushed commits reach)…"
+# shellcheck disable=SC2086
+run vitest related --run --passWithNoTests --reporter=dot $code ||
+  fail "tests failed"
