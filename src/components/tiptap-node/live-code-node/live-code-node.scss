@@ -213,10 +213,29 @@
 // scrollbar and its last lines under the edge.
 .live-code {
   &__body {
+    position: relative;
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+  }
+
+  // Pictures being dragged over the block. Over everything, because
+  // anywhere on the block is somewhere to drop them.
+  &__drop {
+    position: absolute;
+    inset: 6px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--tt-radius-md);
+    background: color-mix(in srgb, var(--lc-bg) 86%, transparent);
+    color: var(--accent);
+    font-size: 12.5px;
+    pointer-events: none;
   }
 
   &[data-layout="stacked"] &__body {
@@ -699,20 +718,25 @@ button.live-code-stage__close {
   }
 }
 
-button.live-code-tree__name {
+// A row's name, whether it is a button (a file, a folder) or not (a
+// picture on its way in, which there is nothing to open yet).
+.live-code-tree__name {
   display: flex;
   align-items: center;
   gap: 7px;
   flex: 1;
   min-width: 0;
   height: 25px;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--lc-fg-2);
   font: inherit;
   font-size: 12.5px;
   text-align: left;
+}
+
+button.live-code-tree__name {
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -760,6 +784,58 @@ button.live-code-tree__name {
   align-items: center;
   gap: 1px;
   flex: none;
+
+  // The list's own, which are always there.
+  &--head {
+    display: flex;
+    margin-right: -2px;
+  }
+}
+
+// A picture on its way in, under the name it will have: the bar along the
+// bottom of its row is how far along it is.
+.live-code-tree__row--coming {
+  position: relative;
+  overflow: hidden;
+  color: var(--lc-fg-3);
+
+  .live-code-tree__name {
+    cursor: default;
+    color: var(--lc-fg-3);
+  }
+
+  &[data-failed] {
+    color: var(--lc-error);
+
+    .live-code-tree__name,
+    .live-code-tree__state {
+      color: var(--lc-error);
+    }
+  }
+}
+
+.live-code-tree__state {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  // The name gives way first; what went wrong is in full in the title.
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lc-fg-4);
+}
+
+.live-code-tree__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 0 1px 1px 0;
+  background: var(--accent);
+  transition: width 160ms var(--tt-transition-easing-default, ease);
 }
 
 .live-code-tree__row:hover .live-code-tree__actions,

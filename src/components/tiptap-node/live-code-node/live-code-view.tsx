@@ -19,6 +19,17 @@ import {
   type ProjectFiles,
 } from "./live-code-document";
 import { folderOf, kindOf, nameOf, resolvePath } from "./live-code-paths";
+import {
+  allPaths,
+  assetAt,
+  isAssetPath,
+  renamedAsset,
+  renamedAssetFolder,
+  withoutAsset,
+  withoutAssetFolder,
+} from "./live-code-assets";
+import { useLiveCodeUploads } from "./use-live-code-uploads";
+import type { LiveCodeAsset } from "./live-code-files";
 import { LiveCodeTree } from "./live-code-tree";
 import { useLiveCodeProject } from "./use-live-code-project";
 import { dropCopy, loadCopy, saveCopy, type LiveCodeCopy } from "./live-code-copy";
@@ -36,8 +47,12 @@ import "./live-code-node.scss";
 /** How long after the last change the result re-runs. */
 const RUN_DELAY = 350;
 
-/** The material name Folio draws from (src/components/icons). */
+/** The material names Folio draws from (src/components/icons). */
 const FilesIcon = createIcon("LiveCodeFiles", "folder");
+const ImageIcon = createIcon("LiveCodeDrop", "image");
+
+/** One list, so that a block with no pictures makes no new one each render. */
+const NO_ASSETS: LiveCodeAsset[] = [];
 
 interface ConsoleLine {
   level: string;
@@ -87,6 +102,28 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
 
   const entry = a.entry || "index.html";
 
+  // ── The pictures ──────────────────────────────────────────────────────
+  // Kept in the node rather than in the document (live-code-assets.ts says
+  // why), but the person sees one list of files.
+  const assets = a.assets ?? NO_ASSETS;
+
+  const onAssets = useCallback(
+    (next: LiveCodeAsset[]) => updateAttributes({ assets: next }),
+    [updateAttributes],
+  );
+
+  const paths = useMemo(
+    () => allPaths(project.paths, assets),
+    [project.paths, assets],
+  );
+
+  const uploads = useLiveCodeUploads({
+    assets,
+    canEdit,
+    taken: paths,
+    onAssets,
+  });
+
   // ── Which files are open ──────────────────────────────────────────────
   const [opened, setOpened] = useState<string[]>([]);
   const [wanted, setWanted] = useState<string | null>(null);
@@ -94,14 +131,14 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
   // What is on show: what was asked for while it is still there, else the
   // page the project runs, else whatever there is.
   const active =
-    (wanted && project.paths.includes(wanted) && wanted) ||
-    (project.paths.includes(entry) ? entry : project.paths[0]) ||
+    (wanted && paths.includes(wanted) && wanted) ||
+    (paths.includes(entry) ? entry : paths[0]) ||
     "";
 
   const tabs = useMemo(() => {
-    const live = opened.filter((p) => project.paths.includes(p));
+    const live = opened.filter((p) => paths.includes(p));
     return !active || live.includes(active) ? live : [...live, active];
-  }, [opened, project.paths, active]);
+  }, [opened, paths, active]);
 
   const openFile = useCallback((path: string) => {
     setWanted(path);
@@ -165,9 +202,9 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
   const files: ProjectFiles = useMemo(() => {
     const map: ProjectFiles = new Map();
     for (const [path, text] of Object.entries(texts)) map.set(path, { text });
-    for (const asset of project.assets) map.set(asset.path, { url: asset.url });
+    for (const asset of assets) map.set(asset.path, { url: asset.url });
     return map;
-  }, [texts, project.assets]);
+  }, [texts, assets]);
 
   const [srcDoc, setSrcDoc] = useState("");
   useEffect(() => {
@@ -240,7 +277,7 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       .catch(() => {});
   };
 
-  const asset = project.assets.find((x) => x.path === active);
+  const asset = assetAt(assets, active);
 
   const block = (
     <div
@@ -344,27 +381,48 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
         </button>
       </div>
 
-      <div className="live-code__body">
+      <div
+        className="live-code__body"
+        onDragOver={uploads.onDragOver}
+        onDragLeave={uploads.onDragLeave}
+        onDrop={uploads.onDrop}
+        onPaste={uploads.onPaste}
+      >
         {showCode && showTree && (
           <LiveCodeTree
-            paths={project.paths}
+            paths={paths}
             open={active}
             entry={entry}
             canEdit={canEdit}
             onOpen={openFile}
             onAdd={() => openFile(project.add("file.css"))}
             onRename={(from, to) => {
-              project.rename(from, to);
+              // A picture is renamed where it is kept, which is not the
+              // document: nothing of it is there to rename.
+              if (isAssetPath(assets, from))
+                onAssets(renamedAsset(assets, from, to, project.paths));
+              else project.rename(from, to);
               if (wanted === from) setWanted(null);
               if (entry === from && canEdit) updateAttributes({ entry: to });
             }}
             onRemove={(path) => {
-              project.remove(path);
+              if (isAssetPath(assets, path))
+                onAssets(withoutAsset(assets, path));
+              else project.remove(path);
               closeFile(path);
             }}
-            onRenameFolder={project.renameDir}
-            onRemoveFolder={project.removeDir}
+            onRenameFolder={(from, to) => {
+              project.renameDir(from, to);
+              onAssets(renamedAssetFolder(assets, from, to));
+            }}
+            onRemoveFolder={(folder) => {
+              project.removeDir(folder);
+              onAssets(withoutAssetFolder(assets, folder));
+            }}
             onSetEntry={(path) => canEdit && updateAttributes({ entry: path })}
+            uploads={uploads.uploads}
+            onAddImages={canEdit ? (files) => uploads.take(files) : undefined}
+            onDismissUpload={uploads.dismiss}
           />
         )}
 
@@ -476,6 +534,13 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {uploads.dropping && (
+          <div className="live-code__drop" aria-hidden>
+            <ImageIcon size={18} />
+            {t("liveCode.dropImages")}
           </div>
         )}
       </div>

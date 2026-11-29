@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createIcon, Pencil, Plus, Trash2 } from "src/components/icons";
-import { kindOf, treeRows, type FileKind } from "./live-code-paths";
+import { kindOf, nameOf, treeRows, type FileKind } from "./live-code-paths";
+import type { LiveCodeUpload } from "./use-live-code-uploads";
 
 // The project's files, down the side of the block.
 //
@@ -14,6 +15,7 @@ import { kindOf, treeRows, type FileKind } from "./live-code-paths";
 /** The material names Folio draws from (src/components/icons). */
 const FolderIcon = createIcon("LiveCodeFolder", "folder");
 const PlayIcon = createIcon("LiveCodeEntry", "play_arrow");
+const ImageIcon = createIcon("LiveCodeImage", "image");
 
 const MARK: Record<FileKind, string> = {
   html: "live-code-tree__dot--html",
@@ -36,6 +38,9 @@ export function LiveCodeTree({
   onRenameFolder,
   onRemoveFolder,
   onSetEntry,
+  uploads,
+  onAddImages,
+  onDismissUpload,
 }: {
   paths: string[];
   /** The file being looked at. */
@@ -50,27 +55,61 @@ export function LiveCodeTree({
   onRenameFolder: (from: string, to: string) => void;
   onRemoveFolder: (folder: string) => void;
   onSetEntry: (path: string) => void;
+  /** Pictures on their way in, under the name they will have. */
+  uploads?: LiveCodeUpload[];
+  onAddImages?: (files: FileList) => void;
+  onDismissUpload?: (path: string) => void;
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const rows = treeRows(paths);
+  const coming = uploads ?? [];
 
   return (
     <aside className="live-code-tree" aria-label={t("liveCode.files")}>
       <div className="live-code-tree__head">
         <span>{t("liveCode.files")}</span>
         {canEdit && (
-          <button
-            type="button"
-            className="live-code-tree__icon"
-            onClick={onAdd}
-            title={t("liveCode.newFile")}
-            aria-label={t("liveCode.newFile")}
-          >
-            <Plus size={13} />
-          </button>
+          <span className="live-code-tree__actions live-code-tree__actions--head">
+            {onAddImages && (
+              <button
+                type="button"
+                className="live-code-tree__icon"
+                onClick={() => picker.current?.click()}
+                title={t("liveCode.addImages")}
+                aria-label={t("liveCode.addImages")}
+              >
+                <ImageIcon size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="live-code-tree__icon"
+              onClick={onAdd}
+              title={t("liveCode.newFile")}
+              aria-label={t("liveCode.newFile")}
+            >
+              <Plus size={13} />
+            </button>
+          </span>
         )}
       </div>
+
+      {onAddImages && (
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.length) onAddImages(e.target.files);
+            // The same picture picked twice running is still a change.
+            e.target.value = "";
+          }}
+        />
+      )}
 
       <div className="live-code-tree__rows">
         {rows.map((row) =>
@@ -168,7 +207,48 @@ export function LiveCodeTree({
           ),
         )}
 
-        {paths.length === 0 && (
+        {/* On their way in: the name they will have, and how far along. */}
+        {coming.map((up) => (
+          <div
+            key={`up:${up.path}`}
+            className="live-code-tree__row live-code-tree__row--coming"
+            data-failed={up.error ? "" : undefined}
+            title={up.error ?? up.path}
+          >
+            <span className="live-code-tree__name" aria-hidden={false}>
+              <span
+                className={`live-code-tree__dot ${MARK[kindOf(up.path)]}`}
+                aria-hidden
+              />
+              <span className="live-code-tree__label">{nameOf(up.path)}</span>
+              <span className="live-code-tree__state">
+                {up.error ? t("liveCode.uploadFailed") : `${up.progress}%`}
+              </span>
+            </span>
+            {up.error && onDismissUpload && (
+              <span className="live-code-tree__actions">
+                <button
+                  type="button"
+                  className="live-code-tree__icon"
+                  onClick={() => onDismissUpload(up.path)}
+                  title={t("liveCode.delete")}
+                  aria-label={t("liveCode.delete")}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </span>
+            )}
+            {!up.error && (
+              <span
+                className="live-code-tree__bar"
+                style={{ width: `${up.progress}%` }}
+                aria-hidden
+              />
+            )}
+          </div>
+        ))}
+
+        {paths.length === 0 && coming.length === 0 && (
           <p className="live-code-tree__empty">{t("liveCode.noFiles")}</p>
         )}
       </div>

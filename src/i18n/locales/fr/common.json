@@ -2245,6 +2245,9 @@
     "noFiles": "Aucun fichier pour l'instant",
     "entry": "exéc",
     "entryHint": "La page qui s'exécute quand le résultat est affiché",
-    "makeEntry": "Exécuter cette page"
+    "makeEntry": "Exécuter cette page",
+    "addImages": "Ajouter des images",
+    "dropImages": "Déposez des images pour les ajouter au projet",
+    "uploadFailed": "Échec"
   }
 }

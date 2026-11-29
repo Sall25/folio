@@ -2245,6 +2245,9 @@
     "noFiles": "No files yet",
     "entry": "run",
     "entryHint": "The page that runs when the result is shown",
-    "makeEntry": "Run this page"
+    "makeEntry": "Run this page",
+    "addImages": "Add images",
+    "dropImages": "Drop images to add them to the project",
+    "uploadFailed": "Failed"
   }
 }
