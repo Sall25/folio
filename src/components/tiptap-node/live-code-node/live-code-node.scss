@@ -18,22 +18,6 @@
     cursor: pointer;
   }
 
-  &:fullscreen {
-    margin: 0;
-    border: none;
-    border-radius: 0;
-
-    .live-code__body {
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-
-    .live-code__code,
-    .live-code__result {
-      height: auto;
-    }
-  }
-
   &__bar {
     display: flex;
     align-items: center;
@@ -130,28 +114,38 @@
     }
   }
 
+  // The block is as tall as it was left (a height attribute, dragged by
+  // the bar along the bottom), and the body takes what the bar above it
+  // does not. min-height: 0 the whole way down, or a flex child refuses to
+  // be shorter than what it holds — which is what left the code with no
+  // scrollbar and its last lines under the edge.
   &__body {
     display: flex;
-    flex-wrap: wrap;
-    min-height: 320px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
   &[data-layout="stacked"] &__body {
     flex-direction: column-reverse;
-    flex-wrap: nowrap;
   }
 
+  // Its share of the pair, held: basis rather than width, or a pane that
+  // is also allowed to grow takes the room the divider just gave away.
   &__code {
-    flex: 1 1 360px;
+    flex: 0 0 var(--lc-code, 50%);
     min-width: 0;
-    height: 360px;
+    min-height: 0;
     border-right: 1px solid #2f2f2f;
     overflow: hidden;
   }
 
+  &[data-layout="code"] &__code {
+    flex: 1 1 auto;
+    border-right: none;
+  }
+
   &[data-layout="stacked"] &__code {
-    flex: none;
-    height: 300px;
     border-right: none;
     border-top: 1px solid #2f2f2f;
   }
@@ -165,22 +159,13 @@
   }
 
   &__result {
-    flex: 1 1 320px;
+    flex: 1 1 auto;
     min-width: 0;
-    height: 360px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     background: #fff;
     color: #222;
-  }
-
-  &[data-layout="stacked"] &__result {
-    flex: none;
-    height: 320px;
-  }
-
-  &[data-layout="result"] &__result {
-    height: 420px;
   }
 
   &__result-bar {
@@ -347,4 +332,207 @@
   .cm-editor {
     user-select: text;
   }
+}
+
+// ── Dragging its edges ──────────────────────────────────────────────────────
+// The bar along the bottom sets how tall the block is; the divider between
+// the panes sets how they share the width. Both are the block's own, kept
+// in its attributes, so a lesson opens for everyone the size its author
+// left it.
+
+.live-code {
+  display: flex;
+  flex-direction: column;
+}
+
+.live-code__divider {
+  flex: none;
+  width: 5px;
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 2px;
+    background: #2f2f2f;
+    transition: background 120ms ease;
+  }
+
+  &:hover::after,
+  .live-code[data-sizing] &::after {
+    background: var(--tt-brand-color-400);
+  }
+}
+
+.live-code[data-layout="stacked"] .live-code__divider {
+  width: auto;
+  height: 5px;
+  cursor: row-resize;
+
+  &::after {
+    inset: 2px 0;
+  }
+}
+
+.live-code__grow {
+  display: block;
+  flex: none;
+  height: 9px;
+  cursor: ns-resize;
+  position: relative;
+  touch-action: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    transform: translateX(-50%);
+    width: 44px;
+    height: 3px;
+    border-radius: 999px;
+    background: #3a3a3a;
+    transition: background 120ms ease;
+  }
+
+  &:hover::after {
+    background: var(--tt-brand-color-400);
+  }
+}
+
+// Carried: nothing animates under the pointer, and the frame stops
+// swallowing the moves.
+.live-code[data-sizing] {
+  user-select: none;
+
+  .live-code__frame {
+    pointer-events: none;
+  }
+}
+
+// ── Opened over the page ────────────────────────────────────────────────────
+// The stage gives it the screen (features/database/.../view-stage), so the
+// block fills what it is given rather than carrying a height of its own.
+.live-code[data-staged] {
+  height: 100%;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-code-host[data-staged] {
+  display: block;
+}
+
+// What holds its place in the page while it is open over it, so nothing
+// jumps when it comes back.
+button.live-code__held {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px dashed var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+  background: transparent;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tt-text-primary);
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 45%,
+      transparent
+    );
+  }
+}
+
+// The one button in the page: the code, or what it makes.
+button.live-code__pane-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid #343434;
+  border-radius: 6px;
+  background: transparent;
+  color: #b9b9b6;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: #262626;
+    color: #e9e9e7;
+  }
+
+  &[data-on] {
+    border-color: color-mix(
+      in srgb,
+      var(--tt-brand-color-400) 55%,
+      transparent
+    );
+    color: #e9e9e7;
+  }
+}
+
+// ── The stage ───────────────────────────────────────────────────────────────
+// Drawn on the body (live-code-stage.tsx says why), so it needs its own
+// colours rather than the ones it had in the page.
+.live-code-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 32px);
+  padding-top: max(clamp(12px, 3vw, 32px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(12px, 3vw, 32px), env(safe-area-inset-bottom, 0px));
+  background: rgba(15, 15, 15, 0.72);
+  animation: live-code-stage-in 120ms ease;
+}
+
+.live-code-stage__box {
+  width: min(1280px, 100%);
+  height: min(860px, 100%);
+  border-radius: var(--tt-radius-md, 8px);
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  background: #1e1e1e;
+}
+
+button.live-code-stage__close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #252525;
+  color: #b9b9b6;
+  cursor: pointer;
+
+  &:hover {
+    background: #2f2f2f;
+    color: #e9e9e7;
+  }
+}
+
+@keyframes live-code-stage-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-code-stage { animation: none; }
 }

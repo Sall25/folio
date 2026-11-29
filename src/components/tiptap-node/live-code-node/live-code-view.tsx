@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { Copy, Maximize2, Monitor, RotateCcw } from "src/components/icons";
+import { Copy, Maximize2, Monitor, Play, RotateCcw } from "src/components/icons";
+import { LiveCodeStage } from "./live-code-stage";
 import type { LiveCodeAttrs, LiveCodeLayout } from "./live-code-node";
+import { useLiveCodeSizing } from "./use-live-code-sizing";
 import { LiveCodeEditor, type LiveCodeLanguage } from "./live-code-editor";
 import { liveCodeDocument } from "./live-code-document";
 import { dropCopy, loadCopy, saveCopy, type LiveCodeCopy } from "./live-code-copy";
@@ -147,8 +149,31 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
     return () => window.removeEventListener("message", onMessage);
   }, [channel]);
 
-  const layout: LiveCodeLayout = a.layout ?? "split";
+  // Opened over the page: the same stage the timeline and the calendar
+  // use, rather than the browser's own fullscreen — which a block in an
+  // editor cannot have anyway, since `contain: layout style` on the editor
+  // makes it the containing block for anything fixed inside it.
+  const [staged, setStaged] = useState(false);
+
+  const layout: LiveCodeLayout = a.layout ?? "code";
   const setLayout = (l: LiveCodeLayout) => canEdit && updateAttributes({ layout: l });
+  // In the page the block is one pane or the other; both at once is for
+  // the stage, where there is room for it.
+  const panes: LiveCodeLayout[] = staged
+    ? ["code", "split", "stacked", "result"]
+    : ["code", "result"];
+  const showing: LiveCodeLayout =
+    !staged && layout !== "result" ? "code" : layout;
+  const showCode = showing !== "result";
+  const showResult = showing !== "code";
+
+  const sizing = useLiveCodeSizing({
+    canEdit,
+    staged,
+    height: a.height,
+    codeSize: a.codeSize,
+    onCommit: updateAttributes,
+  });
 
   const [copied, setCopied] = useState(false);
   const copyTab = () => {
@@ -161,22 +186,21 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       .catch(() => {});
   };
 
-  const present = () => {
-    const el = wrapper.current;
-    if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen?.().catch(() => {});
-  };
-
-  const showCode = layout !== "result";
   const hasJs = !!code.js.trim();
 
-  return (
-    <NodeViewWrapper
-      ref={wrapper}
+  // The block itself, drawn in the page or on the stage — never both: it
+  // is moved, not copied, so there is one editor, one set of code and one
+  // result wherever it is being shown.
+  const block = (
+    <div
       className="live-code"
-      data-layout={layout}
-      contentEditable={false}
+      data-layout={showing}
+      data-staged={staged || undefined}
+      data-sizing={sizing.dragging || undefined}
+      style={{
+        ...sizing.style,
+        ["--lc-code" as string]: `${sizing.share}%`,
+      }}
     >
       <div className="live-code__bar">
         {showCode &&
@@ -202,14 +226,14 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
         )}
         {trying && <span className="live-code__badge">{t("liveCode.yourCopy")}</span>}
 
-        {canEdit && (
+        {canEdit && staged && (
           <div className="live-code__layouts" role="group" aria-label={t("liveCode.layout")}>
-            {(["split", "stacked", "result"] as const).map((l) => (
+            {panes.map((l) => (
               <button
                 key={l}
                 type="button"
-                data-on={layout === l || undefined}
-                aria-pressed={layout === l}
+                data-on={showing === l || undefined}
+                aria-pressed={showing === l}
                 onClick={() => setLayout(l)}
               >
                 {t(`liveCode.layouts.${l}`)}
@@ -217,12 +241,31 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
             ))}
           </div>
         )}
+
+        {/* In the page: the code, or what it makes. One button, because a
+            block sits in a column and two panes there are two cramped
+            things instead of one readable one. */}
+        {!staged && (
+          <button
+            type="button"
+            className="live-code__pane-btn"
+            data-on={showing === "result" || undefined}
+            onClick={() => setLayout(showing === "result" ? "code" : "result")}
+            title={t("liveCode.showResult")}
+          >
+            <Play size={12} aria-hidden />
+            {showing === "result"
+              ? t("liveCode.showCode")
+              : t("liveCode.showResult")}
+          </button>
+        )}
+
         <button
           type="button"
           className="live-code__icon"
           aria-label={t("liveCode.present")}
           title={t("liveCode.present")}
-          onClick={present}
+          onClick={() => setStaged((on) => !on)}
         >
           <Maximize2 size={14} />
         </button>
@@ -242,6 +285,16 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
           </div>
         )}
 
+        {showCode && showResult && canEdit && (
+          <span
+            className="live-code__divider"
+            role="separator"
+            aria-label={t("liveCode.resize")}
+            {...sizing.widerHandlers}
+          />
+        )}
+
+        {showResult && (
         <div className="live-code__result">
           <div className="live-code__result-bar">
             <span>{t("liveCode.result")}</span>
@@ -288,7 +341,18 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
             </div>
           )}
         </div>
+        )}
       </div>
+
+      {canEdit && !staged && (
+        <span
+          className="live-code__grow"
+          role="separator"
+          aria-label={t("liveCode.resizeHeight")}
+          title={t("liveCode.resizeHeight")}
+          {...sizing.tallerHandlers}
+        />
+      )}
 
       {!canEdit && (
         <div className="live-code__reader">
@@ -350,6 +414,35 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
           )}
         </div>
       )}
+    </div>
+  );
+
+  return (
+    <NodeViewWrapper
+      ref={wrapper}
+      className="live-code-host"
+      data-staged={staged || undefined}
+      contentEditable={false}
+    >
+      {staged ? (
+        // Something to hold the block's place in the page while it is
+        // open over it, so the page does not jump when it comes back.
+        <button
+          type="button"
+          className="live-code__held"
+          style={{ height: a.height }}
+          onClick={() => setStaged(false)}
+        >
+          <Maximize2 size={14} aria-hidden />
+          {t("liveCode.onStage")}
+        </button>
+      ) : (
+        block
+      )}
+
+      <LiveCodeStage open={staged} onClose={() => setStaged(false)}>
+        {block}
+      </LiveCodeStage>
     </NodeViewWrapper>
   );
 }

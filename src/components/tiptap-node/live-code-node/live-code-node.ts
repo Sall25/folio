@@ -9,7 +9,12 @@ import { LiveCodeView } from "./live-code-view";
 // Readers can't edit it; "Try it myself" gives them their own copy, kept on
 // their device (live-code-copy.ts).
 
-export type LiveCodeLayout = "split" | "stacked" | "result";
+// What the block is showing. In the page it is one or the other — a block
+// sits in a column, and two panes there are two cramped things instead of
+// one readable one — so "code" and "result" are what its button swaps
+// between. Opened over the page there is room, and "split" and "stacked"
+// are offered as well.
+export type LiveCodeLayout = "code" | "split" | "stacked" | "result";
 
 export interface LiveCodeAttrs {
   /** Stable id: a reader's own copy is kept under it. */
@@ -18,13 +23,24 @@ export interface LiveCodeAttrs {
   css: string;
   js: string;
   layout: LiveCodeLayout;
+  /** How tall the block is in the page, in pixels. */
+  height: number;
+  /** How much of the width the code takes when both are shown, in percent. */
+  codeSize: number;
 }
+
+/** Its own size, before anyone drags anything. */
+export const LIVE_CODE_HEIGHT = 380;
+export const LIVE_CODE_MIN_HEIGHT = 200;
+export const LIVE_CODE_MAX_HEIGHT = 900;
 
 export const LIVE_CODE_STARTER: Omit<LiveCodeAttrs, "blockId"> = {
   html: '<button class="bouton">S\'inscrire</button>\n',
   css: ".bouton {\n  background: #2f6fdb;\n  color: white;\n  padding: 12px 22px;\n  border: none;\n  border-radius: 10px;\n  font-weight: 600;\n  cursor: pointer;\n}\n\n.bouton:hover {\n  background: #1f4f9e;\n}\n",
   js: "",
-  layout: "split",
+  layout: "code",
+  height: LIVE_CODE_HEIGHT,
+  codeSize: 50,
 };
 
 const newId = () =>
@@ -38,6 +54,18 @@ declare module "@tiptap/core" {
     };
   }
 }
+
+/** A number kept in the markup, clamped on the way back in. */
+const numberAttr = (name: string, fallback: number, low: number, high: number) => ({
+  default: fallback,
+  parseHTML: (el: HTMLElement) => {
+    const held = Number(el.getAttribute(`data-${name}`));
+    return Number.isFinite(held) ? Math.min(high, Math.max(low, held)) : fallback;
+  },
+  renderHTML: (attrs: Record<string, unknown>) => ({
+    [`data-${name}`]: String(attrs[name] ?? fallback),
+  }),
+});
 
 const textAttr = (name: string, fallback: string) => ({
   default: fallback,
@@ -60,7 +88,14 @@ export const LiveCodeExtension = Node.create({
       html: textAttr("html", ""),
       css: textAttr("css", ""),
       js: textAttr("js", ""),
-      layout: textAttr("layout", "split"),
+      layout: textAttr("layout", "code"),
+      height: numberAttr(
+        "height",
+        LIVE_CODE_HEIGHT,
+        LIVE_CODE_MIN_HEIGHT,
+        LIVE_CODE_MAX_HEIGHT,
+      ),
+      codeSize: numberAttr("codesize", 50, 20, 80),
     };
   },
 
