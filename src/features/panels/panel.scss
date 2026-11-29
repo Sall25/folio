@@ -266,3 +266,68 @@ button.folio-panel-tab {
     display: none;
   }
 }
+
+// ── The stack ───────────────────────────────────────────────────────────────
+// Everything pinned and put away, down the side it was left at, in the
+// order it was pinned. A tab says what it is and opens it again.
+.folio-panel-stack {
+  position: fixed;
+  top: 96px;
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+
+  &[data-edge="right"] {
+    right: 0;
+    align-items: flex-end;
+  }
+
+  &[data-edge="left"] {
+    left: 0;
+    align-items: flex-start;
+  }
+
+  // The tabs themselves take the clicks; the column is only a column.
+  > * {
+    pointer-events: auto;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+// A tab in the stack is placed by the column, not by itself.
+button.folio-panel-tab--stacked {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+}
+
+// A panel docked on the side the stack is on stops short of it, so the
+// tabs are never buried by what they opened.
+.folio-panel[data-dock="right"] {
+  right: 34px;
+}
+
+.folio-panel-dock[data-edge="right"] {
+  right: 34px;
+}
+
+.folio-panel__empty {
+  margin: 0;
+  padding: 16px 10px;
+  color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
+  font-size: 13px;
+  text-align: center;
+}
+
+// What a discussion needs inside a panel: its own scroller, and a
+// composer that stays at the bottom of it.
+.folio-panel .chat-room-shell {
+  height: 100%;
+  min-height: 0;
+}

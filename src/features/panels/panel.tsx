@@ -33,6 +33,9 @@ export interface PanelProps {
   onClose?: () => void;
   /** Under the body, outside the scroll: a composer, a row of actions. */
   footer?: ReactNode;
+  /** Its tab is drawn by the stack of pinned panels, which lines them all
+   *  up down the edge; put away, this one draws nothing at all. */
+  inStack?: boolean;
   children: ReactNode;
 }
 
@@ -43,6 +46,7 @@ export function Panel({
   icon,
   onClose,
   footer,
+  inStack = false,
   children,
 }: PanelProps) {
   const pose = usePanelPose(id);
@@ -52,6 +56,8 @@ export function Panel({
   // Put away: a tab on the side it was left at, carrying its icon and its
   // title. It points the way it opens, so it reads as the panel put aside
   // rather than as some new control.
+  if (pose.collapsed && inStack) return null;
+
   if (pose.collapsed)
     return createPortal(
       <button

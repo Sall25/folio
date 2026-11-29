@@ -7,6 +7,7 @@ import { useDatabaseDateReminders } from "../database/hooks/use-database-date-re
 import SearchPalette from "./search/search-palette";
 import { TemplatesGallery } from "../pages/templates/template-gallery";
 import { DiscussBlockHost } from "../chat/discuss-block-dialog";
+import { PinnedPanels } from "../panels/pinned-panels";
 import { useSearch } from "./search/search-context";
 import { useTemplates } from "../pages/templates/templates-context";
 import { useTemplates as useTemplatesApi } from "src/hooks/use-templates";
@@ -78,6 +79,10 @@ function AppOverlaysImpl() {
       <ChatRealtimeSync />
       <DatabaseDateReminders />
       <DiscussBlockHost />
+      {/* Everything pinned: a panel each, and a tab for the ones put away
+          (src/features/panels). Here rather than on a page, because a pin
+          follows the person and not the page it was made on. */}
+      <PinnedPanels />
       {open && <SearchPalette />}
       {templatesGalleryOpen && (
         <TemplatesGallery
