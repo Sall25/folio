@@ -2248,6 +2248,9 @@
     "makeEntry": "Run this page",
     "addImages": "Add images",
     "dropImages": "Drop images to add them to the project",
-    "uploadFailed": "Failed"
+    "uploadFailed": "Failed",
+    "newFileIn": "New file in this folder",
+    "namePlaceholder": "styles/name.css",
+    "namePlaceholderIn": "name.css"
   }
 }

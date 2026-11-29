@@ -49,7 +49,8 @@ export function LiveCodeTree({
   entry: string;
   canEdit: boolean;
   onOpen: (path: string) => void;
-  onAdd: () => void;
+  /** A name, or a path: "styles/main.css" makes the folder too. */
+  onAdd: (path: string) => void;
   onRename: (from: string, to: string) => void;
   onRemove: (path: string) => void;
   onRenameFolder: (from: string, to: string) => void;
@@ -62,9 +63,22 @@ export function LiveCodeTree({
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState<string | null>(null);
+  // The folder a new file is being named in, or "" for the project's own.
+  const [making, setMaking] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const rows = treeRows(paths);
   const coming = uploads ?? [];
+
+  // A folder is what the paths say it is, so a new one comes into being
+  // with the first file named into it: "styles/main.css" typed here makes
+  // the folder as well as the file. The placeholder says so, because
+  // nothing else would.
+  const make = (name: string | null, folder: string) => {
+    setMaking(null);
+    const named = name?.trim();
+    if (!named) return;
+    onAdd(folder ? `${folder}/${named}` : named);
+  };
 
   return (
     <aside className="live-code-tree" aria-label={t("liveCode.files")}>
@@ -86,7 +100,7 @@ export function LiveCodeTree({
             <button
               type="button"
               className="live-code-tree__icon"
-              onClick={onAdd}
+              onClick={() => setMaking("")}
               title={t("liveCode.newFile")}
               aria-label={t("liveCode.newFile")}
             >
@@ -116,19 +130,16 @@ export function LiveCodeTree({
           renaming === row.path ? (
             <Naming
               key={row.path}
-              path={row.path}
-              name={row.name}
+              // Its whole path, because renaming is also moving: typing
+              // another folder in front of the name is how a file leaves
+              // the one it is in.
+              name={row.path}
               depth={row.depth}
               onDone={(next) => {
                 setRenaming(null);
-                if (!next || next === row.name) return;
-                const folder = row.path.slice(
-                  0,
-                  row.path.length - row.name.length,
-                );
-                if (row.kind === "folder")
-                  onRenameFolder(row.path, `${folder}${next}`);
-                else onRename(row.path, `${folder}${next}`);
+                if (!next || next === row.path) return;
+                if (row.kind === "folder") onRenameFolder(row.path, next);
+                else onRename(row.path, next);
               }}
             />
           ) : (
@@ -166,6 +177,17 @@ export function LiveCodeTree({
 
               {canEdit && (
                 <span className="live-code-tree__actions">
+                  {row.kind === "folder" && (
+                    <button
+                      type="button"
+                      className="live-code-tree__icon"
+                      onClick={() => setMaking(row.path)}
+                      title={t("liveCode.newFileIn")}
+                      aria-label={t("liveCode.newFileIn")}
+                    >
+                      <Plus size={12} />
+                    </button>
+                  )}
                   {row.kind === "file" &&
                     row.path !== entry &&
                     kindOf(row.path) === "html" && (
@@ -205,6 +227,21 @@ export function LiveCodeTree({
               )}
             </div>
           ),
+        )}
+
+        {/* Being named. A path with a slash in it makes its folder. */}
+        {making !== null && (
+          <Naming
+            key={`new:${making}`}
+            name=""
+            placeholder={
+              making
+                ? t("liveCode.namePlaceholderIn")
+                : t("liveCode.namePlaceholder")
+            }
+            depth={making ? making.split("/").length : 0}
+            onDone={(next) => make(next, making)}
+          />
         )}
 
         {/* On their way in: the name they will have, and how far along. */}
@@ -248,8 +285,19 @@ export function LiveCodeTree({
           </div>
         ))}
 
-        {paths.length === 0 && coming.length === 0 && (
-          <p className="live-code-tree__empty">{t("liveCode.noFiles")}</p>
+        {paths.length === 0 && coming.length === 0 && making === null && (
+          <p className="live-code-tree__empty">
+            {t("liveCode.noFiles")}
+            {canEdit && (
+              <button
+                type="button"
+                className="live-code-tree__start"
+                onClick={() => setMaking("")}
+              >
+                {t("liveCode.newFile")}
+              </button>
+            )}
+          </p>
         )}
       </div>
     </aside>
@@ -260,11 +308,12 @@ export function LiveCodeTree({
 function Naming({
   name,
   depth,
+  placeholder,
   onDone,
 }: {
-  path: string;
   name: string;
   depth: number;
+  placeholder?: string;
   onDone: (next: string | null) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -274,8 +323,11 @@ function Naming({
     const el = input.current;
     if (!el) return;
     el.focus();
+    // The part worth typing over: the name without its folder and
+    // without its extension, so a path can be edited in place.
+    const slash = name.lastIndexOf("/");
     const dot = name.lastIndexOf(".");
-    el.setSelectionRange(0, dot === -1 ? name.length : dot);
+    el.setSelectionRange(slash + 1, dot > slash ? dot : name.length);
   }, [name]);
 
   return (
@@ -287,6 +339,7 @@ function Naming({
         ref={input}
         className="live-code-tree__input"
         value={held}
+        placeholder={placeholder}
         spellCheck={false}
         onChange={(e) => setHeld(e.target.value)}
         onBlur={() => onDone(held.trim())}

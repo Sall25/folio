@@ -2248,6 +2248,9 @@
     "makeEntry": "Exécuter cette page",
     "addImages": "Ajouter des images",
     "dropImages": "Déposez des images pour les ajouter au projet",
-    "uploadFailed": "Échec"
+    "uploadFailed": "Échec",
+    "newFileIn": "Nouveau fichier dans ce dossier",
+    "namePlaceholder": "styles/nom.css",
+    "namePlaceholderIn": "nom.css"
   }
 }

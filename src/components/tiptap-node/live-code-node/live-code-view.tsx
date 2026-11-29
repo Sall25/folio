@@ -395,7 +395,7 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
             entry={entry}
             canEdit={canEdit}
             onOpen={openFile}
-            onAdd={() => openFile(project.add("file.css"))}
+            onAdd={(path) => openFile(project.add(path))}
             onRename={(from, to) => {
               // A picture is renamed where it is kept, which is not the
               // document: nothing of it is there to rename.

@@ -888,6 +888,40 @@ button.live-code-tree__icon {
   font-size: 12px;
 }
 
+.live-code-tree__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+button.live-code-tree__start {
+  padding: 3px 9px;
+  border: 1px solid var(--lc-line);
+  border-radius: var(--tt-radius-sm);
+  background: transparent;
+  color: var(--lc-fg-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--lc-hover);
+    color: var(--lc-fg);
+  }
+}
+
+// Typing a name, new or otherwise: it is as wide as the row and its
+// placeholder is where the folder trick is taught.
+.live-code-tree__row--naming {
+  padding-right: 6px;
+}
+
+.live-code-tree__input::placeholder {
+  color: var(--lc-fg-4);
+  opacity: 1;
+}
+
 // ── A file's tab, above the editor ──────────────────────────────────────────
 .live-code__code {
   display: flex;
