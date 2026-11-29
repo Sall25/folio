@@ -19,6 +19,7 @@ import {
   type ProjectFiles,
 } from "./live-code-document";
 import { folderOf, kindOf, nameOf, resolvePath } from "./live-code-paths";
+import { FileIcon } from "./live-code-icons";
 import {
   allPaths,
   assetAt,
@@ -294,10 +295,7 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
         {/* Where you are: the open file, with its folder behind it. */}
         {active && (
           <span className="live-code__crumb">
-            <span
-              className={`live-code-tree__dot live-code-tree__dot--${kindOf(active)}`}
-              aria-hidden
-            />
+            <FileIcon path={active} size={13} />
             {folderOf(active) && (
               <>
                 <span>{folderOf(active)}</span>

@@ -690,6 +690,12 @@ button.live-code-stage__close {
   padding: 0 6px 8px;
   flex: 1;
   min-height: 0;
+  border-radius: var(--tt-radius-sm);
+
+  // Dropped down here, a file comes back up to the top of the project.
+  &[data-over] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
 }
 
 .live-code-tree__row {
@@ -715,6 +721,25 @@ button.live-code-stage__close {
   &[data-kind="folder"] .live-code-tree__name {
     color: var(--lc-fg-3);
     cursor: default;
+  }
+
+  // Carried, and where it would land.
+  &[data-moving] {
+    opacity: 0.4;
+  }
+
+  &[data-over] {
+    background: var(--lc-on-bg);
+    box-shadow: inset 0 0 0 1px var(--accent);
+
+    .live-code-tree__name,
+    .live-code-tree__folder {
+      color: var(--lc-on-fg);
+    }
+  }
+
+  &[draggable="true"] .live-code-tree__name {
+    cursor: grab;
   }
 }
 
@@ -746,20 +771,27 @@ button.live-code-tree__name {
   white-space: nowrap;
 }
 
-// What kind of file it is, in a word's width: the editor already colours
-// these languages, and this is the same code read small.
-.live-code-tree__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+// What kind of file it is, in the editor's own colours, so a stylesheet
+// is the blue its properties are. A picture gets a glyph as well: it is
+// the one kind that is not code, and the one whose row opens something
+// other than an editor.
+.live-code-kind {
   flex: none;
 
-  &--html { background: var(--tt-color-accent-orange); }
-  &--css { background: var(--tt-color-accent-blue, #4a86c7); }
-  &--js { background: var(--tt-color-accent-yellow); }
-  &--json { background: var(--tt-color-accent-green); }
-  &--image { background: var(--tt-color-accent-mint); }
-  &--other { background: var(--tt-color-accent-gray); }
+  &--dot {
+    width: 6px;
+    height: 6px;
+    margin: 0 4.5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--html { color: var(--lc-syn-tag); }
+  &--css { color: var(--lc-syn-attr); }
+  &--js { color: var(--lc-syn-keyword); }
+  &--json { color: var(--lc-syn-number); }
+  &--image { color: var(--lc-syn-string); }
+  &--other { color: var(--lc-fg-4); }
 }
 
 .live-code-tree__folder {

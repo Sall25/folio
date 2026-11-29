@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createIcon, Pencil, Plus, Trash2 } from "src/components/icons";
-import { kindOf, nameOf, treeRows, type FileKind } from "./live-code-paths";
+import {
+  canMoveInto,
+  kindOf,
+  movedInto,
+  nameOf,
+  treeRows,
+} from "./live-code-paths";
+import { FileIcon } from "./live-code-icons";
 import type { LiveCodeUpload } from "./use-live-code-uploads";
 
 // The project's files, down the side of the block.
@@ -17,14 +24,9 @@ const FolderIcon = createIcon("LiveCodeFolder", "folder");
 const PlayIcon = createIcon("LiveCodeEntry", "play_arrow");
 const ImageIcon = createIcon("LiveCodeImage", "image");
 
-const MARK: Record<FileKind, string> = {
-  html: "live-code-tree__dot--html",
-  css: "live-code-tree__dot--css",
-  js: "live-code-tree__dot--js",
-  json: "live-code-tree__dot--json",
-  image: "live-code-tree__dot--image",
-  other: "live-code-tree__dot--other",
-};
+/** What a row being dragged carries. Ours alone: a picture dragged in
+ *  from the desktop is a file to upload, which the block handles. */
+const MOVING = "application/x-folio-live-code";
 
 export function LiveCodeTree({
   paths,
@@ -65,6 +67,11 @@ export function LiveCodeTree({
   const [renaming, setRenaming] = useState<string | null>(null);
   // The folder a new file is being named in, or "" for the project's own.
   const [making, setMaking] = useState<string | null>(null);
+  // What is being dragged, and the folder it is over. Held here rather
+  // than read from the drag: a dragover is not allowed to look at what it
+  // carries, and the answer decides whether the drop is even offered.
+  const [moving, setMoving] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const rows = treeRows(paths);
   const coming = uploads ?? [];
@@ -73,6 +80,20 @@ export function LiveCodeTree({
   // with the first file named into it: "styles/main.css" typed here makes
   // the folder as well as the file. The placeholder says so, because
   // nothing else would.
+  /** A row dropped on a folder, or on the list itself. */
+  const drop = (folder: string) => {
+    const from = moving;
+    setMoving(null);
+    setOver(null);
+    if (!from || !canMoveInto(from, folder)) return;
+    const to = movedInto(from, folder);
+    // A folder carries what is under it; a file is simply renamed.
+    if (paths.includes(from)) onRename(from, to);
+    else onRenameFolder(from, to);
+  };
+
+  const canTake = (folder: string) => !!moving && canMoveInto(moving, folder);
+
   const make = (name: string | null, folder: string) => {
     setMaking(null);
     const named = name?.trim();
@@ -125,7 +146,22 @@ export function LiveCodeTree({
         />
       )}
 
-      <div className="live-code-tree__rows">
+      {/* The list itself is the project's own folder: a row dropped on the
+          space below the files comes back up to the top. */}
+      <div
+        className="live-code-tree__rows"
+        data-over={canTake("") && over === "" ? "" : undefined}
+        onDragOver={(e) => {
+          if (!canTake("")) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setOver("");
+        }}
+        onDrop={(e) => {
+          if (!canTake("")) return;
+          e.preventDefault();
+          drop("");
+        }}>
         {rows.map((row) =>
           renaming === row.path ? (
             <Naming
@@ -148,7 +184,39 @@ export function LiveCodeTree({
               className="live-code-tree__row"
               data-kind={row.kind}
               data-on={row.kind === "file" && row.path === open ? "" : undefined}
+              data-moving={moving === row.path ? "" : undefined}
+              data-over={
+                row.kind === "folder" && over === row.path && canTake(row.path)
+                  ? ""
+                  : undefined
+              }
               style={{ paddingLeft: 6 + row.depth * 12 }}
+              draggable={canEdit || undefined}
+              onDragStart={(e) => {
+                if (!canEdit) return;
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData(MOVING, row.path);
+                setMoving(row.path);
+              }}
+              onDragEnd={() => {
+                setMoving(null);
+                setOver(null);
+              }}
+              onDragOver={(e) => {
+                if (row.kind !== "folder" || !canTake(row.path)) return;
+                // Before the list below gets it: the folder is the
+                // nearer answer.
+                e.preventDefault();
+                e.stopPropagation();
+                e.dataTransfer.dropEffect = "move";
+                setOver(row.path);
+              }}
+              onDrop={(e) => {
+                if (row.kind !== "folder" || !canTake(row.path)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                drop(row.path);
+              }}
             >
               <button
                 type="button"
@@ -157,12 +225,9 @@ export function LiveCodeTree({
                 title={row.path}
               >
                 {row.kind === "folder" ? (
-                  <FolderIcon size={13} className="live-code-tree__folder" />
+                  <FolderIcon size={14} className="live-code-tree__folder" />
                 ) : (
-                  <span
-                    className={`live-code-tree__dot ${MARK[kindOf(row.path)]}`}
-                    aria-hidden
-                  />
+                  <FileIcon path={row.path} />
                 )}
                 <span className="live-code-tree__label">{row.name}</span>
                 {row.path === entry && row.kind === "file" && (
@@ -253,10 +318,7 @@ export function LiveCodeTree({
             title={up.error ?? up.path}
           >
             <span className="live-code-tree__name" aria-hidden={false}>
-              <span
-                className={`live-code-tree__dot ${MARK[kindOf(up.path)]}`}
-                aria-hidden
-              />
+              <FileIcon path={up.path} />
               <span className="live-code-tree__label">{nameOf(up.path)}</span>
               <span className="live-code-tree__state">
                 {up.error ? t("liveCode.uploadFailed") : `${up.progress}%`}

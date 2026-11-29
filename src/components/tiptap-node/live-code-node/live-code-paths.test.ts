@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canMoveInto,
   cleanPath,
   folderOf,
   freePath,
   inFolder,
   kindOf,
+  movedInto,
   nameOf,
   resolvePath,
   treeRows,
@@ -137,5 +139,34 @@ describe("the tree", () => {
 
   it("has nothing to draw for nothing", () => {
     expect(treeRows([])).toEqual([]);
+  });
+});
+
+describe("dragging a file or a folder into another", () => {
+  it("lands it under its own name", () => {
+    expect(movedInto("main.css", "styles")).toBe("styles/main.css");
+    expect(movedInto("styles/deep/main.css", "assets")).toBe(
+      "assets/main.css",
+    );
+  });
+
+  it("takes it back to the top when it is dropped on nothing", () => {
+    expect(movedInto("styles/main.css", "")).toBe("main.css");
+  });
+
+  it("will not move it where it already is", () => {
+    expect(canMoveInto("styles/main.css", "styles")).toBe(false);
+    expect(canMoveInto("main.css", "")).toBe(false);
+  });
+
+  it("will not put a folder inside itself", () => {
+    expect(canMoveInto("styles", "styles")).toBe(false);
+    expect(canMoveInto("styles", "styles/deep")).toBe(false);
+  });
+
+  it("allows the moves that are left", () => {
+    expect(canMoveInto("main.css", "styles")).toBe(true);
+    expect(canMoveInto("styles/main.css", "")).toBe(true);
+    expect(canMoveInto("styles/deep", "assets")).toBe(true);
   });
 });

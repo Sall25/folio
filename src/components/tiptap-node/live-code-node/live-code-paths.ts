@@ -86,6 +86,32 @@ export function inFolder(folder: string, paths: string[]): string[] {
   return paths.filter((p) => p.startsWith(prefix));
 }
 
+/**
+ * Where something lands when it is dragged into a folder.
+ *
+ * Moving is renaming — a file's folder is part of its name — so this is
+ * the path it will have: its own name in the folder it was dropped on, or
+ * at the top of the project when it was dropped on nothing.
+ */
+export function movedInto(path: string, folder: string): string {
+  const name = nameOf(path);
+  return folder ? `${folder}/${name}` : name;
+}
+
+/**
+ * Whether that move is worth making.
+ *
+ * Not into the folder it is already in, which would be a rename onto
+ * itself, and not into itself or anything under it: a folder dragged into
+ * its own child has nowhere to arrive, and the walk that renames what is
+ * under it would chase the name it is writing.
+ */
+export function canMoveInto(path: string, folder: string): boolean {
+  if (folderOf(path) === folder) return false;
+  if (!folder) return true;
+  return folder !== path && !folder.startsWith(`${path}/`);
+}
+
 export interface TreeRow {
   kind: "folder" | "file";
   /** The whole path, for a file; the folder's path, for a folder. */
