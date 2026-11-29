@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { CaseSensitive, Regex, WholeWord, X } from "src/components/icons";
+import { CaseSensitive, Regex, Search, WholeWord, X } from "src/components/icons";
 import { useEditorLayout } from "../context/editor-layout-context";
 import { useSearch } from "../search/search-context";
 import { isMac } from "src/lib/tiptap-utils";
@@ -35,7 +35,7 @@ function Toggle({
   );
 }
 
-// The sidebar's search bar, always shown under the top row. Typing searches
+// The sidebar's search bar, at the top of the navigation. Typing searches
 // inside pages: focusing it swaps the page tree for the results (the find
 // panel), with match-case / whole-word / regex toggles and × to go back. At
 // rest it shows the Ctrl/⌘+P badge, a button that opens the search palette.
@@ -71,6 +71,8 @@ export function SidebarSearchInput() {
       className={`sb-search${isOpen ? " is-open" : ""}`}
       onClick={() => inputRef.current?.focus()}
     >
+      <Search className="sb-search__icon" size={16} aria-hidden />
+
       <input
         ref={inputRef}
         className="sb-search__input"
