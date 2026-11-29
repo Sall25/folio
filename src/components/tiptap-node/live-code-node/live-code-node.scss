@@ -1,48 +1,132 @@
-// The live code block: a dark editor beside (or above) a white result, the
-// way the code will look in a browser. Full screen with "Present".
+// The live code block.
+//
+// It is a surface in the page, not a terminal pasted into one: the page's
+// own background, the page's border, Inter for everything that is chrome
+// and the mono stack only where there is code. In the dark it goes dark
+// with the page rather than ahead of it.
+//
+// Everything below reads these, and these alone read --tt-*. A colour
+// written in here as a hex is either the paper the result is printed on
+// (a web page is white) or a language's colour, which belongs to the code
+// rather than to the theme.
+
 .live-code {
+  /* Surfaces */
+  --lc-bg: var(--tt-bg-color);
+  --lc-tint: color-mix(in srgb, var(--tt-sidebar-bg-color) 55%, transparent);
+  --lc-line: var(--tt-border-color);
+  --lc-line-soft: var(--tt-border-color-tint);
+  --lc-hover: var(--tt-gray-light-a-100);
+  --lc-sunk: var(--tt-gray-light-100);
+
+  /* Text, loudest first */
+  --lc-fg: var(--tt-gray-light-900);
+  --lc-fg-2: var(--tt-gray-light-700);
+  --lc-fg-3: var(--tt-gray-light-500);
+  --lc-fg-4: var(--tt-gray-light-400);
+
+  /* What is on, and what is being said */
+  --lc-on-bg: var(--accent-tint);
+  --lc-on-fg: var(--accent);
+  --lc-live: var(--tt-color-accent-green);
+  --lc-warn: var(--tt-color-accent-yellow);
+  --lc-error: var(--tt-color-red-dec-1);
+
+  /* The code itself. Not theme colours: a keyword is a keyword. */
+  --lc-syn-tag: hsl(28, 70%, 40%);
+  --lc-syn-attr: hsl(211, 59%, 42%);
+  --lc-syn-string: hsl(152, 45%, 31%);
+  --lc-syn-number: hsl(14, 68%, 44%);
+  --lc-syn-keyword: hsl(272, 48%, 48%);
+  --lc-syn-fn: hsl(218, 68%, 47%);
+  --lc-syn-comment: var(--tt-gray-light-500);
+  --lc-syn-punct: var(--tt-gray-light-500);
+  --lc-syn-invalid: var(--tt-color-red-base);
+
+  /* The result is a web page: it is printed on paper, in either theme. */
+  --lc-paper: #ffffff;
+
+  --lc-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
   display: flex;
   flex-direction: column;
   margin: 14px 0;
-  border: 1px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-lg, 12px);
+  border: 1px solid var(--lc-line);
+  border-radius: var(--tt-radius-lg);
+  box-shadow: var(--tt-shadow-elevated-xs);
   overflow: hidden;
-  background: #202020;
-  color: #e9e9e7;
+  background: var(--lc-bg);
+  color: var(--lc-fg);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.5;
   white-space: normal;
 
   button {
     font: inherit;
     cursor: pointer;
   }
+}
 
+.dark .live-code {
+  --lc-tint: color-mix(in srgb, var(--tt-sidebar-bg-color) 50%, transparent);
+  --lc-hover: var(--tt-gray-dark-a-100);
+  --lc-sunk: var(--tt-gray-dark-100);
+
+  --lc-fg: var(--tt-gray-dark-900);
+  --lc-fg-2: var(--tt-gray-dark-700);
+  --lc-fg-3: var(--tt-gray-dark-500);
+  --lc-fg-4: var(--tt-gray-dark-400);
+
+  --lc-error: var(--tt-color-red-inc-2);
+
+  --lc-syn-tag: #e8a33d;
+  --lc-syn-attr: #7fb3f5;
+  --lc-syn-string: #a5d6a7;
+  --lc-syn-number: #f78c6c;
+  --lc-syn-keyword: #c792ea;
+  --lc-syn-fn: #82aaff;
+  --lc-syn-comment: var(--tt-gray-dark-500);
+  --lc-syn-punct: var(--tt-gray-dark-600);
+}
+
+// ── The bar ─────────────────────────────────────────────────────────────────
+// One row: where you are on the left, who else is here and what you can do
+// on the right. Every control is the same ghost button, so the row reads as
+// a row rather than as three kinds of thing.
+.live-code {
   &__bar {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 8px;
-    border-bottom: 1px solid #2f2f2f;
-    background: #1c1c1c;
+    flex: none;
+    height: 36px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--lc-line-soft);
     overflow-x: auto;
     scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
   }
 
-  &__tab {
-    flex: none;
-    border: none;
-    border-radius: 6px;
-    padding: 5px 10px;
-    background: transparent;
-    color: #9b9a97;
-    font-family: "JetBrains Mono", ui-monospace, monospace !important;
-    font-size: 12.5px !important;
+  &__crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--lc-fg-3);
 
-    &[data-on] {
-      color: #e9e9e7;
-      background: #2c2c2c;
+    b {
+      font-weight: 500;
+      color: var(--lc-fg-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+  }
+
+  &__crumb-sep {
+    opacity: 0.45;
   }
 
   &__spacer {
@@ -54,15 +138,16 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
-    color: #6fcf97;
+    padding-right: 4px;
+    font-size: 11.5px;
+    color: var(--lc-live);
   }
 
   &__dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #6fcf97;
+    background: currentColor;
     animation: live-code-pulse 1.2s ease-in-out infinite;
   }
 
@@ -70,29 +155,35 @@
     flex: none;
     padding: 2px 8px;
     border-radius: 999px;
-    background: #2f3b52;
-    color: #cfe0fa;
+    background: var(--lc-on-bg);
+    color: var(--lc-on-fg);
     font-size: 11px;
   }
 
+  // Code / Split / Stacked / Result, on the stage where there is room.
   &__layouts {
     flex: none;
     display: inline-flex;
-    margin-left: 6px;
-    border: 1px solid #333;
-    border-radius: 6px;
-    overflow: hidden;
+    gap: 2px;
+    margin-left: 4px;
+    padding: 2px;
+    border-radius: var(--tt-radius-sm);
+    background: var(--lc-hover);
 
     button {
       border: none;
-      padding: 4px 9px;
+      border-radius: var(--tt-radius-xs);
+      padding: 3px 9px;
       background: transparent;
-      color: #9b9a97;
-      font-size: 12px !important;
+      color: var(--lc-fg-3);
+      font-size: 11.5px !important;
+
+      &:hover { color: var(--lc-fg); }
 
       &[data-on] {
-        background: #333;
-        color: #e9e9e7;
+        background: var(--lc-bg);
+        color: var(--lc-fg);
+        box-shadow: var(--tt-shadow-elevated-xs);
       }
     }
   }
@@ -101,24 +192,26 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--tt-radius-sm);
     background: transparent;
-    color: #9b9a97;
+    color: var(--lc-fg-3);
 
     &:hover {
-      background: #2c2c2c;
-      color: #e9e9e7;
+      background: var(--lc-hover);
+      color: var(--lc-fg);
     }
   }
+}
 
-  // The block is as tall as it was left (a height attribute, dragged by
-  // the bar along the bottom), and the body takes what the bar above it
-  // does not. min-height: 0 the whole way down, or a flex child refuses to
-  // be shorter than what it holds — which is what left the code with no
-  // scrollbar and its last lines under the edge.
+// The block is as tall as it was left (a height attribute, dragged by the
+// bar along the bottom), and the body takes what the bar above it does
+// not. min-height: 0 the whole way down, or a flex child refuses to be
+// shorter than what it holds — which is what left the code with no
+// scrollbar and its last lines under the edge.
+.live-code {
   &__body {
     display: flex;
     flex: 1 1 auto;
@@ -136,7 +229,7 @@
     flex: 0 0 var(--lc-code, 50%);
     min-width: 0;
     min-height: 0;
-    border-right: 1px solid #2f2f2f;
+    border-right: 1px solid var(--lc-line-soft);
     overflow: hidden;
   }
 
@@ -147,7 +240,7 @@
 
   &[data-layout="stacked"] &__code {
     border-right: none;
-    border-top: 1px solid #2f2f2f;
+    border-top: 1px solid var(--lc-line-soft);
   }
 
   &__editor {
@@ -158,66 +251,74 @@
     }
   }
 
+  // ── What it makes ─────────────────────────────────────────────────────────
   &__result {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #fff;
-    color: #222;
+    background: var(--lc-bg);
   }
 
   &__result-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 10px;
-    background: #f4f4f2;
-    border-bottom: 1px solid #e4e4e1;
-    font-size: 12px;
-    color: #55534e;
+    gap: 8px;
+    flex: none;
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--lc-line-soft);
+    font-size: 11.5px;
+    color: var(--lc-fg-3);
   }
 
   &__viewports {
     display: inline-flex;
     gap: 2px;
+    padding: 2px;
+    border-radius: var(--tt-radius-sm);
+    background: var(--lc-hover);
 
     button {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       border: none;
-      border-radius: 5px;
-      padding: 2px 7px;
+      border-radius: var(--tt-radius-xs);
+      padding: 2px 8px;
       background: transparent;
-      color: #55534e;
-      font-size: 12px !important;
+      color: var(--lc-fg-3);
+      font-size: 11px !important;
+
+      &:hover { color: var(--lc-fg); }
 
       &[data-on] {
-        background: #e4e4e1;
-        color: #222;
-        font-weight: 600;
+        background: var(--lc-bg);
+        color: var(--lc-fg);
       }
     }
   }
 
+  // The page itself, on paper. In the dark the paper stays white, because
+  // that is what the page will be when it is published.
   &__frame-box {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     justify-content: center;
-    background: #fff;
+    background: var(--lc-paper);
 
     &[data-viewport="phone"] {
-      background: #ececea;
+      background: var(--lc-sunk);
       padding: 10px 0;
 
       .live-code__frame {
         width: 375px;
         max-width: 100%;
-        border-radius: 8px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+        border-radius: var(--tt-radius-md);
+        box-shadow: var(--tt-shadow-elevated-sm);
       }
     }
   }
@@ -226,43 +327,41 @@
     width: 100%;
     height: 100%;
     border: none;
-    background: #fff;
+    background: var(--lc-paper);
   }
 
   &__console {
+    flex: none;
     max-height: 96px;
     overflow-y: auto;
     padding: 6px 10px;
-    border-top: 1px solid #e4e4e1;
-    background: #fafaf9;
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 12px;
-    color: #55534e;
+    border-top: 1px solid var(--lc-line-soft);
+    background: var(--lc-tint);
+    font-family: var(--lc-mono);
+    font-size: 11.5px;
+    color: var(--lc-fg-2);
   }
 
   &__log {
     white-space: pre-wrap;
     word-break: break-word;
 
-    &[data-level="warn"] {
-      color: #9a6700;
-    }
-
-    &[data-level="error"] {
-      color: #c4423a;
-    }
+    &[data-level="warn"] { color: var(--lc-warn); }
+    &[data-level="error"] { color: var(--lc-error); }
   }
 
   &__muted {
-    color: #8a8984;
+    color: var(--lc-fg-4);
   }
 
+  // ── A reader's own copy ───────────────────────────────────────────────────
   &__reader {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    flex: none;
     padding: 10px;
-    border-top: 1px solid #2f2f2f;
+    border-top: 1px solid var(--lc-line-soft);
   }
 
   &__primary,
@@ -271,24 +370,33 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 34px;
     padding: 0 14px;
-    border-radius: 9px;
+    border-radius: var(--tt-radius-md);
     font-size: 13px !important;
   }
 
   &__primary {
     flex: 1 1 auto;
     border: none;
-    background: #e9e9e7;
-    color: #191919;
-    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+
+    &:hover {
+      background: color-mix(in srgb, var(--accent) 88%, black);
+    }
   }
 
   &__secondary {
-    border: 1px solid #333;
+    border: 1px solid var(--lc-line);
     background: transparent;
-    color: #e9e9e7;
+    color: var(--lc-fg-2);
+
+    &:hover {
+      background: var(--lc-hover);
+      color: var(--lc-fg);
+    }
   }
 }
 
@@ -340,11 +448,6 @@
 // in its attributes, so a lesson opens for everyone the size its author
 // left it.
 
-.live-code {
-  display: flex;
-  flex-direction: column;
-}
-
 .live-code__divider {
   flex: none;
   width: 5px;
@@ -356,13 +459,13 @@
     content: "";
     position: absolute;
     inset: 0 2px;
-    background: #2f2f2f;
+    background: var(--lc-line);
     transition: background 120ms ease;
   }
 
   &:hover::after,
   .live-code[data-sizing] &::after {
-    background: var(--tt-brand-color-400);
+    background: var(--accent);
   }
 }
 
@@ -393,12 +496,12 @@
     width: 44px;
     height: 3px;
     border-radius: 999px;
-    background: #3a3a3a;
+    background: var(--lc-line);
     transition: background 120ms ease;
   }
 
   &:hover::after {
-    background: var(--tt-brand-color-400);
+    background: var(--accent);
   }
 }
 
@@ -413,8 +516,8 @@
 }
 
 // ── Opened over the page ────────────────────────────────────────────────────
-// The stage gives it the screen (features/database/.../view-stage), so the
-// block fills what it is given rather than carrying a height of its own.
+// The stage gives it the screen, so the block fills what it is given rather
+// than carrying a height of its own.
 .live-code[data-staged] {
   height: 100%;
   margin: 0;
@@ -445,47 +548,43 @@ button.live-code__held {
 
   &:hover {
     color: var(--tt-text-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--tt-brand-color-400) 45%,
-      transparent
-    );
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
 
-// The one button in the page: the code, or what it makes.
+// Files, Result: the same ghost button as everything else in the bar, with
+// a tint when it is on.
 button.live-code__pane-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
+  flex: none;
+  height: 26px;
   padding: 0 9px;
-  border: 1px solid #343434;
-  border-radius: 6px;
+  border: none;
+  border-radius: var(--tt-radius-sm);
   background: transparent;
-  color: #b9b9b6;
+  color: var(--lc-fg-3);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  white-space: nowrap;
 
   &:hover {
-    background: #262626;
-    color: #e9e9e7;
+    background: var(--lc-hover);
+    color: var(--lc-fg);
   }
 
   &[data-on] {
-    border-color: color-mix(
-      in srgb,
-      var(--tt-brand-color-400) 55%,
-      transparent
-    );
-    color: #e9e9e7;
+    background: var(--lc-on-bg);
+    color: var(--lc-on-fg);
   }
 }
 
 // ── The stage ───────────────────────────────────────────────────────────────
-// Drawn on the body (live-code-stage.tsx says why), so it needs its own
-// colours rather than the ones it had in the page.
+// Drawn on the body (live-code-stage.tsx says why), which is outside the
+// block — so the backdrop is its own, and what sits on it is the page's
+// surface again.
 .live-code-stage {
   position: fixed;
   inset: 0;
@@ -495,17 +594,19 @@ button.live-code__pane-btn {
   padding: clamp(12px, 3vw, 32px);
   padding-top: max(clamp(12px, 3vw, 32px), env(safe-area-inset-top, 0px));
   padding-bottom: max(clamp(12px, 3vw, 32px), env(safe-area-inset-bottom, 0px));
-  background: rgba(15, 15, 15, 0.72);
+  background: rgba(15, 15, 15, 0.6);
+  backdrop-filter: blur(2px);
   animation: live-code-stage-in 120ms ease;
 }
 
 .live-code-stage__box {
   width: min(1280px, 100%);
   height: min(860px, 100%);
-  border-radius: var(--tt-radius-md, 8px);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-lg);
   overflow: hidden;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-  background: #1e1e1e;
+  box-shadow: var(--tt-shadow-elevated-md);
+  background: var(--tt-bg-color);
 }
 
 button.live-code-stage__close {
@@ -516,15 +617,15 @@ button.live-code-stage__close {
   height: 32px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 8px;
-  background: #252525;
-  color: #b9b9b6;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--tt-radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.86);
   cursor: pointer;
 
   &:hover {
-    background: #2f2f2f;
-    color: #e9e9e7;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
   }
 }
 
@@ -539,16 +640,15 @@ button.live-code-stage__close {
 
 // ── The files, down the side ────────────────────────────────────────────────
 // A folder is what the paths say it is, so this is one flat list with its
-// folders drawn in. Its own dark, like the editor beside it: a block of
-// code keeps its colours whatever the page around it is wearing.
+// folders drawn in.
 .live-code-tree {
   flex: none;
-  width: 164px;
+  width: 168px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #1b1b1b;
-  border-right: 1px solid #2f2f2f;
+  background: var(--lc-tint);
+  border-right: 1px solid var(--lc-line-soft);
   overflow: hidden;
 }
 
@@ -557,19 +657,18 @@ button.live-code-stage__close {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 6px 5px 10px;
-  border-bottom: 1px solid #2f2f2f;
-  color: #8a8a87;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   flex: none;
+  padding: 10px 6px 6px 12px;
+  color: var(--lc-fg-4);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
 .live-code-tree__rows {
   overflow-y: auto;
-  padding: 4px;
+  padding: 0 6px 8px;
   flex: 1;
   min-height: 0;
 }
@@ -578,19 +677,24 @@ button.live-code-stage__close {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 5px;
+  border-radius: var(--tt-radius-xs);
   padding-right: 2px;
 
   &:hover {
-    background: #242424;
+    background: var(--lc-hover);
   }
 
   &[data-on] {
-    background: #2a2735;
+    background: var(--lc-on-bg);
+
+    .live-code-tree__name {
+      color: var(--lc-on-fg);
+      font-weight: 500;
+    }
   }
 
   &[data-kind="folder"] .live-code-tree__name {
-    color: #8a8a87;
+    color: var(--lc-fg-3);
     cursor: default;
   }
 }
@@ -601,11 +705,11 @@ button.live-code-tree__name {
   gap: 7px;
   flex: 1;
   min-width: 0;
-  height: 24px;
+  height: 25px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: #d4d4d1;
+  color: var(--lc-fg-2);
   font: inherit;
   font-size: 12.5px;
   text-align: left;
@@ -621,34 +725,33 @@ button.live-code-tree__name {
 // What kind of file it is, in a word's width: the editor already colours
 // these languages, and this is the same code read small.
 .live-code-tree__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   flex: none;
 
-  &--html { background: #e8a33d; }
-  &--css { background: #7fb3f5; }
-  &--js { background: #f0d264; }
-  &--json { background: #a5d6a7; }
-  &--image { background: #c792ea; }
-  &--other { background: #6f6f6c; }
+  &--html { background: var(--tt-color-accent-orange); }
+  &--css { background: var(--tt-color-accent-blue, #4a86c7); }
+  &--js { background: var(--tt-color-accent-yellow); }
+  &--json { background: var(--tt-color-accent-green); }
+  &--image { background: var(--tt-color-accent-mint); }
+  &--other { background: var(--tt-color-accent-gray); }
 }
 
 .live-code-tree__folder {
-  color: #6f6f6c;
+  color: var(--lc-fg-4);
   flex: none;
 }
 
 // The page that runs when the result is shown.
 .live-code-tree__entry {
   flex: none;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #33304a;
-  color: #b6a8ff;
+  margin-left: auto;
+  padding-right: 2px;
+  color: var(--lc-live);
   font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -664,6 +767,12 @@ button.live-code-tree__name {
   display: flex;
 }
 
+// The name's own badge gets out of the way when there are buttons to show.
+.live-code-tree__row:hover .live-code-tree__entry,
+.live-code-tree__row:focus-within .live-code-tree__entry {
+  display: none;
+}
+
 button.live-code-tree__icon {
   display: grid;
   place-items: center;
@@ -672,25 +781,25 @@ button.live-code-tree__icon {
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--tt-radius-xs);
   background: transparent;
-  color: #8a8a87;
+  color: var(--lc-fg-3);
   cursor: pointer;
 
   &:hover {
-    background: #343434;
-    color: #e9e9e7;
+    background: var(--lc-hover);
+    color: var(--lc-fg);
   }
 }
 
 .live-code-tree__input {
   width: 100%;
-  height: 24px;
-  padding: 0 4px;
-  border: 1px solid #4a4a4a;
-  border-radius: 4px;
-  background: #121212;
-  color: #e9e9e7;
+  height: 25px;
+  padding: 0 5px;
+  border: 1px solid var(--accent);
+  border-radius: var(--tt-radius-xs);
+  background: var(--lc-bg);
+  color: var(--lc-fg);
   font: inherit;
   font-size: 12.5px;
 }
@@ -699,7 +808,7 @@ button.live-code-tree__icon {
 .live-code__empty {
   margin: 0;
   padding: 12px 10px;
-  color: #6f6f6c;
+  color: var(--lc-fg-4);
   font-size: 12px;
 }
 
@@ -711,11 +820,11 @@ button.live-code-tree__icon {
 
 .live-code__tabs {
   display: flex;
-  gap: 1px;
+  gap: 0;
   flex: none;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--lc-line-soft);
   overflow-x: auto;
-  background: #1b1b1b;
-  border-bottom: 1px solid #2f2f2f;
   scrollbar-width: none;
 
   &::-webkit-scrollbar { display: none; }
@@ -725,38 +834,51 @@ button.live-code-tree__icon {
   display: inline-flex;
   align-items: center;
   flex: none;
+  margin-bottom: -1px;
   border-bottom: 2px solid transparent;
 
   > button {
     border: 0;
     background: transparent;
-    color: #8a8a87;
+    color: var(--lc-fg-3);
     font: inherit;
-    font-size: 11.5px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    padding: 6px 4px 6px 10px;
+    font-size: 12.5px;
+    padding: 7px 4px 7px 10px;
     cursor: pointer;
     white-space: nowrap;
   }
 
-  &[data-on] {
-    background: #1e1e1e;
-    border-bottom-color: var(--tt-brand-color-400);
+  &:hover > button {
+    color: var(--lc-fg-2);
+  }
 
-    > button { color: #e9e9e7; }
+  &[data-on] {
+    border-bottom-color: var(--accent);
+
+    > button {
+      color: var(--lc-fg);
+      font-weight: 500;
+    }
   }
 }
 
 button.live-code__tab-close {
   border: 0;
   background: transparent;
-  color: #6f6f6c;
+  color: var(--lc-fg-4);
   font-size: 13px;
   line-height: 1;
   padding: 2px 8px 2px 4px;
+  opacity: 0;
   cursor: pointer;
 
-  &:hover { color: #e9e9e7; }
+  &:hover { color: var(--lc-fg); }
+}
+
+.live-code__tab:hover button.live-code__tab-close,
+.live-code__tab[data-on] button.live-code__tab-close,
+.live-code__tab:focus-within button.live-code__tab-close {
+  opacity: 1;
 }
 
 // A picture, which is a file like any other — looked at rather than typed.
@@ -767,15 +889,15 @@ button.live-code__tab-close {
   place-items: center;
   gap: 10px;
   padding: 16px;
-  background: #161616;
-  color: #8a8a87;
+  background: var(--lc-tint);
+  color: var(--lc-fg-3);
   font-size: 12px;
   text-align: center;
 
   img {
     max-width: min(100%, 320px);
     max-height: 60%;
-    border-radius: 6px;
-    border: 1px solid #2f2f2f;
+    border-radius: var(--tt-radius-sm);
+    border: 1px solid var(--lc-line);
   }
 }

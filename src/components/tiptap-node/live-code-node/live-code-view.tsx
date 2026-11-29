@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { Copy, Maximize2, Monitor, Play, RotateCcw } from "src/components/icons";
+import {
+  Copy,
+  createIcon,
+  Maximize2,
+  Monitor,
+  Play,
+  RotateCcw,
+} from "src/components/icons";
 import { useCollabProvider } from "src/features/editor/context/collab-provider-context";
 import { LiveCodeStage } from "./live-code-stage";
 import type { LiveCodeAttrs, LiveCodeLayout } from "./live-code-node";
@@ -11,7 +18,7 @@ import {
   liveCodeProjectDocument,
   type ProjectFiles,
 } from "./live-code-document";
-import { kindOf, nameOf, resolvePath } from "./live-code-paths";
+import { folderOf, kindOf, nameOf, resolvePath } from "./live-code-paths";
 import { LiveCodeTree } from "./live-code-tree";
 import { useLiveCodeProject } from "./use-live-code-project";
 import { dropCopy, loadCopy, saveCopy, type LiveCodeCopy } from "./live-code-copy";
@@ -28,6 +35,9 @@ import "./live-code-node.scss";
 
 /** How long after the last change the result re-runs. */
 const RUN_DELAY = 350;
+
+/** The material name Folio draws from (src/components/icons). */
+const FilesIcon = createIcon("LiveCodeFiles", "folder");
 
 interface ConsoleLine {
   level: string;
@@ -244,16 +254,23 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       }}
     >
       <div className="live-code__bar">
-        {showCode && (
-          <button
-            type="button"
-            className="live-code__pane-btn"
-            data-on={showTree || undefined}
-            onClick={() => setShowTree((on) => !on)}
-            title={t("liveCode.files")}
-          >
-            {t("liveCode.files")}
-          </button>
+        {/* Where you are: the open file, with its folder behind it. */}
+        {active && (
+          <span className="live-code__crumb">
+            <span
+              className={`live-code-tree__dot live-code-tree__dot--${kindOf(active)}`}
+              aria-hidden
+            />
+            {folderOf(active) && (
+              <>
+                <span>{folderOf(active)}</span>
+                <span className="live-code__crumb-sep" aria-hidden>
+                  /
+                </span>
+              </>
+            )}
+            <b>{nameOf(active)}</b>
+          </span>
         )}
 
         <span className="live-code__spacer" />
@@ -284,6 +301,20 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
               </button>
             ))}
           </div>
+        )}
+
+        {showCode && (
+          <button
+            type="button"
+            className="live-code__pane-btn"
+            data-on={showTree || undefined}
+            aria-pressed={showTree}
+            onClick={() => setShowTree((on) => !on)}
+            title={t("liveCode.files")}
+          >
+            <FilesIcon size={13} aria-hidden />
+            {t("liveCode.files")}
+          </button>
         )}
 
         {/* In the page: the code, or what it makes. One button, because a

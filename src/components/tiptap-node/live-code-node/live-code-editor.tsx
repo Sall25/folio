@@ -39,56 +39,74 @@ export type LiveCodeLanguage = "html" | "css" | "js";
 /** Marks the edits that bring in `value` from outside (not typing). */
 const SYNC_EVENT = "folio.sync";
 
-// Colours that read on the block's dark editor, in light and dark themes.
+// The language's colours, from the block's own tokens (live-code-node.scss),
+// so the editor reads on the page in either theme rather than carrying a
+// dark of its own.
 const liveCodeHighlight = HighlightStyle.define([
-  { tag: [tags.tagName, tags.className], color: "#e8a33d" },
-  { tag: [tags.propertyName, tags.attributeName], color: "#7fb3f5" },
-  { tag: [tags.string, tags.attributeValue], color: "#a5d6a7" },
-  { tag: [tags.number, tags.unit, tags.color], color: "#f78c6c" },
-  { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: "#c792ea" },
-  { tag: [tags.atom, tags.bool, tags.constant(tags.name)], color: "#c792ea" },
-  { tag: tags.function(tags.variableName), color: "#82aaff" },
-  { tag: tags.comment, color: "#7c7c79", fontStyle: "italic" },
-  { tag: [tags.angleBracket, tags.punctuation, tags.bracket], color: "#9b9a97" },
-  { tag: tags.invalid, color: "#ff6b6b" },
+  { tag: [tags.tagName, tags.className], color: "var(--lc-syn-tag)" },
+  {
+    tag: [tags.propertyName, tags.attributeName],
+    color: "var(--lc-syn-attr)",
+  },
+  { tag: [tags.string, tags.attributeValue], color: "var(--lc-syn-string)" },
+  { tag: [tags.number, tags.unit, tags.color], color: "var(--lc-syn-number)" },
+  {
+    tag: [tags.keyword, tags.modifier, tags.operatorKeyword],
+    color: "var(--lc-syn-keyword)",
+  },
+  {
+    tag: [tags.atom, tags.bool, tags.constant(tags.name)],
+    color: "var(--lc-syn-keyword)",
+  },
+  { tag: tags.function(tags.variableName), color: "var(--lc-syn-fn)" },
+  { tag: tags.comment, color: "var(--lc-syn-comment)", fontStyle: "italic" },
+  {
+    tag: [tags.angleBracket, tags.punctuation, tags.bracket],
+    color: "var(--lc-syn-punct)",
+  },
+  { tag: tags.invalid, color: "var(--lc-syn-invalid)" },
 ]);
 
-const theme = EditorView.theme(
-  {
-    "&": {
-      backgroundColor: "#1e1e1e",
-      color: "#e9e9e7",
-      fontSize: "13.5px",
-      height: "100%",
-    },
-    ".cm-scroller": {
-      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      lineHeight: "1.7",
-    },
-    ".cm-content": { caretColor: "#e9e9e7", padding: "10px 0" },
-    ".cm-gutters": {
-      backgroundColor: "#1e1e1e",
-      color: "#5c5c5a",
-      border: "none",
-    },
-    ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-    ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#9b9a97" },
-    "&.cm-focused": { outline: "none" },
-    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection":
-      { backgroundColor: "rgba(127,179,245,0.25) !important" },
-    ".cm-cursor": { borderLeftColor: "#e9e9e7" },
-    ".cm-tooltip": {
-      backgroundColor: "#252525",
-      border: "1px solid #333",
-      color: "#e9e9e7",
-    },
-    ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
-      backgroundColor: "#2f6fdb",
-      color: "#fff",
-    },
+// The editor's own surfaces, from the block's tokens as well: it is part
+// of the page's surface, not a window cut into it.
+const theme = EditorView.theme({
+  "&": {
+    backgroundColor: "var(--lc-bg)",
+    color: "var(--lc-fg)",
+    fontSize: "13px",
+    height: "100%",
   },
-  { dark: true },
-);
+  ".cm-scroller": {
+    fontFamily: "var(--lc-mono)",
+    lineHeight: "1.75",
+  },
+  ".cm-content": { caretColor: "var(--tt-cursor-color)", padding: "10px 0" },
+  ".cm-gutters": {
+    backgroundColor: "var(--lc-bg)",
+    color: "var(--lc-fg-4)",
+    border: "none",
+  },
+  ".cm-activeLine": { backgroundColor: "var(--lc-hover)" },
+  ".cm-activeLineGutter": {
+    backgroundColor: "transparent",
+    color: "var(--lc-fg-3)",
+  },
+  "&.cm-focused": { outline: "none" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection":
+    { backgroundColor: "var(--tt-selection-color) !important" },
+  ".cm-cursor": { borderLeftColor: "var(--tt-cursor-color)" },
+  ".cm-tooltip": {
+    backgroundColor: "var(--tt-card-bg-color)",
+    border: "1px solid var(--lc-line)",
+    borderRadius: "var(--tt-radius-sm)",
+    boxShadow: "var(--tt-shadow-elevated-sm)",
+    color: "var(--lc-fg)",
+  },
+  ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "var(--accent)",
+    color: "#fff",
+  },
+});
 
 const languageFor = (lang: LiveCodeLanguage) =>
   lang === "html"
