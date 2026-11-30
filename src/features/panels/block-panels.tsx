@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useCurrentEditor, useEditorState } from "@tiptap/react";
-import { MaterialIcon } from "src/components/icons";
+import { IconByName } from "src/components/icons";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { MirrorBody } from "src/features/editor/pins/pin-mirrors";
 import { PIN_ICONS as ICONS } from "src/features/editor/pins/pin-icons";
@@ -120,7 +120,7 @@ function BlockPanel({
       title={title}
       note={here ? undefined : pin.from}
       icon={
-        <MaterialIcon
+        <IconByName
           name={(type && ICONS[type]) || "keep"}
           size={15}
           className="tiptap-button-icon"
