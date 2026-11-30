@@ -41,7 +41,7 @@ export default function FunctionDetail({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onInsert(insertCall.text, insertCall.cursor)}
         >
-          <DynamicIcon name="add" size={14} filled={false} />
+          <DynamicIcon name="add" size={14} />
           <span className="tiptap-button-text">
             {t("database.formulaHelp.insert")}
           </span>
@@ -70,7 +70,7 @@ export default function FunctionDetail({
           {fn.result !== undefined && (
             <span className="formula-fn-detail__result">→ {fn.result}</span>
           )}
-          <DynamicIcon name="content_copy" size={14} filled={false} />
+          <DynamicIcon name="content_copy" size={14} />
         </Button>
       </CardItemGroup>
     </CardItemGroup>

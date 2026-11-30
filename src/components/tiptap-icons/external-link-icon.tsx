@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ExternalLinkIcon = createIcon("ExternalLinkIcon", "open_in_new");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ExternalLink as ExternalLinkIcon,
+} from "lucide-react";

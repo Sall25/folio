@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ResetFormattingIcon = createIcon("ResetFormattingIcon", "format_clear");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  RemoveFormatting as ResetFormattingIcon,
+} from "lucide-react";

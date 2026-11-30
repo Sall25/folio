@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const InboxIcon = createIcon("InboxIcon", "inbox");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Inbox as InboxIcon,
+} from "lucide-react";

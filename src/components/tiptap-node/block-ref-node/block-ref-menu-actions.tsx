@@ -3,7 +3,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { createIcon } from "src/components/icons";
+import { Copy } from "src/components/icons";
 import { MenuRow } from "src/features/database/components/menu-row";
 import { getSelectedBlocks } from "src/lib/block-selection";
 import { queryKeys } from "src/lib/queryKeys";
@@ -18,7 +18,7 @@ import {
 // The block menu's "Turn into copy" row, for a live view (blockRef): puts the
 // block itself in its place, no longer linked to the original.
 
-const CopyIcon = createIcon("BlockRefCopy", "content_copy");
+const CopyIcon = Copy;
 
 function liveViewTarget(editor: Editor) {
   const sel = editor.state.selection;

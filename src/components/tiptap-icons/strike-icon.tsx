@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const StrikeIcon = createIcon("StrikeIcon", "format_strikethrough");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Strikethrough as StrikeIcon,
+} from "lucide-react";

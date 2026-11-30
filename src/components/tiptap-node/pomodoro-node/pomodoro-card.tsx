@@ -1,12 +1,6 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  MaterialIcon,
-  Pause,
-  Play,
-  RotateCcw,
-  Timer,
-} from "src/components/icons";
+import { Pause, Play, RotateCcw, SkipForward, Timer } from "src/components/icons";
 import type { PomodoroAttrs, PomodoroLook } from "./pomodoro-timing";
 import {
   usePomodoro,
@@ -59,7 +53,7 @@ export function PomodoroCard({ a, p }: { a: PomodoroAttrs; p: PomodoroState }) {
         disabled={!p.canEdit}
         aria-label={t("pomodoro.skip")}
       >
-        <MaterialIcon name="skip_next" />
+        <SkipForward  />
       </button>
     </div>
   );

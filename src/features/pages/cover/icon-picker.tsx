@@ -11,16 +11,8 @@ import { RecentIconRow } from "src/features/shell/sidebar/recent-icon-row/recent
 import { useIconRecents } from "src/features/pages/cover/use-icon-recents.js";
 import { Input } from "src/components/tiptap-ui-primitive/input/input.js";
 import { useTranslation } from "react-i18next";
-import { useLocalStorage } from "src/hooks/use-local-storage";
-import {
-  joinIconName,
-  type IconOverride,
-} from "src/components/icons/icon-style";
-import { IconStyleBar } from "./icon-style-bar";
 import { IconColorPopover } from "./icon-color-popover";
 
-// The look last chosen in the picker, kept for the next pick.
-const PICKER_STYLE_KEY = "folio-icon-picker-style";
 
 const ICONS_PER_ROW = 9;
 type IconColor = string;
@@ -40,7 +32,6 @@ export function IconPicker({
   const { recents } = useIconRecents();
   // Style, weight and fill for the icon about to be picked. Each grid icon
   // shows it, and the picked name carries it ("description;fill:0").
-  const [look, setLook] = useLocalStorage<IconOverride>(PICKER_STYLE_KEY, {});
 
   const filtered = useMemo(
     () =>
@@ -90,7 +81,6 @@ export function IconPicker({
         <Spacer orientation="horizontal" size={5} />
       </CardItemGroup>
       <Spacer orientation="vertical" size={6} />
-      <IconStyleBar value={look} onChange={setLook} />
       <Spacer orientation="vertical" />
       <CardBody
         ref={scrollRef}
@@ -145,7 +135,7 @@ export function IconPicker({
                     {row.map(({ name, color }) => (
                       <IconColorPopover
                         key={name}
-                        name={joinIconName(name, look)}
+                        name={name}
                         color={color}
                         onSelect={onSelect}
                       />

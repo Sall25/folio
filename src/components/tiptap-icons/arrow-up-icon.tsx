@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ArrowUpIcon = createIcon("ArrowUpIcon", "arrow_upward");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ArrowUp as ArrowUpIcon,
+} from "lucide-react";

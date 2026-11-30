@@ -1,29 +1,23 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { createIcon } from "src/components/icons";
+import { PanelRight, PanelTop, Pin, PinOff, User, UsersRound } from "src/components/icons";
 import { MenuRow } from "src/features/database/components/menu-row";
 import { NavigableMenuItem } from "src/features/database/components/navigable-menu-item";
 import { pinMenuTarget } from "./pin-menu-target";
 import { useCreatePin, useDeletePin, usePins } from "src/hooks/use-pins";
-import {
-  blockPinId,
-  togglePin,
-  useIsPinned,
-} from "src/features/panels/pins";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import "./pins.scss";
 
 // The block menu's "Pin" row, for blocks that can be pinned: a flyout with
 // Pin to side, Pin to top (the Pomodoro, as a chip) and Unpin everywhere.
 
-const PinIcon = createIcon("PinKeep", "keep");
-const PanelIcon = createIcon("PinPanel", "dock_to_right");
-const SideIcon = createIcon("PinSide", "right_panel_open");
-const TopIcon = createIcon("PinTop", "top_panel_open");
-const UnpinIcon = createIcon("PinOff", "keep_off");
-const MineIcon = createIcon("PinMine", "person");
-const TeamIcon = createIcon("PinTeam", "groups");
+const PinIcon = Pin;
+const SideIcon = PanelRight;
+const TopIcon = PanelTop;
+const UnpinIcon = PinOff;
+const MineIcon = User;
+const TeamIcon = UsersRound;
 
 /** Blocks with a top-bar version. */
 const TOP_TYPES = new Set(["pomodoro"]);
@@ -58,13 +52,6 @@ export function PinMenuActions({
   });
   const { activePageId, activePage } = useOptionalActivePage();
   const teamspaceId = activePage?.teamspaceId ?? null;
-  // Kept beside the page as a panel of its own, which follows you to the
-  // next page (src/features/panels).
-  const panelId =
-    activePageId && target?.node.attrs.id
-      ? blockPinId(activePageId, target.node.attrs.id as string)
-      : null;
-  const inPanel = useIsPinned("block", panelId);
   const { data: pins } = usePins();
   const createPin = useCreatePin();
   const deletePin = useDeletePin();
@@ -138,23 +125,6 @@ export function PinMenuActions({
           label={t("pins.side")}
           checked={side}
           onToggle={(on) => setPins(editor, pos, { pinSide: on ?? !side })}
-        />
-        <MenuRow
-          toggle
-          Icon={PanelIcon}
-          label={t("pins.panel", "Keep beside me")}
-          sub={t("pins.panelHint", "A panel you can move, resize and put away")}
-          checked={inPanel}
-          disabled={!panelId}
-          onToggle={() => {
-            if (!panelId) return;
-            togglePin({
-              kind: "block",
-              id: panelId,
-              title: t(`pins.labels.${node.type.name}`),
-              from: activePage?.title ?? undefined,
-            });
-          }}
         />
         <MenuRow
           toggle

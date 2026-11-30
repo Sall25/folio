@@ -468,7 +468,8 @@
     "personalSpace": "Espace de {{name}}",
     "pinned": "Épinglés",
     "pin": "Épingler dans l'espace d'équipe",
-    "unpin": "Désépingler"
+    "unpin": "Désépingler",
+    "teamspaces": "Espaces d'équipe"
   },
   "library": {
     "title": "Bibliothèque",
@@ -2367,7 +2368,8 @@
     "layouts": {
       "split": "Côte à côte",
       "stacked": "Empilé",
-      "result": "Résultat seul"
+      "result": "Résultat seul",
+      "code": "Code"
     },
     "present": "Présenter en plein écran",
     "result": "Résultat",
@@ -2378,6 +2380,28 @@
     "discard": "Supprimer ma copie",
     "tryIt": "Essayer moi-même",
     "copy": "Copier",
-    "copied": "Copié"
+    "copied": "Copié",
+    "showResult": "Résultat",
+    "showCode": "Code",
+    "onStage": "Ouvert au-dessus de la page",
+    "resize": "Redimensionner les panneaux",
+    "resizeHeight": "Redimensionner le bloc",
+    "title": "Code en direct",
+    "close": "Fermer",
+    "files": "Fichiers",
+    "newFile": "Nouveau fichier",
+    "rename": "Renommer",
+    "delete": "Supprimer",
+    "closeFile": "Fermer ce fichier",
+    "noFiles": "Aucun fichier pour l'instant",
+    "entry": "exéc",
+    "entryHint": "La page qui s'exécute quand le résultat est affiché",
+    "makeEntry": "Exécuter cette page",
+    "addImages": "Ajouter des images",
+    "dropImages": "Déposez des images pour les ajouter au projet",
+    "uploadFailed": "Échec",
+    "newFileIn": "Nouveau fichier dans ce dossier",
+    "namePlaceholder": "styles/nom.css",
+    "namePlaceholderIn": "nom.css"
   }
 }

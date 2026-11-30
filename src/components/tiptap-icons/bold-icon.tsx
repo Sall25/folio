@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const BoldIcon = createIcon("BoldIcon", "format_bold");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Bold as BoldIcon,
+} from "lucide-react";

@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const AlignJustifyIcon = createIcon("AlignJustifyIcon", "format_align_justify");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  TextAlignJustify as AlignJustifyIcon,
+} from "lucide-react";

@@ -172,7 +172,6 @@ export function PropertyHeader({
         fallback={typeIconName}
         color={prop.iconColor}
         className="tiptap-button-icon"
-        filled={true}
         size={20}
       />
       <span className="tiptap-button-text">{prop.name}</span>
@@ -290,7 +289,6 @@ export function PropertyHeader({
                           fallback={typeIconName}
                           color={prop.iconColor}
                           className="tiptap-button-icon"
-                          filled={false}
                           size={20}
                           style={{
                             display: "inline-flex",

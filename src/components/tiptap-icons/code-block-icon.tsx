@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const CodeBlockIcon = createIcon("CodeBlockIcon", "code_blocks");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  SquareCode as CodeBlockIcon,
+} from "lucide-react";

@@ -117,3 +117,114 @@ ${script}
   );
   return doc;
 }
+
+// ── A project of files ──────────────────────────────────────────────────────
+//
+// The same idea as above, for more than three files: the page being run is
+// read, and every reference in it that names a file in the project is
+// replaced by what that file holds. Stylesheets and scripts are put in
+// where they were linked, so the order the author wrote stays the order
+// the browser sees; pictures and anything else with a URL of its own are
+// pointed at it.
+//
+// No bundler and no server. The frame gets one document, which is what
+// keeps it sandboxed with nothing but allow-scripts: there is nothing for
+// it to fetch, so there is nothing it could fetch from Folio.
+
+/** What a file holds, or where it is, for the ones that are not text. */
+export interface ProjectFile {
+  text?: string;
+  /** For a picture: where the frame can load it from. */
+  url?: string;
+}
+
+export type ProjectFiles = Map<string, ProjectFile>;
+
+/** <link … href="…"> and <script … src="…"></script>, any attribute order. */
+const LINK_TAG = /<link\b[^>]*>/gi;
+const SRC_SCRIPT = /<script\b[^>]*\bsrc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)[^>]*>\s*<\/script>/gi;
+const SRC_ATTR = /\b(src|poster)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
+const HREF = /\bhref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i;
+const CSS_URL = /url\(\s*("[^"]*"|'[^']*'|[^)]*)\s*\)/gi;
+
+const unquote = (v: string) => v.replace(/^["']|["']$/g, "").trim();
+
+/** A stylesheet's own references, followed from where it lives. */
+function cssWithFiles(
+  path: string,
+  text: string,
+  files: ProjectFiles,
+  resolve: (from: string, ref: string) => string | null,
+): string {
+  return text.replace(CSS_URL, (all, raw: string) => {
+    const at = resolve(path, unquote(raw));
+    const found = at ? files.get(at) : null;
+    if (!found) return all;
+    if (found.url) return `url("${found.url}")`;
+    return all;
+  });
+}
+
+/**
+ * The page a project runs. `entry` is the file being looked at — a project
+ * can hold several pages, and the one on show is the one that runs.
+ */
+export function liveCodeProjectDocument(
+  files: ProjectFiles,
+  entry: string,
+  channel: string,
+  resolve: (from: string, ref: string) => string | null,
+): string {
+  const page = files.get(entry);
+  if (!page?.text) return liveCodeDocument("", "", "", channel);
+
+  let html = page.text;
+
+  // Stylesheets, where they were linked.
+  html = html.replace(LINK_TAG, (tag) => {
+    if (!/\brel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
+    const href = HREF.exec(tag);
+    if (!href) return tag;
+    const at = resolve(entry, unquote(href[1]));
+    const found = at ? files.get(at) : null;
+    if (!found?.text) return tag;
+    return `<style data-from="${at}">${escapeClosing(
+      cssWithFiles(at as string, found.text, files, resolve),
+      "style",
+    )}</style>`;
+  });
+
+  // Scripts, where they were loaded.
+  html = html.replace(SRC_SCRIPT, (tag, raw: string) => {
+    const at = resolve(entry, unquote(raw));
+    const found = at ? files.get(at) : null;
+    if (!found?.text) return tag;
+    const type = /\btype\s*=\s*["']?module/i.test(tag) ? ' type="module"' : "";
+    return `<script${type} data-from="${at}">${escapeClosing(
+      found.text,
+      "script",
+    )}</script>`;
+  });
+
+  // Pictures, video posters and the like: pointed at the file itself.
+  html = html.replace(SRC_ATTR, (all, name: string, raw: string) => {
+    const at = resolve(entry, unquote(raw));
+    const found = at ? files.get(at) : null;
+    return found?.url ? `${name}="${found.url}"` : all;
+  });
+
+  // A page that is only a fragment still needs a document around it.
+  if (!isWholePage(html))
+    return liveCodeDocument(html, "", "", channel);
+
+  return insertAt(
+    html,
+    bridgeScript(channel),
+    [
+      { after: /<head(\s[^>]*)?>/i },
+      { before: /<body[^>]*>/i },
+      { after: /<html[^>]*>/i },
+    ],
+    "start",
+  );
+}

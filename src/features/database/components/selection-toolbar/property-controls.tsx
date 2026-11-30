@@ -180,7 +180,6 @@ function PropertyControlsImpl({
                     <DynamicIcon
                       name={PROPERTY_TYPE_ICONS[prop.config.type]}
                       size={16}
-                      filled={false}
                       className="tiptap-button-icon"
                     />
                     <span className="db-selection-toolbar__chip-name">
@@ -264,7 +263,6 @@ function PropertyControlsImpl({
               <DynamicIcon
                 name={PROPERTY_TYPE_ICONS[prop.config.type]}
                 size={16}
-                filled={false}
                 className="tiptap-button-icon"
               />
               <span className="db-selection-toolbar__chip-name">

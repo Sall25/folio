@@ -115,7 +115,6 @@ const IconButton = memo(function IconButton({
                 <DynamicIcon
                   name={cover.iconName}
                   size={118}
-                  weight={500}
                   style={{ color: iconColor }}
                 />
               )}
@@ -155,7 +154,6 @@ const IconButton = memo(function IconButton({
             <DynamicIcon
               name={cover.iconName}
               size={118}
-              weight={500}
               style={{ color: iconColor }}
             />
           )}

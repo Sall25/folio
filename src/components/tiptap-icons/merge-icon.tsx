@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const MergeIcon = createIcon("MergeIcon", "cell_merge");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  TableCellsMerge as MergeIcon,
+} from "lucide-react";

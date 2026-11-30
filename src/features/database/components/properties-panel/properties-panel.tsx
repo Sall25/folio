@@ -68,7 +68,6 @@ export function PropertiesPanel({
             <DynamicIcon
               name={iconName}
               size={20}
-              filled={false}
               className="tiptap-button-icon"
             />
             <span className="tiptap-button-text">{p.name}</span>

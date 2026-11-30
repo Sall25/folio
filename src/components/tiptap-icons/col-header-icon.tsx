@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ColumnHeaderIcon = createIcon("ColumnHeaderIcon", "view_column");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Columns3 as ColumnHeaderIcon,
+} from "lucide-react";

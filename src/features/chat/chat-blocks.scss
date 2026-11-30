@@ -161,7 +161,7 @@
     color: var(--tt-text-primary);
     cursor: pointer;
 
-    :is(svg, .material-icon) {
+    svg {
       flex-shrink: 0;
       color: var(--tt-text-secondary);
     }

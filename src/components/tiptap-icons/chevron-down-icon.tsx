@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ChevronDownIcon = createIcon("ChevronDownIcon", "keyboard_arrow_down");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  ChevronDown as ChevronDownIcon,
+} from "lucide-react";

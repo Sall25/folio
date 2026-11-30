@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const AlignImgCenterIcon = createIcon("AlignImgCenterIcon", "align_horizontal_center");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  AlignCenterHorizontal as AlignImgCenterIcon,
+} from "lucide-react";

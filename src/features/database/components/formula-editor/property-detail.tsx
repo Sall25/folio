@@ -118,7 +118,6 @@ function PropPill({ property }: { property: DatabaseProperty }) {
       <DynamicIcon
         name={PROPERTY_TYPE_ICONS[property.config.type]}
         size={12}
-        filled={false}
         className="formula-prop-pill__icon"
       />
       <span className="formula-prop-pill__name">{property.name}</span>
@@ -214,7 +213,7 @@ export default function PropertyDetail({
             >
               {renderSnippet(snippet, resolveList)}
             </code>
-            <DynamicIcon name="content_copy" size={14} filled={false} />
+            <DynamicIcon name="content_copy" size={14} />
           </Button>
         ))}
       </CardItemGroup>

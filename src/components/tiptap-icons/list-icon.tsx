@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const ListIcon = createIcon("ListIcon", "format_list_bulleted");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  List as ListIcon,
+} from "lucide-react";

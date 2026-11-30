@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const SunIcon = createIcon("SunIcon", "light_mode");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Sun as SunIcon,
+} from "lucide-react";

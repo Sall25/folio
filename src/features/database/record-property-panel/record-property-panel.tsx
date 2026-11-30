@@ -371,7 +371,6 @@ function PropertyRow({
           fallback={iconName}
           color={prop.iconColor}
           size={18}
-          filled={false}
           className="record-prop-panel__label-icon"
         />
         <span className="record-prop-panel__label-text">{prop.name}</span>

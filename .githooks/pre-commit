@@ -14,11 +14,24 @@ fail() {
   exit 1
 }
 
+# The tools, run from node_modules rather than through npx: npx resolves
+# the binary again on every call, which is a noticeable part of the wait on
+# Windows and buys nothing here.
+run() {
+  tool=$1
+  shift
+  if [ -x "node_modules/.bin/$tool" ]; then
+    "node_modules/.bin/$tool" "$@"
+  else
+    npx "$tool" "$@"
+  fi
+}
+
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' | grep -v '^src/_unused/')
 if [ -n "$files" ]; then
   echo "pre-commit: lint (staged files)…"
   # shellcheck disable=SC2086
-  npx eslint --no-warn-ignored $files || fail "lint failed"
+  run eslint --no-warn-ignored $files || fail "lint failed"
 fi
 
 echo "pre-commit: translations…"
@@ -41,11 +54,11 @@ if [ -n "$wide" ]; then
   # How the suite itself is built or run has changed: every test is in
   # reach of that, so every test runs.
   echo "pre-commit: tests (all — the build or the scripts changed)…"
-  npx vitest run --reporter=dot || fail "tests failed (a fix was undone? fix the change, don't edit the test to match)"
+  run vitest run --reporter=dot || fail "tests failed (a fix was undone? fix the change, don't edit the test to match)"
 elif [ -n "$files" ]; then
   echo "pre-commit: tests (what the staged files reach)…"
   # shellcheck disable=SC2086
-  npx vitest related --run --passWithNoTests --reporter=dot $files || fail "tests failed (a fix was undone? fix the change, don't edit the test to match)"
+  run vitest related --run --passWithNoTests --reporter=dot $files || fail "tests failed (a fix was undone? fix the change, don't edit the test to match)"
 else
   echo "pre-commit: tests — nothing staged that code is built from, skipped."
 fi

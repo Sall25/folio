@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const DuplicateIcon = createIcon("DuplicateIcon", "content_copy");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Copy as DuplicateIcon,
+} from "lucide-react";

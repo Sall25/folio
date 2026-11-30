@@ -224,7 +224,7 @@
   }
 
   // Slightly offset play icon for optical centering
-  :is(svg, .material-icon)[data-lucide="play"] {
+  svg[data-lucide="play"] {
     transform: translateX(1px);
   }
 }

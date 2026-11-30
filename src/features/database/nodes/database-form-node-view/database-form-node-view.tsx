@@ -204,7 +204,6 @@ function DatabaseFormNodeViewImpl() {
                   <DynamicIcon
                     name={PROPERTY_TYPE_ICONS[property.config.type]}
                     size={16}
-                    filled={false}
                   />
                   {PROPERTY_TYPE_META.find((m) => m.type === property.config.type)
                     ?.label ?? property.config.type}
@@ -383,7 +382,6 @@ function DatabaseFormNodeViewImpl() {
                         <DynamicIcon
                           name={PROPERTY_TYPE_ICONS[p.config.type]}
                           size={16}
-                          filled={false}
                           className="tiptap-button-icon"
                         />
                         <span className="tiptap-button-text">{p.name}</span>
@@ -405,7 +403,6 @@ function DatabaseFormNodeViewImpl() {
                       <DynamicIcon
                         name={PROPERTY_TYPE_ICONS[type]}
                         size={16}
-                        filled={false}
                         className="tiptap-button-icon"
                       />
                       <span className="tiptap-button-text">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { MaterialIcon } from "src/components/icons";
+import { PanelRight } from "src/components/icons";
 import { canOpenBeside, useOpenBeside } from "./use-open-beside";
 import "./split-drop-zone.scss";
 
@@ -38,7 +38,7 @@ export function SplitDropZone({
       }}
     >
       <div className="split-drop-zone__label">
-        <MaterialIcon name="splitscreen_right" size={20} />
+        <PanelRight  size={20} />
         {t("desktop.openBeside")}
       </div>
     </div>,

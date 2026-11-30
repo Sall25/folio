@@ -1,107 +1,145 @@
-$ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+// The block the navigation sits in, between the top row and the page
+// tree. No rule under it: the tabs are one short row, and a line would
+// be a third horizontal thing in a column that already has the search
+// field and the first section's label.
+.sb-nav-block {
+  flex: none;
+  // The sidebar is a Card, and a Card centres what it holds (card.scss):
+  // without this the block sizes itself to its longest label and sits in
+  // the middle, and it stops following the sidebar as it is resized.
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 5px 6px;
+  margin-bottom: 2px;
+}
 
-// Home · Inbox · Chats · Search, one row each (SidebarNavRow).
+// The search bar, then Home · Inbox · Chats · Teamspaces as one row of
+// tabs (sidebar-nav-tab).
 .sb-nav {
   display: flex;
   flex-direction: column;
   gap: 1px;
 
-  // Search shortcut, always shown, quiet.
-  &__kbd {
-    font-family: var(--sb-font);
-    font-size: 11px;
-    color: var(--sb-label-color);
-    white-space: nowrap;
+  // The search bar, with a little air under it so it reads as its own
+  // thing rather than as part of the tabs.
+  &__bar {
+    padding-bottom: 8px;
   }
 
-  // The Search row and the find input stacked in one cell; they cross-fade.
-  &__search {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-
-    > * {
-      grid-area: 1 / 1;
-      min-width: 0;
-    }
-  }
-
-  &__search-row,
-  &__search.is-searching &__search-input {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: none;
-    transition:
-      opacity 0.2s ease,
-      transform 0.3s $ease-out,
-      visibility 0s linear 0s;
-  }
-
-  &__search-input,
-  &__search.is-searching &__search-row {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 0.18s ease,
-      transform 0.3s $ease-out,
-      visibility 0s linear 0.3s;
-  }
-
-  &__search-input {
+  &__tabs {
     display: flex;
     align-items: center;
-    gap: 2px;
-    transform: translateX(8px);
-
-    .sb-search {
-      flex: 1;
-      min-width: 0;
-      height: calc(var(--sb-row-h) + 2px);
-      min-height: 0;
-      padding: 0 2px 0 8px;
-      border-radius: var(--sb-row-radius);
-      font-family: var(--sb-font);
-    }
-
-    .sb-search__input {
-      font-family: var(--sb-font);
-      font-size: 13px;
-    }
+    gap: 1px;
+    min-width: 0;
   }
 
-  &__search.is-searching &__search-row {
-    transform: translateX(-8px);
+}
+
+// A tab: its icon, and its name as well while it is the open one.
+.sb-tab {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  justify-content: center;
+  // Closed, a tab is its icon and nothing else: the width it does not
+  // take is width the open one has for its name.
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  font-family: var(--sb-font);
+  font-size: var(--sb-font-size);
+  color: var(--sb-row-color);
+  cursor: pointer;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    background: var(--sb-hover-bg);
+    color: var(--sb-active-color);
   }
 
-  &__search-close {
-    all: unset;
-    box-sizing: border-box;
+  &:focus-visible {
+    outline: 2px solid var(--tt-brand-color-500);
+    outline-offset: -2px;
+  }
+
+  // Open: the accent, and room for the name. It may shrink — a long one
+  // ("Espaces d'équipe") gives way before the other three do.
+  &.is-active {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    width: auto;
+    min-width: 0;
+    padding: 0 11px 0 9px;
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  &__icon {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    width: var(--sb-row-h);
-    height: var(--sb-row-h);
-    border-radius: var(--sb-row-radius);
+    width: 18px;
+    height: 18px;
     color: var(--sb-icon-color);
-    cursor: pointer;
+    transition: color 0.12s ease;
 
-    &:hover {
-      background: var(--sb-hover-bg);
-      color: var(--sb-active-color);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--tt-brand-color-500);
-      outline-offset: -2px;
+    svg {
+      display: block;
     }
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .sb-nav__search > * {
-    transition-duration: 0s !important;
-    transform: none !important;
+  &:hover &__icon {
+    color: var(--sb-active-color);
+  }
+
+  &.is-active &__icon {
+    color: var(--accent);
+  }
+
+  &__label {
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    // the 1px nudge keeps the text optically centred against the icon
+    padding-top: 1px;
+  }
+
+  // Closed, a count is a dot: there is something waiting, and the tab
+  // keeps the width of an icon.
+  &__dot {
+    position: absolute;
+    top: -1px;
+    right: -2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tt-color-red-base);
+    box-shadow: 0 0 0 2px var(--tt-sidebar-bg-color);
+  }
+
+  // Open, it is the number.
+  &__count {
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--tt-color-red-dec-1);
+
+    .dark & {
+      color: var(--tt-color-red-inc-3);
+    }
   }
 }

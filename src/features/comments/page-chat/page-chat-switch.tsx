@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { MaterialIcon } from "src/components/icons";
+import { FileText, MessagesSquare } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { usePageTab } from "./page-tab-store";
@@ -39,7 +39,7 @@ export function PageChatSwitch() {
         className="page-chat-switch__tab"
         onClick={() => setTab("page")}
       >
-        <MaterialIcon name="article" size={18} className="tiptap-button-icon" />
+        <FileText  size={18} className="tiptap-button-icon" />
       </Button>
       <Button
         variant="ghost"
@@ -50,7 +50,7 @@ export function PageChatSwitch() {
         className="page-chat-switch__tab"
         onClick={() => setTab("chat")}
       >
-        <MaterialIcon name="forum" size={18} className="tiptap-button-icon" />
+        <MessagesSquare  size={18} className="tiptap-button-icon" />
         {openCount > 0 && (
           <span className="page-chat-switch__count">{openCount}</span>
         )}

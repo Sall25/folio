@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const SubscriptIcon = createIcon("SubscriptIcon", "subscript");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Subscript as SubscriptIcon,
+} from "lucide-react";

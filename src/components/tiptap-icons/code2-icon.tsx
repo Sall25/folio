@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const Code2Icon = createIcon("Code2Icon", "code");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Code as Code2Icon,
+} from "lucide-react";

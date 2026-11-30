@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const BlockquoteIcon = createIcon("BlockquoteIcon", "format_quote");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Quote as BlockquoteIcon,
+} from "lucide-react";

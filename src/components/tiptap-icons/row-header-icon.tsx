@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const RowHeaderIcon = createIcon("RowHeaderIcon", "table_rows");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Rows3 as RowHeaderIcon,
+} from "lucide-react";

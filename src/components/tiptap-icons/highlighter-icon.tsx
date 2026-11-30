@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const HighlighterIcon = createIcon("HighlighterIcon", "ink_highlighter");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Highlighter as HighlighterIcon,
+} from "lucide-react";

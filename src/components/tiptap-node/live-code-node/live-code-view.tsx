@@ -1,24 +1,57 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { Copy, Maximize2, Monitor, RotateCcw } from "src/components/icons";
+import {
+  Copy,
+  Folder as FilesIcon,
+  Image as ImageIcon,
+  Maximize2,
+  Monitor,
+  Play,
+  RotateCcw,
+} from "src/components/icons";
+import { useCollabProvider } from "src/features/editor/context/collab-provider-context";
+import { LiveCodeStage } from "./live-code-stage";
 import type { LiveCodeAttrs, LiveCodeLayout } from "./live-code-node";
+import { useLiveCodeSizing } from "./use-live-code-sizing";
 import { LiveCodeEditor, type LiveCodeLanguage } from "./live-code-editor";
-import { liveCodeDocument } from "./live-code-document";
+import {
+  liveCodeProjectDocument,
+  type ProjectFiles,
+} from "./live-code-document";
+import { folderOf, kindOf, nameOf, resolvePath } from "./live-code-paths";
+import { FileIcon } from "./live-code-icons";
+import {
+  allPaths,
+  assetAt,
+  isAssetPath,
+  renamedAsset,
+  renamedAssetFolder,
+  withoutAsset,
+  withoutAssetFolder,
+} from "./live-code-assets";
+import { useLiveCodeUploads } from "./use-live-code-uploads";
+import type { LiveCodeAsset } from "./live-code-files";
+import { LiveCodeTree } from "./live-code-tree";
+import { useLiveCodeProject } from "./use-live-code-project";
 import { dropCopy, loadCopy, saveCopy, type LiveCodeCopy } from "./live-code-copy";
 import "./live-code-node.scss";
 
-const TABS: { id: LiveCodeLanguage; file: string }[] = [
-  { id: "html", file: "index.html" },
-  { id: "css", file: "style.css" },
-  { id: "js", file: "script.js" },
-];
+// A live code block: a project of files, the page it makes running beside
+// it, and a console under that.
+//
+// While a page is open the files are shared types in its own document, so
+// two people editing one file merge character by character
+// (live-code-files.ts). The node keeps a copy of them — written well after
+// the typing stops — for readers, for exports, and for a block pasted
+// somewhere the document cannot reach.
 
 /** How long after the last change the result re-runs. */
 const RUN_DELAY = 350;
-/** How long after the last keystroke the code is saved to the page (and so
- *  reaches everyone watching). */
-const SAVE_DELAY = 150;
+
+
+/** One list, so that a block with no pictures makes no new one each render. */
+const NO_ASSETS: LiveCodeAsset[] = [];
 
 interface ConsoleLine {
   level: string;
@@ -27,13 +60,23 @@ interface ConsoleLine {
 
 const newChannel = () => Math.random().toString(36).slice(2);
 
+/** Which of CodeMirror's languages a file is written in. */
+function languageOf(path: string): LiveCodeLanguage {
+  const kind = kindOf(path);
+  if (kind === "css") return "css";
+  if (kind === "html") return "html";
+  return "js";
+}
+
 export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) {
   const { t } = useTranslation();
   const a = node.attrs as LiveCodeAttrs;
   const canEdit = editor.isEditable;
   const wrapper = useRef<HTMLDivElement>(null);
+  const provider = useCollabProvider();
 
-  // A block pasted in without an id gets one (readers' copies are kept by it).
+  // A block pasted in without an id gets one: a reader's copy is kept
+  // under it, and so are its files in the page's document.
   useEffect(() => {
     if (canEdit && !a.blockId)
       updateAttributes({
@@ -41,63 +84,95 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       });
   }, [canEdit, a.blockId, updateAttributes]);
 
-  const [tab, setTab] = useState<LiveCodeLanguage>(
-    a.html || !a.css ? "html" : "css",
+  // ── The project ───────────────────────────────────────────────────────
+  const onSave = useCallback(
+    (files: Record<string, string>) => updateAttributes({ files }),
+    [updateAttributes],
   );
-  const [viewport, setViewport] = useState<"desktop" | "phone">("desktop");
 
-  // Readers: "Try it myself" — their own copy, on their device.
+  const project = useLiveCodeProject({
+    blockId: a.blockId,
+    canEdit,
+    saved: a.files ?? {},
+    assets: a.assets ?? [],
+    legacy: { html: a.html, css: a.css, js: a.js },
+    onSave,
+  });
+
+  const entry = a.entry || "index.html";
+
+  // ── The pictures ──────────────────────────────────────────────────────
+  // Kept in the node rather than in the document (live-code-assets.ts says
+  // why), but the person sees one list of files.
+  const assets = a.assets ?? NO_ASSETS;
+
+  const onAssets = useCallback(
+    (next: LiveCodeAsset[]) => updateAttributes({ assets: next }),
+    [updateAttributes],
+  );
+
+  const paths = useMemo(
+    () => allPaths(project.paths, assets),
+    [project.paths, assets],
+  );
+
+  const uploads = useLiveCodeUploads({
+    assets,
+    canEdit,
+    taken: paths,
+    onAssets,
+  });
+
+  // ── Which files are open ──────────────────────────────────────────────
+  const [opened, setOpened] = useState<string[]>([]);
+  const [wanted, setWanted] = useState<string | null>(null);
+
+  // What is on show: what was asked for while it is still there, else the
+  // page the project runs, else whatever there is.
+  const active =
+    (wanted && paths.includes(wanted) && wanted) ||
+    (paths.includes(entry) ? entry : paths[0]) ||
+    "";
+
+  const tabs = useMemo(() => {
+    const live = opened.filter((p) => paths.includes(p));
+    return !active || live.includes(active) ? live : [...live, active];
+  }, [opened, paths, active]);
+
+  const openFile = useCallback((path: string) => {
+    setWanted(path);
+    setOpened((held) => (held.includes(path) ? held : [...held, path]));
+  }, []);
+
+  const closeFile = useCallback(
+    (path: string) => {
+      setOpened((held) => held.filter((p) => p !== path));
+      if (wanted === path) setWanted(null);
+    },
+    [wanted],
+  );
+
+  // ── Readers: "Try it myself" ──────────────────────────────────────────
   const [copy, setCopy] = useState<LiveCodeCopy | null>(null);
   const trying = !canEdit && copy != null;
+  const texts = trying ? copy : project.texts;
 
-  // What the editors show: the lesson's code, or the reader's copy. Edits by
-  // someone who can edit the page are kept locally a moment, then saved.
-  const [draft, setDraft] = useState<Partial<LiveCodeCopy>>({});
-  const code: LiveCodeCopy = trying
-    ? copy
-    : {
-        html: draft.html ?? a.html,
-        css: draft.css ?? a.css,
-        js: draft.js ?? a.js,
-      };
-
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<Partial<LiveCodeCopy>>({});
-  const flush = useCallback(() => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = null;
-    const next = pending.current;
-    pending.current = {};
-    if (Object.keys(next).length) updateAttributes(next);
-  }, [updateAttributes]);
-  useEffect(() => () => flush(), [flush]);
-
-  // Once the page has our change, the draft isn't needed.
-  const { html: savedHtml, css: savedCss, js: savedJs } = a;
-  useEffect(() => {
-    const saved = { html: savedHtml, css: savedCss, js: savedJs };
-    setDraft((d) => {
-      const left = { ...d };
-      (["html", "css", "js"] as const).forEach((k) => {
-        if (left[k] === saved[k] && !(k in pending.current)) delete left[k];
-      });
-      return Object.keys(left).length === Object.keys(d).length ? d : left;
-    });
-  }, [savedHtml, savedCss, savedJs]);
-
-  const onEdit = (lang: LiveCodeLanguage, value: string) => {
-    if (trying) {
-      const next = { ...copy, [lang]: value };
-      setCopy(next);
-      if (a.blockId) saveCopy(a.blockId, next);
-      return;
-    }
-    if (!canEdit) return;
-    setDraft((d) => ({ ...d, [lang]: value }));
-    pending.current = { ...pending.current, [lang]: value };
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(flush, SAVE_DELAY);
-  };
+  const onEdit = useCallback(
+    (path: string, value: string) => {
+      if (trying) {
+        const next = { ...copy, [path]: value };
+        setCopy(next);
+        if (a.blockId) saveCopy(a.blockId, next);
+        return;
+      }
+      if (!canEdit) return;
+      // With the files shared, the editor writes into them itself. This is
+      // for a page with no document to share: an export, a published page,
+      // a block being read offline.
+      project.write(path, value);
+    },
+    [trying, copy, a.blockId, canEdit, project],
+  );
 
   // Readers see when the code is changing under them.
   const [typing, setTyping] = useState(false);
@@ -115,45 +190,85 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       clearTimeout(on);
       clearTimeout(off);
     };
-  }, [savedHtml, savedCss, savedJs, canEdit]);
+  }, [texts, canEdit]);
 
-  // ── The result ────────────────────────────────────────────────────────────
+  // ── The result ────────────────────────────────────────────────────────
   const [channel] = useState(newChannel);
   const frame = useRef<HTMLIFrameElement>(null);
-  const [srcDoc, setSrcDoc] = useState(() =>
-    liveCodeDocument(code.html, code.css, code.js, channel),
-  );
+  const [viewport, setViewport] = useState<"desktop" | "phone">("desktop");
   const [logs, setLogs] = useState<ConsoleLine[]>([]);
+
+  const files: ProjectFiles = useMemo(() => {
+    const map: ProjectFiles = new Map();
+    for (const [path, text] of Object.entries(texts)) map.set(path, { text });
+    for (const asset of assets) map.set(asset.path, { url: asset.url });
+    return map;
+  }, [texts, assets]);
+
+  const [srcDoc, setSrcDoc] = useState("");
   useEffect(() => {
     const id = setTimeout(() => {
       setLogs([]);
-      setSrcDoc(liveCodeDocument(code.html, code.css, code.js, channel));
+      setSrcDoc(liveCodeProjectDocument(files, entry, channel, resolvePath));
     }, RUN_DELAY);
     return () => clearTimeout(id);
-  }, [code.html, code.css, code.js, channel]);
+  }, [files, entry, channel]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      const d = e.data as { source?: string; channel?: string; level?: string; text?: string };
+      const d = e.data as {
+        source?: string;
+        channel?: string;
+        level?: string;
+        text?: string;
+      };
       if (
         e.source !== frame.current?.contentWindow ||
         d?.source !== "folio-live-code" ||
         d.channel !== channel
       )
         return;
-      setLogs((l) => [...l.slice(-49), { level: d.level ?? "log", text: String(d.text ?? "") }]);
+      setLogs((l) => [
+        ...l.slice(-49),
+        { level: d.level ?? "log", text: String(d.text ?? "") },
+      ]);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [channel]);
 
-  const layout: LiveCodeLayout = a.layout ?? "split";
+  const hasJs = useMemo(
+    () =>
+      Object.entries(texts).some(
+        ([path, text]) => kindOf(path) === "js" && text.trim(),
+      ),
+    [texts],
+  );
+
+  // ── Where it is, and how big ──────────────────────────────────────────
+  const [staged, setStaged] = useState(false);
+  const layout: LiveCodeLayout = a.layout ?? "code";
   const setLayout = (l: LiveCodeLayout) => canEdit && updateAttributes({ layout: l });
+  const panes: LiveCodeLayout[] = staged
+    ? ["code", "split", "stacked", "result"]
+    : ["code", "result"];
+  const showing: LiveCodeLayout = !staged && layout !== "result" ? "code" : layout;
+  const showCode = showing !== "result";
+  const showResult = showing !== "code";
+  const [showTree, setShowTree] = useState(true);
+
+  const sizing = useLiveCodeSizing({
+    canEdit,
+    staged,
+    height: a.height,
+    codeSize: a.codeSize,
+    onCommit: updateAttributes,
+  });
 
   const [copied, setCopied] = useState(false);
-  const copyTab = () => {
+  const copyFile = () => {
     void navigator.clipboard
-      .writeText(code[tab])
+      .writeText(texts[active] ?? "")
       .then(() => {
         setCopied(true);
         setTimeout(() => setCopied(false), 1200);
@@ -161,37 +276,36 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
       .catch(() => {});
   };
 
-  const present = () => {
-    const el = wrapper.current;
-    if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen?.().catch(() => {});
-  };
+  const asset = assetAt(assets, active);
 
-  const showCode = layout !== "result";
-  const hasJs = !!code.js.trim();
-
-  return (
-    <NodeViewWrapper
-      ref={wrapper}
+  const block = (
+    <div
       className="live-code"
-      data-layout={layout}
-      contentEditable={false}
+      data-layout={showing}
+      data-staged={staged || undefined}
+      data-sizing={sizing.dragging || undefined}
+      style={{
+        ...sizing.style,
+        ["--lc-code" as string]: `${sizing.share}%`,
+      }}
     >
       <div className="live-code__bar">
-        {showCode &&
-          TABS.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              className="live-code__tab"
-              data-on={tab === x.id || undefined}
-              aria-pressed={tab === x.id}
-              onClick={() => setTab(x.id)}
-            >
-              {x.file}
-            </button>
-          ))}
+        {/* Where you are: the open file, with its folder behind it. */}
+        {active && (
+          <span className="live-code__crumb">
+            <FileIcon path={active} size={13} />
+            {folderOf(active) && (
+              <>
+                <span>{folderOf(active)}</span>
+                <span className="live-code__crumb-sep" aria-hidden>
+                  /
+                </span>
+              </>
+            )}
+            <b>{nameOf(active)}</b>
+          </span>
+        )}
+
         <span className="live-code__spacer" />
 
         {!canEdit && typing && !trying && (
@@ -202,14 +316,18 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
         )}
         {trying && <span className="live-code__badge">{t("liveCode.yourCopy")}</span>}
 
-        {canEdit && (
-          <div className="live-code__layouts" role="group" aria-label={t("liveCode.layout")}>
-            {(["split", "stacked", "result"] as const).map((l) => (
+        {canEdit && staged && (
+          <div
+            className="live-code__layouts"
+            role="group"
+            aria-label={t("liveCode.layout")}
+          >
+            {panes.map((l) => (
               <button
                 key={l}
                 type="button"
-                data-on={layout === l || undefined}
-                aria-pressed={layout === l}
+                data-on={showing === l || undefined}
+                aria-pressed={showing === l}
                 onClick={() => setLayout(l)}
               >
                 {t(`liveCode.layouts.${l}`)}
@@ -217,113 +335,236 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
             ))}
           </div>
         )}
+
+        {showCode && (
+          <button
+            type="button"
+            className="live-code__pane-btn"
+            data-on={showTree || undefined}
+            aria-pressed={showTree}
+            onClick={() => setShowTree((on) => !on)}
+            title={t("liveCode.files")}
+          >
+            <FilesIcon size={13} aria-hidden />
+            {t("liveCode.files")}
+          </button>
+        )}
+
+        {/* In the page: the code, or what it makes. One button, because a
+            block sits in a column and two panes there are two cramped
+            things instead of one readable one. */}
+        {!staged && (
+          <button
+            type="button"
+            className="live-code__pane-btn"
+            data-on={showing === "result" || undefined}
+            onClick={() => setLayout(showing === "result" ? "code" : "result")}
+            title={t("liveCode.showResult")}
+          >
+            <Play size={12} aria-hidden />
+            {showing === "result" ? t("liveCode.showCode") : t("liveCode.showResult")}
+          </button>
+        )}
+
         <button
           type="button"
           className="live-code__icon"
           aria-label={t("liveCode.present")}
           title={t("liveCode.present")}
-          onClick={present}
+          onClick={() => setStaged((on) => !on)}
         >
           <Maximize2 size={14} />
         </button>
       </div>
 
-      <div className="live-code__body">
+      <div
+        className="live-code__body"
+        onDragOver={uploads.onDragOver}
+        onDragLeave={uploads.onDragLeave}
+        onDrop={uploads.onDrop}
+        onPaste={uploads.onPaste}
+      >
+        {showCode && showTree && (
+          <LiveCodeTree
+            paths={paths}
+            open={active}
+            entry={entry}
+            canEdit={canEdit}
+            onOpen={openFile}
+            onAdd={(path) => openFile(project.add(path))}
+            onRename={(from, to) => {
+              // A picture is renamed where it is kept, which is not the
+              // document: nothing of it is there to rename.
+              if (isAssetPath(assets, from))
+                onAssets(renamedAsset(assets, from, to, project.paths));
+              else project.rename(from, to);
+              if (wanted === from) setWanted(null);
+              if (entry === from && canEdit) updateAttributes({ entry: to });
+            }}
+            onRemove={(path) => {
+              if (isAssetPath(assets, path))
+                onAssets(withoutAsset(assets, path));
+              else project.remove(path);
+              closeFile(path);
+            }}
+            onRenameFolder={(from, to) => {
+              project.renameDir(from, to);
+              onAssets(renamedAssetFolder(assets, from, to));
+            }}
+            onRemoveFolder={(folder) => {
+              project.removeDir(folder);
+              onAssets(withoutAssetFolder(assets, folder));
+            }}
+            onSetEntry={(path) => canEdit && updateAttributes({ entry: path })}
+            uploads={uploads.uploads}
+            onAddImages={canEdit ? (files) => uploads.take(files) : undefined}
+            onDismissUpload={uploads.dismiss}
+          />
+        )}
+
         {showCode && (
           <div className="live-code__code">
-            <LiveCodeEditor
-              key={tab}
-              language={tab}
-              value={code[tab]}
-              readOnly={!canEdit && !trying}
-              onChange={(v) => onEdit(tab, v)}
-              label={TABS.find((x) => x.id === tab)!.file}
-            />
+            <div className="live-code__tabs" role="tablist">
+              {tabs.map((path) => (
+                <span
+                  key={path}
+                  className="live-code__tab"
+                  data-on={path === active || undefined}
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={path === active}
+                    onClick={() => openFile(path)}
+                  >
+                    {nameOf(path)}
+                  </button>
+                  <button
+                    type="button"
+                    className="live-code__tab-close"
+                    aria-label={t("liveCode.closeFile")}
+                    onClick={() => closeFile(path)}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            {asset ? (
+              <div className="live-code__asset">
+                <img src={asset.url} alt="" />
+                <span>{asset.path}</span>
+              </div>
+            ) : active ? (
+              <LiveCodeEditor
+                key={`${a.blockId}:${active}:${trying ? "mine" : "ours"}`}
+                language={languageOf(active)}
+                value={texts[active] ?? ""}
+                readOnly={!canEdit && !trying}
+                onChange={(v) => onEdit(active, v)}
+                label={active}
+                // Shared — unless this is the reader's own copy of it.
+                text={!trying && project.live ? project.sharedText(active) : null}
+                awareness={provider?.awareness ?? null}
+                cursorKey={`${a.blockId}:${active}`}
+              />
+            ) : (
+              <p className="live-code__empty">{t("liveCode.noFiles")}</p>
+            )}
           </div>
         )}
 
-        <div className="live-code__result">
-          <div className="live-code__result-bar">
-            <span>{t("liveCode.result")}</span>
-            <span className="live-code__viewports">
-              <button
-                type="button"
-                data-on={viewport === "desktop" || undefined}
-                onClick={() => setViewport("desktop")}
-              >
-                <Monitor size={12} aria-hidden />
-                {t("liveCode.desktop")}
-              </button>
-              <button
-                type="button"
-                data-on={viewport === "phone" || undefined}
-                onClick={() => setViewport("phone")}
-              >
-                375 px
-              </button>
-            </span>
-          </div>
-          <div className="live-code__frame-box" data-viewport={viewport}>
-            <iframe
-              ref={frame}
-              className="live-code__frame"
-              title={t("liveCode.result")}
-              // Scripts run, nothing else: no access to Folio (no same
-              // origin), no forms, no popups, no navigation of the page.
-              sandbox="allow-scripts"
-              srcDoc={srcDoc}
-            />
-          </div>
-          {(hasJs || logs.length > 0) && (
-            <div className="live-code__console" aria-live="polite">
-              {logs.length === 0 ? (
-                <span className="live-code__muted">{t("liveCode.noConsole")}</span>
-              ) : (
-                logs.map((l, i) => (
-                  <div key={i} className="live-code__log" data-level={l.level}>
-                    {l.text}
-                  </div>
-                ))
-              )}
+        {showCode && showResult && canEdit && (
+          <span
+            className="live-code__divider"
+            role="separator"
+            aria-label={t("liveCode.resize")}
+            {...sizing.widerHandlers}
+          />
+        )}
+
+        {showResult && (
+          <div className="live-code__result">
+            <div className="live-code__result-bar">
+              <span>{entry}</span>
+              <span className="live-code__viewports">
+                <button
+                  type="button"
+                  data-on={viewport === "desktop" || undefined}
+                  onClick={() => setViewport("desktop")}
+                >
+                  <Monitor size={12} aria-hidden />
+                  {t("liveCode.desktop")}
+                </button>
+                <button
+                  type="button"
+                  data-on={viewport === "phone" || undefined}
+                  onClick={() => setViewport("phone")}
+                >
+                  375 px
+                </button>
+              </span>
             </div>
-          )}
-        </div>
+            <div className="live-code__frame-box" data-viewport={viewport}>
+              <iframe
+                ref={frame}
+                className="live-code__frame"
+                title={t("liveCode.result")}
+                // Scripts run, nothing else: no access to Folio (no same
+                // origin), no forms, no popups, no navigation of the page.
+                sandbox="allow-scripts"
+                srcDoc={srcDoc}
+              />
+            </div>
+            {(hasJs || logs.length > 0) && (
+              <div className="live-code__console" aria-live="polite">
+                {logs.length === 0 ? (
+                  <span className="live-code__muted">{t("liveCode.noConsole")}</span>
+                ) : (
+                  logs.map((l, i) => (
+                    <div key={i} className="live-code__log" data-level={l.level}>
+                      {l.text}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {uploads.dropping && (
+          <div className="live-code__drop" aria-hidden>
+            <ImageIcon size={18} />
+            {t("liveCode.dropImages")}
+          </div>
+        )}
       </div>
+
+      {canEdit && !staged && (
+        <span
+          className="live-code__grow"
+          role="separator"
+          aria-label={t("liveCode.resizeHeight")}
+          title={t("liveCode.resizeHeight")}
+          {...sizing.tallerHandlers}
+        />
+      )}
 
       {!canEdit && (
         <div className="live-code__reader">
           {trying ? (
-            <>
-              <button
-                type="button"
-                className="live-code__primary"
-                onClick={() => setCopy(null)}
-              >
-                {t("liveCode.backToLesson")}
-              </button>
-              <button
-                type="button"
-                className="live-code__secondary"
-                onClick={() => {
-                  const fresh = { html: a.html, css: a.css, js: a.js };
-                  setCopy(fresh);
-                  if (a.blockId) saveCopy(a.blockId, fresh);
-                }}
-              >
-                <RotateCcw size={14} aria-hidden />
-                {t("liveCode.reset")}
-              </button>
-              <button
-                type="button"
-                className="live-code__secondary"
-                onClick={() => {
-                  if (a.blockId) dropCopy(a.blockId);
-                  setCopy(null);
-                }}
-              >
-                {t("liveCode.discard")}
-              </button>
-            </>
+            <button
+              type="button"
+              className="live-code__secondary"
+              onClick={() => {
+                setCopy(null);
+                if (a.blockId) dropCopy(a.blockId);
+              }}
+            >
+              <RotateCcw size={14} aria-hidden />
+              {t("liveCode.discard")}
+            </button>
           ) : (
             <>
               <button
@@ -331,18 +572,14 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
                 className="live-code__primary"
                 onClick={() => {
                   const mine =
-                    (a.blockId && loadCopy(a.blockId)) || {
-                      html: a.html,
-                      css: a.css,
-                      js: a.js,
-                    };
+                    (a.blockId && loadCopy(a.blockId)) || { ...project.texts };
                   setCopy(mine);
                   if (a.blockId) saveCopy(a.blockId, mine);
                 }}
               >
                 {t("liveCode.tryIt")}
               </button>
-              <button type="button" className="live-code__secondary" onClick={copyTab}>
+              <button type="button" className="live-code__secondary" onClick={copyFile}>
                 <Copy size={14} aria-hidden />
                 {copied ? t("liveCode.copied") : t("liveCode.copy")}
               </button>
@@ -350,6 +587,35 @@ export function LiveCodeView({ node, updateAttributes, editor }: NodeViewProps) 
           )}
         </div>
       )}
+    </div>
+  );
+
+  return (
+    <NodeViewWrapper
+      ref={wrapper}
+      className="live-code-host"
+      data-staged={staged || undefined}
+      contentEditable={false}
+    >
+      {staged ? (
+        // Something to hold the block's place in the page while it is open
+        // over it, so the page does not jump when it comes back.
+        <button
+          type="button"
+          className="live-code__held"
+          style={{ height: a.height }}
+          onClick={() => setStaged(false)}
+        >
+          <Maximize2 size={14} aria-hidden />
+          {t("liveCode.onStage")}
+        </button>
+      ) : (
+        block
+      )}
+
+      <LiveCodeStage open={staged} onClose={() => setStaged(false)}>
+        {block}
+      </LiveCodeStage>
     </NodeViewWrapper>
   );
 }

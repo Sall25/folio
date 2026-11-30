@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const UnderlineIcon = createIcon("UnderlineIcon", "format_underlined");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Underline as UnderlineIcon,
+} from "lucide-react";

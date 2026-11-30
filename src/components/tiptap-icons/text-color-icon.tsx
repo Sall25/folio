@@ -1,3 +1,4 @@
-import { createIcon } from "src/components/icons";
-
-export const TextColorIcon = createIcon("TextColorIcon", "format_color_text");
+// Tiptap's icons, from Lucide (src/components/icons says why).
+export {
+  Baseline as TextColorIcon,
+} from "lucide-react";
