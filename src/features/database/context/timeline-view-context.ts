@@ -3,11 +3,15 @@ import { createContext, useContext } from "react";
 interface TimelineViewStateValue {
   year: number;
   month: number;
+  /** Day of the month. Only the Day timeframe reads it; the rest show a
+   *  whole month or more and have no use for it. */
+  day: number;
 }
 
 interface TimelineViewActionsValue {
-  setYear: (year: number) => void;
-  setMonth: (month: number) => void;
+  /** Show the span this date falls in. The whole date, in one call: set in
+   *  parts, a caller that forgets one leaves the view where it was. */
+  goTo: (date: Date) => void;
   goToToday: () => void;
 }
 

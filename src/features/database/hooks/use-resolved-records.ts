@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { rowMatchesSearch } from "../utils/row-summary";
-import type { DataSource, Page } from "src/types";
+import type { DataSource, ID, Page } from "src/types";
 import type { UseDatabaseReturn } from "./use-database";
 import { recordMatchesFilters } from "../utils/apply-filters";
 import { useSession } from "src/hooks/use-session";
@@ -13,6 +13,14 @@ import {
   matchesPeopleFilter,
   type AssigneeCounts,
 } from "../utils/assignee";
+import { useWorkingSet } from "../utils/working-set";
+import {
+  countsSubItems,
+  layoutSubItems,
+  nestsRows,
+  subItemPair,
+  type SubItemInfo,
+} from "../utils/sub-items";
 
 // filter → search → people bar → sort (or a table / list's own row order)
 // → pin-editing
@@ -23,6 +31,11 @@ export interface ResolvedRecords {
    *  people bar's own filter (so its counts don't collapse when you pick
    *  someone). Null when the database has no person property. */
   peopleCounts: AssigneeCounts | null;
+  /** Sub-items: each shown row's depth, rows under it, open or not. Null
+   *  when the database has none or the view doesn't show them. */
+  subItems: Record<ID, SubItemInfo> | null;
+  /** The stored "Parent" property, when the database has sub-items. */
+  parentPropertyId: ID | null;
 }
 
 export function useResolvedRecords(
@@ -30,21 +43,33 @@ export function useResolvedRecords(
   source: DataSource | null,
   db: UseDatabaseReturn,
   editingRecordId: string | null,
+  /** Whose working set to honour, when one is on (utils/working-set.ts). */
+  databaseId?: ID | null,
 ): ResolvedRecords {
   const activeView = db.activeView;
   // For the "Me" person filter.
   const meId = useSession().session?.user.id ?? null;
   // For relation filters and sorts, which go by the linked pages' titles.
   const titleOf = usePageTitles();
+  // "Only these": the database cut down to a handful someone picked, which
+  // is a filter nobody had to write. Before the view's own filters, because
+  // it is a smaller question than they are — and here, in the one place
+  // every view reads its records from, so a set made in the graph is the
+  // set the timeline draws.
+  const set = useWorkingSet(databaseId);
 
   return useMemo(() => {
     const props = source?.properties ?? [];
 
+    const chosen = set
+      ? resolvedRecords.filter((r) => set.includes(r.id))
+      : resolvedRecords;
+
     const filtered = activeView?.filters?.length
-      ? resolvedRecords.filter((r) =>
+      ? chosen.filter((r) =>
           recordMatchesFilters(r, activeView.filters, props, { meId, titleOf }),
         )
-      : resolvedRecords;
+      : chosen;
 
     const q = db.searchQuery.trim().toLowerCase();
     const searched = q
@@ -65,11 +90,17 @@ export function useResolvedRecords(
     const sorts = activeView?.sorts ?? [];
     // A table or list without a sort keeps the order its rows were dragged
     // into (manual-order.ts). A sort always wins.
-    const sorted =
+    const manual =
       sorts.length === 0 &&
-      (activeView?.type === "table" || activeView?.type === "list")
-        ? applyManualOrder(peopled, activeView.manualOrder)
-        : sortRecords(peopled, sorts, props, { titleOf });
+      (activeView?.type === "table" ||
+        activeView?.type === "list" ||
+        // A timeline's rows are dragged in its table like any other.
+        activeView?.type === "timeline");
+    const order = (rows: Page[]) =>
+      manual
+        ? applyManualOrder(rows, activeView.manualOrder)
+        : sortRecords(rows, sorts, props, { titleOf });
+    const sorted = order(peopled);
 
     // Pin the row being created to the end so it doesn't jump under the active
     // sort while its title is still changing.
@@ -79,7 +110,21 @@ export function useResolvedRecords(
       if (idx === -1) return sorted;
       return [...sorted.slice(0, idx), ...sorted.slice(idx + 1), sorted[idx]];
     })();
-    return { records: pinned, peopleCounts };
+
+    // Sub-items: nested, flat or the top level (utils/sub-items.ts).
+    const pair = subItemPair(props, source?.id);
+    if (!pair || !countsSubItems(activeView)) {
+      return { records: pinned, peopleCounts, subItems: null, parentPropertyId: pair?.parent.id ?? null };
+    }
+    const { rows, info } = layoutSubItems(
+      order(resolvedRecords),
+      pinned,
+      pair.parent.id,
+      activeView?.subItems,
+      db.openRows,
+      nestsRows(activeView),
+    );
+    return { records: rows, peopleCounts, subItems: info, parentPropertyId: pair.parent.id };
   }, [
     editingRecordId,
     meId,
@@ -89,5 +134,8 @@ export function useResolvedRecords(
     source?.properties,
     db.searchQuery,
     db.personFilter,
+    db.openRows,
+    source?.id,
+    set,
   ]);
 }

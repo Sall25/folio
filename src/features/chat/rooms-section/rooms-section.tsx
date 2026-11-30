@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "@tanstack/react-location";
-import { EyeOff, Hash, Layout, Lock } from "src/components/icons";
+import { EyeOff, Hash, Layout, Lock, Pin } from "src/components/icons";
 import type { ChatRoom } from "src/types";
 import { useUnreadCounts } from "src/hooks/use-chat";
 import { useUnreadMentions } from "src/hooks/use-chat-mentions";
@@ -15,6 +15,7 @@ import {
   SectionMenuSeparator,
 } from "../../shell/sidebar/section";
 import { chatRoomIdFromPath, useOpenChatRoom } from "../chat-utils";
+import { togglePin, usePins } from "../../panels/pins";
 import "../chats-panel.scss";
 import "./rooms-section.scss";
 
@@ -52,6 +53,13 @@ export const RoomsSection = memo(function RoomsSection({
     useEditorLayoutActions();
 
   const untitled = t("chat.untitledRoom", "Untitled room");
+  // Which of them are kept beside the page as panels.
+  const pins = usePins();
+  const pinnedRooms = useMemo(
+    () =>
+      new Set(pins.filter((p) => p.kind === "chat").map((p) => p.id)),
+    [pins],
+  );
   const sorted = useMemo(() => {
     const byName = (a: ChatRoom, b: ChatRoom) =>
       (a.name || untitled).localeCompare(b.name || untitled);
@@ -146,6 +154,27 @@ export const RoomsSection = memo(function RoomsSection({
                 {count > 99 ? "99+" : count}
               </span>
             )}
+            {/* Kept beside the page as a panel, wherever you go next
+                (src/features/panels). A span rather than a button: this
+                row is one already, and one cannot hold another. */}
+            <span
+              role="button"
+              tabIndex={-1}
+              className="sb-room__pin"
+              data-on={pinnedRooms.has(room.id) || undefined}
+              aria-label={t("chat.pinRoom", "Keep this discussion beside me")}
+              title={t("chat.pinRoom", "Keep this discussion beside me")}
+              onClick={(e) => {
+                e.stopPropagation();
+                togglePin({
+                  kind: "chat",
+                  id: room.id,
+                  title: room.name || untitled,
+                });
+              }}
+            >
+              <Pin size={13} />
+            </span>
           </button>
         );
       })}

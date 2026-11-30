@@ -19,6 +19,7 @@ import type { GalleryPlacement } from "../hooks/use-gallery-layout";
 import type { CalendarPlacement } from "../hooks/use-calendar-layout";
 import type { TimelinePlacement } from "../hooks/use-timeline-layout";
 import type { RecordColors } from "./conditional-color";
+import type { SubItemInfo } from "./sub-items";
 
 export interface DatabaseBridgeData {
   sourceId: ID | null;
@@ -54,6 +55,19 @@ export interface DatabaseBridgeData {
   galleryPlacement?: Record<string, GalleryPlacement>;
   calendarPlacement?: Record<string, CalendarPlacement>;
   timelinePlacement?: Record<string, TimelinePlacement>;
+  /** What each record blocks, by record id — the stored side of the
+   *  dependency pair (utils/dependencies.ts). */
+  blockingByRecord?: Record<string, string[]>;
+  /** Sub-items: each shown row's depth, rows under it, open or not. */
+  subItems?: Record<ID, SubItemInfo> | null;
+  /** Opens or closes a row's sub-items. */
+  setRowOpen?: (recordId: ID, open: boolean) => void;
+  /** Adds a row under this one. */
+  addSubItem?: (parentId: ID) => void;
+  /** Moves a record in front of another, or to the end with null. The
+   *  table's drag handle and a timeline card dragged up or down both end
+   *  here; a sorted view asks before it gives up its sort. */
+  reorderRecord?: (recordId: ID, beforeRecordId: ID | null) => void;
 }
 
 interface DatabaseEntry {

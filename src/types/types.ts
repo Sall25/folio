@@ -17,13 +17,7 @@ export type PageView = "Full" | "Center" | "Peek";
 // Primitives
 // ─────────────────────────────────────────────────────────────────────────────
 export type StatusColor =
-  | "gray"
-  | "blue"
-  | "green"
-  | "orange"
-  | "red"
-  | "purple"
-  | "yellow";
+  "gray" | "blue" | "green" | "orange" | "red" | "purple" | "yellow";
 
 export interface StatusItem {
   id: string;
@@ -113,6 +107,7 @@ export type ViewType =
   | "gallery"
   | "calendar"
   | "timeline"
+  | "graph"
   | "form";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -187,10 +182,7 @@ export type AggregationFunction =
 export type DecimalPlaces = "default" | 0 | 1 | 2 | 3 | 4 | 5;
 export type NumberShowAs = "number" | "bar" | "ring";
 export type DateNotifications =
-  | "none"
-  | "same_day"
-  | "1_day_before"
-  | "2_days_before";
+  "none" | "same_day" | "1_day_before" | "2_days_before";
 
 export type PropertyConfig =
   | { type: "title"; showPageIcon?: boolean }
@@ -230,6 +222,13 @@ export type PropertyConfig =
       showOnTarget: boolean;
       targetSourceId: ID;
       mirrorPropertyId: ID | null;
+      /** The "Parent" side of the database's sub-items (a relation to
+       *  itself; its mirror is the "Sub-items" side). utils/sub-items.ts */
+      subItems?: boolean;
+      /** The "Blocking" side of the database's dependencies (a relation to
+       *  itself; its mirror is the "Blocked by" side).
+       *  utils/dependencies.ts */
+      dependency?: boolean;
     }
   | {
       type: "rollup";
@@ -445,6 +444,45 @@ interface BaseView {
   colorRules?: ColorRule[];
   /** Hide the people bar (quick filter by assignee) above this view. */
   hidePeopleBar?: boolean;
+  /** How this view shows sub-items (when the database has them). */
+  subItems?: SubItemsSettings;
+  /** How this view shows dependencies (when the database has them). */
+  dependencies?: DependenciesSettings;
+  /**
+   * The records this view is cut down to — a working set someone pinned,
+   * which is a filter nobody had to write ("the twelve things from
+   * Tuesday's meeting"). Absent is the ordinary state: every record.
+   *
+   * A set made in passing is not this: it lives for the session only
+   * (utils/working-set.ts). Pinning one is an edit, made once, on purpose.
+   */
+  workingSet?: ID[];
+}
+
+/** A view's dependency settings (View options › Dependencies). */
+export interface DependenciesSettings {
+  /** Hide the arrows while keeping the links themselves. */
+  hidden?: boolean;
+  /**
+   * What happens to a record when something blocking it moves:
+   *  - "overlap": pushed only far enough to stop overlapping;
+   *  - "gap": pushed by the same amount, keeping the time between them;
+   *  - "none": left where it is.
+   */
+  shift?: "overlap" | "gap" | "none";
+  /** A shifted record never starts or ends on a Saturday or a Sunday. */
+  avoidWeekends?: boolean;
+}
+
+/** A view's sub-items settings (View options › Sub-items). */
+export interface SubItemsSettings {
+  /** Nested under their parent, every row on its own, or the top level. */
+  display?: "nested" | "flat" | "top";
+  /** Filters and search apply at every level (a match keeps its parents)
+   *  or to the top level only (everything under a kept row shows). */
+  filters?: "all" | "top";
+  /** Rows start opened. */
+  expanded?: boolean;
 }
 
 /** One conditional-color rule: when a record matches `rule` (a filter
@@ -537,12 +575,55 @@ export interface CalendarView extends BaseView {
   manualOrder?: ID[];
 }
 
+/** A graph of the records and the relations between them. */
+export interface GraphView extends BaseView {
+  type: "graph";
+  /** The relation properties drawn as links. Empty: every relation there
+   *  is, which is what a graph is for on a database nobody has tuned. */
+  linkPropertyIds?: ID[];
+  /** Records linked from another database, drawn as nodes of their own. */
+  includeLinked?: boolean;
+  /** The select/status property a node takes its colour from. */
+  colorPropertyId?: ID | null;
+  /** Nodes dragged somewhere on purpose, kept where they were put. */
+  pinned?: Record<ID, { x: number; y: number }>;
+  /** The ground the canvas is drawn on. Dots when nobody has chosen. */
+  background?: GraphBackground;
+  /** Links written in the pages themselves, drawn beside the relations.
+   *  Drawn unless this says otherwise. */
+  showPageLinks?: boolean;
+  /** Pages nothing is joined to: shown unless this says otherwise. */
+  hideUnlinked?: boolean;
+  /** How many links away a page stays lit while another is under the
+   *  pointer. 1 when nobody has chosen — its own and nothing else — and 0
+   *  to dim nothing at all. */
+  focusDepth?: 0 | 1 | 2 | 3;
+  /** Draw pages that share a colour nearer one another. */
+  cluster?: boolean;
+  /** The longer since a page was edited, the fainter it is drawn. */
+  fadeByAge?: boolean;
+  /** Write each connection's name along it, not only on the one under the
+   *  pointer. */
+  showLinkNames?: boolean;
+  /** Hide the titles when zoomed far enough out that they are a smudge.
+   *  On unless this says otherwise. */
+  labelsByZoom?: boolean;
+}
+
+/** The grounds a graph canvas can be drawn on. */
+export type GraphBackground = "dots" | "grid" | "glow";
+
 export interface TimelineView extends BaseView {
   type: "timeline";
   startDatePropertyId: ID;
   endDatePropertyId: ID;
   timeframe: "day" | "week" | "month" | "quarter" | "year";
   showTable: boolean;
+  /** How wide the table beside the grid is. Same as TableView.manualOrder:
+   *  the panel is a table view, so it keeps the same things. */
+  tableWidth?: number;
+  /** Same as TableView.manualOrder — the order its rows were dragged into. */
+  manualOrder?: ID[];
 }
 /** One question of a form: the property its answer fills. */
 export interface FormQuestion {
@@ -591,6 +672,7 @@ export type DatabaseView =
   | GalleryView
   | CalendarView
   | TimelineView
+  | GraphView
   | FormView;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -609,8 +691,14 @@ export interface DatabaseUIState {
   searchQuery: string;
   /** The people bar's quick filter: person ids (and "__unassigned"). */
   personFilter: string[];
+  /** Rows opened or closed by hand (sub-items); others follow the view. */
+  openRows: Record<string, boolean>;
   panelStack: PanelView[];
   viewOptionsOpen: boolean;
+  /** The view a trip to the calendar started from ("Manage in calendar"),
+   *  so the calendar can offer the way back. Ephemeral: a reload lands on
+   *  the calendar as an ordinary view, which it is. */
+  managingFromViewId: ID | null;
 }
 export type PanelView =
   | { type: "main" }
@@ -621,7 +709,8 @@ export type PanelView =
   | { type: "open-pages-in" }
   | { type: "group" }
   | { type: "conditional-color" }
-  | { type: "sub-items" };
+  | { type: "sub-items" }
+  | { type: "dependencies" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Property registry
@@ -698,12 +787,7 @@ export type UpdatedAt = number | null;
 // Stored categories only. "Recent" is a derived view (sort by updatedAt),
 // not a stored category — it lives in the sidebar code, not on the page.
 export type PageCategory =
-  | "Recent"
-  | "Favorites"
-  | "Shared"
-  | "Private"
-  | "Template"
-  | "Teamspaces";
+  "Recent" | "Favorites" | "Shared" | "Private" | "Template" | "Teamspaces";
 
 export type PageSettings = {
   width: "medium" | "full";
@@ -771,13 +855,7 @@ export type PageTreeNode = {
 export type SaveState = "saved" | "unsaved" | "saving";
 
 export type View =
-  | "home"
-  | "page"
-  | "resources"
-  | "library"
-  | "inbox"
-  | "trash"
-  | "chat";
+  "home" | "page" | "resources" | "library" | "inbox" | "trash" | "chat";
 
 export type SimpleEditorContentProps = {
   activePage: Page;
@@ -1041,11 +1119,7 @@ export type Comment = {
 };
 
 export type ThreadStatus =
-  | "active"
-  | "resolved"
-  | "drafted"
-  | "open"
-  | "deleted";
+  "active" | "resolved" | "drafted" | "open" | "deleted";
 
 // A suggested replacement for the anchored text (a "suggestion" thread).
 //   original — the text when it was suggested (shown struck through, and

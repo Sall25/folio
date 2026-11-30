@@ -7,8 +7,11 @@ import {
   Layout,
   Link as LinkIcon,
   ListFilter,
+  ListTree,
+  ArrowRightLeft,
   Lock,
   Palette,
+  Plus,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -58,6 +61,14 @@ import { ConfirmDialog } from "src/features/shell/confirm-dialog";
 import { useDatabaseContext } from "../../context/database-context";
 import { downloadCsv, toCsv } from "../../utils/csv-export";
 import { csvImportStore } from "../../utils/csv-import-store";
+import { SubItemsPanel } from "../sub-items-panel";
+import { DependenciesPanel } from "../dependencies-panel";
+import { FormSettings } from "../../nodes/database-form-node-view/form-settings";
+import { requestNewQuestion } from "../../nodes/database-form-node-view/new-question-event";
+import type { FormView } from "src/types";
+import { subItemPair } from "../../utils/sub-items";
+import { dependencyPair } from "../../utils/dependencies";
+import { ViewIcon } from "./view-icon";
 
 // The delete confirmation is portaled to <body>, outside the options panel:
 // pressing inside it must not count as a click outside the panel.
@@ -74,35 +85,30 @@ function SubPanelHeader({
   onClose?: () => void;
 }) {
   return (
-    <CardHeader>
+    <CardHeader style={{ borderBottom: "none", alignItems: "center" }}>
       <Button
         variant="ghost"
         // className="view-options__back"
         onClick={onBack}
         style={{
           background: "transparent",
+          alignItems: "flex-end",
+          paddingRight: 0,
+          minWidth: "fit-content",
+          width: "fit-content",
         }}
       >
         <ChevronLeft size={16} className="tiptap-button-icon" />
       </Button>
-      <Button
-        variant="ghost"
-        style={{
-          background: "transparent",
-          paddingLeft: 0,
-          marginLeft: 0,
-          minWidth: "fit-content",
-          width: "fit-content",
-          color: "var(--tt-text-primary)",
-        }}
-      >
+      <CardGroupLabel>
         <span className="tiptap-button-text">{title}</span>
-      </Button>
+      </CardGroupLabel>
       <Spacer orientation="horizontal" />
       {onClose && (
         <Button
-          variant="ghost"
+          // variant="ghost"
           className="view-options__close"
+          data-highlighted={true}
           onClick={onClose}
         >
           <X size={16} className="tiptap-button-icon" />
@@ -144,6 +150,7 @@ function ViewOptionsContent({
     group: t("database.viewOptions.group"),
     "conditional-color": t("database.viewOptions.conditionalColor"),
     "sub-items": t("database.viewOptions.subItems"),
+    dependencies: t("database.viewOptions.dependencies"),
   };
 
   const locked = db.locked;
@@ -164,8 +171,13 @@ function ViewOptionsContent({
 
   // Export as CSV: this view's rows (its filters, search and sort; all of
   // them, past the load limit) and its visible columns, in order.
-  const { title, sortedRecords, visibleProperties, attrs, editor } =
+  const { title, sortedRecords, visibleProperties, attrs, editor, source } =
     useDatabaseContext();
+  const hasSubItems = !!subItemPair(source?.properties ?? [], source?.id);
+  const hasDependencies = !!dependencyPair(
+    source?.properties ?? [],
+    source?.id,
+  );
   const handleExportCsv = () => {
     downloadCsv(
       title || t("database.picker.newDatabase"),
@@ -213,15 +225,7 @@ function ViewOptionsContent({
   // ── Sub-panel: replace the body, add a back header ──────────────────────
   if (panel.type !== "main") {
     return (
-      <Card
-        className="view-options"
-        style={{
-          maxHeight:
-            "min(600px, var(--radix-popover-content-available-height))",
-          overflowY: "auto",
-          overscrollBehavior: "contain",
-        }}
-      >
+      <Card className="view-options">
         <SubPanelHeader
           title={panelTitles[panel.type] ?? t("database.viewOptions.options")}
           onBack={db.popPanel}
@@ -239,16 +243,7 @@ function ViewOptionsContent({
             <SpinnerRing />
           </div>
         ) : (
-          <CardBody
-            key={"card-body"}
-            style={{
-              width: "100%",
-              padding: "5px 10px",
-              maxHeight:
-                "min(600px, var(--radix-popover-content-available-height))",
-              scrollbarWidth: "thin",
-            }}
-          >
+          <CardBody key={"card-body"} className="view-options__body">
             <PanelSlide panelKey={panel.type}>
               {panel.type === "properties" && (
                 <PropertiesPanel
@@ -296,6 +291,12 @@ function ViewOptionsContent({
               {panel.type === "open-pages-in" && (
                 <OpenPagesInPanel bare db={db} />
               )}
+              {panel.type === "sub-items" && (
+                <SubItemsPanel view={view} db={db} />
+              )}
+              {panel.type === "dependencies" && (
+                <DependenciesPanel view={view} db={db} />
+              )}
             </PanelSlide>
             {/* group / sub-items land here once their panels exist */}
           </CardBody>
@@ -307,15 +308,15 @@ function ViewOptionsContent({
   // ── Main panel ──────────────────────────────────────────────────────────
   return (
     <Card className="view-options">
-      <CardHeader>
-        <CardGroupLabel>{t("database.viewOptions.title")}</CardGroupLabel>
+      <CardHeader className="view-options__card-header">
+        <CardGroupLabel>
+          {view.type === "form"
+            ? t("database.form.settings")
+            : t("database.viewOptions.title")}
+        </CardGroupLabel>
         <Spacer orientation="horizontal" />
         {onClose && (
-          <Button
-            variant="ghost"
-            className="view-options__close"
-            onClick={onClose}
-          >
+          <Button className="view-options__close" onClick={onClose}>
             <X size={16} className="tiptap-button-icon" />
           </Button>
         )}
@@ -332,10 +333,7 @@ function ViewOptionsContent({
           <SpinnerRing />
         </div>
       ) : (
-        <CardBody
-          key={"main-body"}
-          style={{ width: "100%", padding: "5px 10px" }}
-        >
+        <CardBody key={"main-body"} className="view-options__body">
           <CardItemGroup
             className="view-options__name"
             orientation="horizontal"
@@ -353,20 +351,23 @@ function ViewOptionsContent({
               <Button
                 variant="ghost"
                 data-active-state="on"
-                style={{ background: "transparent" }}
+                style={{
+                  border: "1px solid var(--tt-border-color)",
+                  minHeight: 30,
+                  height: 30,
+                  padding: "0 6px",
+                  background: "transparent",
+                }}
+                // style={{  }}
               >
-                {view.target === "Emoji" ? (
-                  <span key={"emoji"} className="tiptap-button-icon">
-                    {view.iconName}
-                  </span>
-                ) : (
+                {view.iconName ? (
                   <DynamicIcon
-                    key={"dynamic-icon"}
                     className="tiptap-button-icon"
                     name={view.iconName}
                     size={20}
-                    style={{ color: view.color }}
                   />
+                ) : (
+                  <ViewIcon view={view} />
                 )}
               </Button>
             </IconPickerPopover>
@@ -393,108 +394,176 @@ function ViewOptionsContent({
             />
           </CardItemGroup>
 
-          <MenuRow
-            Icon={Layout}
-            label={t("database.viewOptions.layouts")}
-            sub={t(`database.views.${view.type}`)}
-            navigable
-            onClick={() => db.pushPanel({ type: "layout" })}
-            disabled={locked}
-          />
-          <MenuRow
-            Icon={SlidersHorizontal}
-            label={t("database.viewOptions.properties")}
-            sub={t("database.viewOptions.shown", { count: shownCount })}
-            navigable
-            onClick={() => db.pushPanel({ type: "properties" })}
-            disabled={locked}
-          />
-          <MenuRow
-            Icon={ListFilter}
-            label={t("database.viewOptions.filter")}
-            sub={t("database.viewOptions.filtersCount", { count: filterCount })}
-            navigable
-            onClick={() => db.pushPanel({ type: "filter" })}
-            disabled={locked}
-          />
-          <MenuRow
-            Icon={ArrowUpDown}
-            label={t("database.viewOptions.sort")}
-            sub={t("database.viewOptions.sortsCount", { count: sortCount })}
-            navigable
-            onClick={() => db.pushPanel({ type: "sort" })}
-            disabled={locked}
-          />
-          <MenuRow
-            Icon={Group}
-            label={t("database.viewOptions.group")}
-            sub={groupLabel}
-            navigable
-            onClick={() => db.pushPanel({ type: "group" })}
-            disabled={locked}
-          />
-          <MenuRow
-            Icon={Palette}
-            label={t("database.viewOptions.conditionalColor")}
-            sub={t("database.conditionalColor.rulesCount", {
-              count: view.colorRules?.length ?? 0,
-            })}
-            navigable
-            onClick={() => db.pushPanel({ type: "conditional-color" })}
-            disabled={locked}
-          />
-          {/* Sub-items (#166) and notifications come back with their features. */}
+          {view.type === "form" ? (
+            // A form builder: only its own settings (who can answer and the
+            // link are in Share form).
+            <>
+              <MenuRow
+                Icon={Plus}
+                label={t("database.form.newQuestion")}
+                onClick={
+                  locked
+                    ? undefined
+                    : () => {
+                        requestNewQuestion(view.id);
+                        (onDone ?? onClose)?.();
+                      }
+                }
+                disabled={locked}
+              />
+              {!locked && (
+                <FormSettings
+                  view={view as FormView}
+                  db={db}
+                  section="answers"
+                />
+              )}
+              <Separator orientation="horizontal" />
+              <MenuRow
+                Icon={Layout}
+                label={t("database.form.source")}
+                sub={title || t("database.picker.newDatabase")}
+                disabled
+              />
+            </>
+          ) : (
+            <>
+              <MenuRow
+                Icon={Layout}
+                label={t("database.viewOptions.layouts")}
+                sub={t(`database.views.${view.type}`)}
+                navigable
+                onClick={() => db.pushPanel({ type: "layout" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={SlidersHorizontal}
+                label={t("database.viewOptions.properties")}
+                sub={t("database.viewOptions.shown", { count: shownCount })}
+                navigable
+                onClick={() => db.pushPanel({ type: "properties" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={ListFilter}
+                label={t("database.viewOptions.filter")}
+                sub={t("database.viewOptions.filtersCount", {
+                  count: filterCount,
+                })}
+                navigable
+                onClick={() => db.pushPanel({ type: "filter" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={ArrowUpDown}
+                label={t("database.viewOptions.sort")}
+                sub={t("database.viewOptions.sortsCount", { count: sortCount })}
+                navigable
+                onClick={() => db.pushPanel({ type: "sort" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={Group}
+                label={t("database.viewOptions.group")}
+                sub={groupLabel}
+                navigable
+                onClick={() => db.pushPanel({ type: "group" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={Palette}
+                label={t("database.viewOptions.conditionalColor")}
+                sub={t("database.conditionalColor.rulesCount", {
+                  count: view.colorRules?.length ?? 0,
+                })}
+                navigable
+                onClick={() => db.pushPanel({ type: "conditional-color" })}
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={ListTree}
+                label={t("database.viewOptions.subItems")}
+                sub={
+                  hasSubItems
+                    ? t("database.subItems.on")
+                    : t("database.subItems.off")
+                }
+                navigable
+                onClick={() => db.pushPanel({ type: "sub-items" })}
+                disabled={locked}
+              />
 
-          <Separator orientation="horizontal" />
-
-          <MenuRow
-            Icon={Lock}
-            label={
-              locked
-                ? t("database.viewOptions.unlock")
-                : t("database.viewOptions.lock")
-            }
-            onClick={() => db.toggleLock()}
-          />
-
-          <MenuRow
-            Icon={LinkIcon}
-            label={
-              copied
-                ? t("database.viewOptions.copied")
-                : t("database.viewOptions.copyLink")
-            }
-            onClick={handleCopy}
-          />
-          <MenuRow
-            Icon={Upload}
-            label={t("database.viewOptions.importCsv")}
-            onClick={canImport ? handleImportCsv : undefined}
-            disabled={!canImport}
-          />
-          <MenuRow
-            Icon={Download}
-            label={t("database.viewOptions.exportCsv")}
-            onClick={handleExportCsv}
-          />
-          {/* The copy becomes the active view (duplicateView switches to it). */}
-          <MenuRow
-            Icon={Copy}
-            label={t("database.viewOptions.duplicate")}
-            onClick={
-              locked
-                ? undefined
-                : () => {
-                    db.duplicateView(view.id);
-                    (onDone ?? onClose)?.();
+              {view.type === "timeline" && (
+                <MenuRow
+                  Icon={ArrowRightLeft}
+                  label={t("database.viewOptions.dependencies")}
+                  sub={
+                    hasDependencies
+                      ? t("database.dependencies.on")
+                      : t("database.dependencies.off")
                   }
-            }
-            disabled={locked}
-          />
+                  navigable
+                  onClick={() => db.pushPanel({ type: "dependencies" })}
+                  disabled={locked}
+                />
+              )}
+
+              <Separator orientation="horizontal" />
+
+              <MenuRow
+                Icon={Lock}
+                label={
+                  locked
+                    ? t("database.viewOptions.unlock")
+                    : t("database.viewOptions.lock")
+                }
+                onClick={() => db.toggleLock()}
+              />
+
+              <MenuRow
+                Icon={LinkIcon}
+                label={
+                  copied
+                    ? t("database.viewOptions.copied")
+                    : t("database.viewOptions.copyLink")
+                }
+                onClick={handleCopy}
+              />
+              <MenuRow
+                Icon={Upload}
+                label={t("database.viewOptions.importCsv")}
+                onClick={canImport ? handleImportCsv : undefined}
+                disabled={!canImport}
+              />
+              <MenuRow
+                Icon={Download}
+                label={t("database.viewOptions.exportCsv")}
+                onClick={handleExportCsv}
+              />
+              {/* The copy becomes the active view (duplicateView switches to it). */}
+              <MenuRow
+                Icon={Copy}
+                label={t("database.viewOptions.duplicate")}
+                onClick={
+                  locked
+                    ? undefined
+                    : () => {
+                        db.duplicateView(view.id);
+                        (onDone ?? onClose)?.();
+                      }
+                }
+                disabled={locked}
+              />
+            </>
+          )}
           {canDelete && (
             <MenuRow
               Icon={Trash2}
-              label={t("database.viewOptions.delete")}
+              label={
+                view.type === "form"
+                  ? t("database.form.deleteForm")
+                  : t("database.viewOptions.delete")
+              }
               onClick={locked ? undefined : () => setConfirmDelete(true)}
               disabled={locked}
               danger
@@ -535,10 +604,6 @@ export function ViewOptionsPopover({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  // useEffect(() => {
-  //   if (providedOpen) db.resetPanel();
-  // }, [providedOpen, db.resetPanel]);
 
   const closeControlled = () => {
     db.resetPanel();
@@ -635,8 +700,10 @@ export function ViewOptionsPopover({
           align="end"
           sideOffset={-26}
           avoidCollisions
-          collisionPadding={4}
-          style={{ zIndex: 999 }}
+          collisionPadding={8}
+          style={{
+            zIndex: 999,
+          }}
           onInteractOutside={(e) => {
             if (isInConfirmDialog(e.target)) e.preventDefault();
           }}
@@ -650,6 +717,7 @@ export function ViewOptionsPopover({
               setOpen(false);
               db.resetPanel();
             }}
+            onClose={closeControlled}
           />
         </PopoverContent>
       </PopoverPortal>

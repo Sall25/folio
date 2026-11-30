@@ -3,6 +3,7 @@
 
 import { sized } from "src/components/icons/sized";
 import {
+  Share2,
   Calendar,
   ChartGantt,
   ChevronRight,
@@ -23,3 +24,4 @@ export const PsGalleryIcon = at(GalleryThumbnails);
 export const PsCalendarIcon = at(Calendar);
 export const PsTimelineIcon = at(ChartGantt);
 export const PsChevronRightIcon = at(ChevronRight);
+export const PsGraphIcon = at(Share2);

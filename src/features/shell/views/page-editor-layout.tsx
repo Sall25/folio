@@ -8,6 +8,7 @@ import { EditorContentSkeletonFull } from "../skeletons";
 import { PageOverlays } from "./page-overlays";
 import { SimpleEditorContent } from "../../editor/simple-editor-content";
 import { MinePins, PinDropMenu, PinMirrors, PinsPane } from "../../editor/pins";
+import { BlockPanels } from "../../panels/block-panels";
 import {
   BackToChat,
   PageChatSwitch,
@@ -50,7 +51,6 @@ function PageEditorLayoutImpl() {
             </div>
           )}
           <SimpleEditorContent />
-          <aside className="simple-editor-sidebar-right" />
           <PageChatView />
         </div>
         {tab === "page" && <TocSidebar topOffset={100} maxShowCount={20} />}
@@ -58,6 +58,10 @@ function PageEditorLayoutImpl() {
         <PageChatSwitch />
         <PinsPane />
         <PinMirrors />
+        {/* The blocks kept beside the page as panels of their own
+            (src/features/panels). Inside the editor, because a mirror is
+            drawn from its state. */}
+        <BlockPanels />
         <MinePins />
         <PinDropMenu />
       </TocProvider>

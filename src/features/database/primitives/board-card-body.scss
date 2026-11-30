@@ -112,10 +112,167 @@
   &__props{
     margin: 0 6px;
   }
+
+  // One gutter for the card, so the title and the properties under it can
+  // never drift apart: they were set in different places, and zeroing the
+  // title's margin left it 6px to the left of every property row.
+  &[data-view-type="gallery"],
+  &[data-view-type="board"] {
+    --db-card-gutter: 12px;
+
+    > .db-board-card__title,
+    > .db-board-card__props {
+      // !important: the board grid's stylesheet zeroes the properties'
+      // padding for every card, and the gallery shares that grid.
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      padding-left: var(--db-card-gutter) !important;
+      padding-right: var(--db-card-gutter) !important;
+    }
+  }
+
+  &[data-view-type="board"] {
+    --db-card-gutter: 10px;
+  }
   &__cover{
     margin-left: 0;
     margin-right: 0;
     margin-top: 0; 
+  }
+}
+
+// Card layout "List" (the default): one property per line, each on its own
+// row under the title, the way a gallery card reads. Without this the cells
+// flowed into shared lines and the card became a block of chips.
+.db-board-card__props[data-layout="list"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+
+  .db-cell-board-view {
+    margin: 0;
+  }
+
+  // Pickers (the date's button) set a min-width inline for the table.
+  // Not the checkbox: it's a button too, and a 16px square — freeing its
+  // width left a bare vertical line.
+  .tiptap-button:not(.db-checkbox) {
+    min-width: 0 !important;
+    width: auto !important;
+    justify-content: flex-start;
+  }
+}
+
+// Inside a card every cell is a line of the card, never a table row. Most
+// cells are told so by their class (db-cell-board-view), but several render
+// their own plain db-cell (multi-select, formula, email, the time ones), and
+// those kept the table's 34px row: one property stood taller than the rest
+// and the card's spacing came out uneven.
+.db-board-card .db-cell {
+  height: fit-content !important;
+  min-height: 0 !important;
+  line-height: 1.4 !important;
+  // A wrapping cell (multi-select, files) pads itself 6px top and bottom
+  // for the table, which left a gap above and below that one property.
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+// Every row the same height, whatever is in it: a pill is taller than a line
+// of text, and left to themselves the rows came out unevenly spaced. Said
+// through the card so it outweighs the rule above, which frees each cell's
+// own height.
+// Every row starts at the card's gutter, where the title's icon starts: a
+// cell carries the table's own insets (the editor display hangs 8px into
+// the cell's padding), which left text rows a few pixels right of the pills.
+.db-board-card .db-board-card__props > * {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+.db-board-card .db-cell-editor__display {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+.db-board-card[data-view-type="gallery"] .db-board-card__title,
+.db-board-card[data-view-type="board"] .db-board-card__title {
+  .db-cell,
+  .db-cell-title {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+  }
+}
+
+.db-board-card .db-board-card__props[data-layout="list"] > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px !important;
+  display: flex;
+  align-items: center;
+}
+
+// Gallery and board cards: the title carries the card, the properties sit
+// quietly under it (a card is read at a glance, not studied).
+.db-board-card[data-view-type="gallery"],
+.db-board-card[data-view-type="board"] {
+  .db-cell-title__text {
+    font-size: 14px !important;
+    line-height: 1.4;
+  }
+
+  .db-board-card__props {
+    color: var(--tt-text-secondary);
+    font-size: 12px;
+  }
+
+  // Only the vertical side here: the gutter above sets left and right.
+  &[data-view-type="gallery"] > .db-board-card__props {
+    padding-top: 2px;
+    padding-bottom: 10px;
+  }
+
+  // Each property is one line of a card, not a table cell: the pills are
+  // card-sized, nothing forces a width (a number cell asks for 100px, which
+  // pushed the next property far to the right in the compact layout), and
+  // every row starts at the same left edge.
+  .db-board-card__props {
+    .select-badge,
+    .status-badge {
+      padding: 1px 7px !important;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .db-person-chip {
+      font-size: 12px;
+      padding: 1px 7px 1px 1px;
+      line-height: 1.45;
+
+      &__avatar {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    .num-cell,
+    .num-cell__display,
+    .num-cell__num {
+      min-width: 0;
+      width: auto;
+    }
+
+    .db-td--person,
+    .db-checkbox {
+      margin: 0;
+    }
+
+    .tiptap-button:not(.db-checkbox) {
+      padding-left: 0;
+      padding-right: 0;
+    }
   }
 }
 
@@ -128,7 +285,7 @@
   column-gap: 8px;
   // Pickers (the date's button) set a min-width inline for the table;
   // side by side they take only their text's width.
-  .tiptap-button {
+  .tiptap-button:not(.db-checkbox) {
     min-width: 0 !important;
     width: auto !important;
   }
@@ -140,7 +297,7 @@
   }
 
   .db-cell-board-view {
-    margin: 4px 0;
+    margin: 2px 0;
   }
 }
 
@@ -158,3 +315,52 @@
   pointer-events: none;
 }
 
+
+// Sub-items under the card's row (databases with sub-items).
+.db-board-card__subitems {
+  align-self: flex-start;
+  margin: 2px 12px 10px;
+  padding: 1px 8px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--tt-text-secondary);
+}
+
+// ── In the selection ────────────────────────────────────────────────────────
+// A database's selection is one set shared by every view of it, so a card
+// picked here is the same record the table has ticked and the timeline has
+// ringed (utils/record-selection-store.ts). Drawn as the rows are: an inset
+// ring in the brand colour and the faintest tint, rather than anything of
+// the board's own — one record, picked, looks the same wherever it is drawn.
+.db-board-card[data-selected] {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tt-brand-color-400) 60%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--tt-brand-color-400) 25%, transparent);
+  // A layer over whatever the card is already painted — its own colour, or
+  // a column's accent — rather than a background of its own. And
+  // --tt-selection-color, which is the translucent tint the table lays over
+  // its rows: the brand ramp's 50 is an opaque near-white in every theme,
+  // so a card given that was a white slab with white writing on it.
+  background-image: linear-gradient(
+    var(--tt-selection-color),
+    var(--tt-selection-color)
+  );
+}
+
+
+// Selected, with another record being read in the panel: still marked, and
+// standing back from the one that is.
+.db-board-card[data-selected][data-dimmed] {
+  --tt-selection-color: color-mix(
+    in srgb,
+    var(--tt-brand-color-400) 7%,
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tt-brand-color-400) 22%, transparent),
+    0 0 0 1px transparent;
+}

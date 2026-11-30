@@ -12,6 +12,7 @@ export { IconByName } from "./icon-by-name";
 export * from "./icon-style";
 
 export {
+  Minimize2,
   Share2,
   ListTree,
   Folder,

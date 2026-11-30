@@ -284,15 +284,6 @@ body,
 }
 
 // TOC right sidebar
-.simple-editor-sidebar-right {
-  width: 30px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 0;
-  height: var(--app-vh, 100vh);
-  overflow-y: auto;
-}
-
 .simple-editor-main {
   display: flex;
   flex-direction: column;
@@ -347,6 +338,15 @@ body,
 }
 
 // Below tablet, .top-level-block (every node except the database) must fit the
+// A timeline reaches back to where the sidebar ends, and no further: it
+// gives back exactly the indent every other block keeps, and takes that much
+// extra width. The table beside its grid is the first thing to be squeezed
+// out of a narrow column, and it is the half you read the grid against.
+.top-level-block:has(.db-tl-layout-wrap) {
+  transform: translateX(var(--block-padding-left, 0px));
+  width: calc(var(--db-editor-width) + var(--block-margin-left, 0px));
+}
+
 // viewport: its fixed width: var(--db-editor-width) and the left-gutter
 // translateX indent both push content off-screen on a phone. Fill the
 // available width and drop the horizontal shift so blocks sit flush inside
@@ -385,10 +385,6 @@ body,
 
 // Tablet — hide TOC only
 @media screen and (max-width: 768px) {
-  .simple-editor-sidebar-right {
-    display: none;
-  }
-
   .simple-editor-sidebar-left {
     width: 60px; // collapsed
   }
@@ -397,6 +393,9 @@ body,
 
 .simple-editor-content {
   font-size: 1rem;
+  // Room under the last block so it isn't flush against the window, and no
+  // more: the page used to scroll a whole screen past its own end.
+  padding-bottom: 96px;
   // Fluid by default: fill the available width, capped by the max-widths
   // below. No min-width floor — that was forcing the content wider than a
   // phone viewport and clipping it.

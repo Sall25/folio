@@ -9,6 +9,16 @@ let hoveredRecordId: string | null = null;
 // The database the hovered row belongs to (the row menu reads that
 // database's actions; a page can hold several).
 let hoveredDatabaseId: string | null = null;
+// The record whose timeline bar is under the pointer right now — being
+// dragged along the grid, or resized by one of its handles. Published by
+// the bar, read by the record's row in the table beside it, so the two
+// halves of one record show the same thing is happening to it.
+let adjustingRecordId: string | null = null;
+// The one record being read in the selection's own panel, and whose
+// database it belongs to. The others in the set stay selected, and say so
+// more faintly, so a panel saying "this one" is answered by the view.
+let focusedRecordId: string | null = null;
+let focusedDatabaseId: string | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -61,6 +71,28 @@ export const recordSelection = {
     hoveredDatabaseId = databaseId;
     emit();
   },
+  // ── Being dragged or resized (published by the timeline bar) ─────────
+  setAdjusting(recordId: string | null) {
+    if (adjustingRecordId === recordId) return;
+    adjustingRecordId = recordId;
+    emit();
+  },
+  getAdjusting() {
+    return adjustingRecordId;
+  },
+
+  // ── Being read in the panel (published by the selection bar) ─────────
+  setFocused(recordId: string | null, databaseId: string | null = null) {
+    if (focusedRecordId === recordId && focusedDatabaseId === databaseId)
+      return;
+    focusedRecordId = recordId;
+    focusedDatabaseId = recordId ? databaseId : null;
+    emit();
+  },
+  getFocused() {
+    return focusedRecordId;
+  },
+
   getHovered() {
     return hoveredRecordId;
   },
@@ -136,5 +168,37 @@ export function useRecordRowState(
     () => false,
   );
 
-  return { isSelected, isHovered };
+  const isAdjusting = useSyncExternalStore(
+    subscribe,
+    () => !!recordId && adjustingRecordId === recordId,
+    () => false,
+  );
+
+  // Another record in this database is the one being read: this one is
+  // still selected, and says so more faintly.
+  const isDimmed = useSyncExternalStore(
+    subscribe,
+    () =>
+      !!recordId &&
+      !!focusedRecordId &&
+      focusedRecordId !== recordId &&
+      (!databaseId || focusedDatabaseId === databaseId),
+    () => false,
+  );
+
+  return { isSelected, isHovered, isAdjusting, isDimmed };
+}
+
+/** The record being read in the selection's panel, for a whole view to
+ *  stand back from. Null when the panel is on the set as a whole. */
+export function useFocusedRecord(databaseId: string | null) {
+  return useSyncExternalStore(
+    subscribe,
+    () =>
+      focusedRecordId &&
+      (!databaseId || focusedDatabaseId === databaseId)
+        ? focusedRecordId
+        : null,
+    () => null,
+  );
 }

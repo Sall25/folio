@@ -17,6 +17,7 @@ import type {
   GalleryView,
   ID,
   ListView,
+  TimelineView,
   Page,
   PropertyType,
   TableView,
@@ -27,6 +28,7 @@ import { useDatabaseTitle } from "../hooks/use-database-title";
 import { useNewRowEditState } from "./new-row-edit-context";
 import { useVisibleSelection } from "../hooks/use-visible-selection";
 import { useResolvedRecords } from "../hooks/use-resolved-records";
+import { setWorkingSet } from "../utils/working-set";
 import { useTableLayout } from "../hooks/use-table-layout";
 import { useRecordCreation } from "../hooks/use-record-creation";
 import { CardActionsProvider, TimelineViewProvider } from ".";
@@ -138,11 +140,17 @@ export function DatabaseProvider({
 
   const { editingRecordId } = useNewRowEditState();
 
-  const { records: sortedRecords, peopleCounts } = useResolvedRecords(
+  const {
+    records: sortedRecords,
+    peopleCounts,
+    subItems,
+    parentPropertyId,
+  } = useResolvedRecords(
     resolvedRecords,
     source,
     db,
     editingRecordId,
+    attrs.id,
   );
   const { tableLayout, groupProp } = useTableLayout(sortedRecords, source, db);
 
@@ -152,6 +160,7 @@ export function DatabaseProvider({
     editor,
     attrs,
     source,
+    activeView: db.activeView,
     groupProp,
     addRecordAsync,
     setCellValue,
@@ -166,6 +175,15 @@ export function DatabaseProvider({
     () => sortedRecords.filter((r) => visibleSelection.includes(r.id)),
     [sortedRecords, visibleSelection],
   );
+
+  // A set pinned to the view is on as soon as the view is: that is what
+  // pinning bought (utils/working-set.ts). A set made in passing is not
+  // here — it belongs to the tab, not to the page.
+  const pinnedSet = db.activeView?.workingSet;
+  useEffect(() => {
+    if (pinnedSet) setWorkingSet(attrs.id, pinnedSet);
+    else setWorkingSet(attrs.id, null);
+  }, [attrs.id, pinnedSet]);
 
   const activeView = db.activeView;
   const onUpdateView = useCallback(
@@ -190,7 +208,13 @@ export function DatabaseProvider({
   const reorderRecord = useCallback(
     (recordId: ID, beforeRecordId: ID | null) => {
       const view = db.activeView;
-      if (!view || (view.type !== "table" && view.type !== "list")) return;
+      if (
+        !view ||
+        (view.type !== "table" &&
+          view.type !== "list" &&
+          view.type !== "timeline")
+      )
+        return;
       if (!resolvedRecords.some((r) => r.id === recordId)) return;
 
       const sorts = view.sorts ?? [];
@@ -211,7 +235,7 @@ export function DatabaseProvider({
       }
       db.updateView(view.id, {
         manualOrder: order,
-      } as Partial<TableView | ListView>);
+      } as Partial<TableView | ListView | TimelineView>);
     },
     [db, resolvedRecords, source, titleOf],
   );
@@ -248,8 +272,13 @@ export function DatabaseProvider({
     }: DropInfo) => {
       const view = db.activeView;
 
-      // Rows of a table or list: reorder (and ask first if it's sorted).
-      if (view.type === "table" || view.type === "list") {
+      // Rows of a table, a list, or a timeline's table: reorder (and ask
+      // first if it's sorted).
+      if (
+        view.type === "table" ||
+        view.type === "list" ||
+        view.type === "timeline"
+      ) {
         reorderRecord(recordId, beforeRecordId);
         return;
       }
@@ -429,6 +458,8 @@ export function DatabaseProvider({
       onTitleChange,
       sortedRecords,
       peopleCounts,
+      subItems,
+      parentPropertyId,
       tableLayout,
       listLayout,
       onNewRecord,
@@ -457,6 +488,8 @@ export function DatabaseProvider({
       onTitleChange,
       sortedRecords,
       peopleCounts,
+      subItems,
+      parentPropertyId,
       tableLayout,
       listLayout,
       onNewRecord,
@@ -505,7 +538,7 @@ export function DatabaseProvider({
             db.updateView(pendingOrder.viewId, {
               sorts: [],
               manualOrder: pendingOrder.order,
-            } as Partial<TableView | ListView>);
+            } as Partial<TableView | ListView | TimelineView>);
           }
           setPendingOrder(null);
         }}

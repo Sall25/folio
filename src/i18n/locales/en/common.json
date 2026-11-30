@@ -208,7 +208,8 @@
     "roomActions": "Room actions",
     "mentionedYou": "You were mentioned",
     "privatePage": "Private page",
-    "someone": "someone"
+    "someone": "someone",
+    "inviteSkipped": "{{names}} could not be added: they are not in this room's teamspace."
   },
   "showcase": {
     "defaultName": "Showcase",
@@ -1387,6 +1388,14 @@
         "title": "Timeline view",
         "description": "Plan pages over time."
       },
+      "graphView": {
+        "title": "Graph view",
+        "description": "See how pages link to one another."
+      },
+      "formView": {
+        "title": "Form",
+        "description": "Collect answers into a new database."
+      },
       "liveCode": {
         "title": "Live code",
         "description": "HTML, CSS and JavaScript with their result, live"
@@ -1532,6 +1541,7 @@
       "sort": "Sort",
       "group": "Group",
       "subItems": "Sub-items",
+      "dependencies": "Dependencies",
       "shown_one": "{{count}} shown",
       "shown_other": "{{count}} shown",
       "filtersCount_one": "{{count}} filter",
@@ -1556,6 +1566,7 @@
       "gallery": "Gallery",
       "calendar": "Calendar",
       "timeline": "Timeline",
+      "graph": "Graph",
       "form": "Form",
       "more": "{{count}} more…",
       "addView": "Add view",
@@ -1657,6 +1668,128 @@
       "moveUp": "Move up",
       "moveDown": "Move down"
     },
+    "subItems": {
+      "title": "Sub-items",
+      "on": "On",
+      "off": "Off",
+      "onNote": "Rows can have rows under them, at any depth. These two properties hold it; rename them as you like.",
+      "offNote": "Lets rows have rows under them, through two properties of this database linked both ways.",
+      "parent": "Parent",
+      "children": "Sub-items",
+      "parentLabel": "Parent",
+      "childrenLabel": "Children",
+      "show": "Show in this view",
+      "display": {
+        "nested": "Nested",
+        "flat": "Every row on its own",
+        "top": "Top level only"
+      },
+      "filters": "Filters and search",
+      "filtersAll": "Apply at every level",
+      "filtersTop": "Top level only",
+      "filtersAllNote": "A row that matches keeps its parents visible, so you still see where it belongs.",
+      "filtersTopNote": "Everything under a row that's kept shows too.",
+      "expanded": "Open expanded",
+      "count_one": "{{count}} sub-item",
+      "count_other": "{{count}} sub-items"
+    },
+    "graph": {
+      "empty": "No records with links yet. Link records through a relation property and they appear here.",
+      "addRelation": "Add a relation to connect records",
+      "relatedTo": "Related to",
+      "relatedFrom": "Related from",
+      "fit": "Fit",
+      "background": "Canvas background",
+      "grounds": {
+        "dots": "Dots",
+        "grid": "Grid",
+        "glow": "Glow"
+      },
+      "canvas": "Graph canvas. Scroll to zoom, drag to move.",
+      "drawn": "Drawn",
+      "pageLinks": "Links written in pages",
+      "unlinked": "Pages with no links",
+      "colourBy": "Colour by",
+      "noColour": "Nothing",
+      "key": "Key",
+      "keyRelation": "a relation property",
+      "keyPageLink": "a link written in the page",
+      "keySize": "bigger means more connections",
+      "map": "Map of the whole graph. Press it to go there.",
+      "linkCount_one": "{{count}} link",
+      "linkCount_other": "{{count}} links",
+      "moving": "Moving about",
+      "how": {
+        "wheel": "Pinch to zoom, or hold Ctrl and scroll. Keys: + − and 0.",
+        "drag": "Drag a page onto another to join them; drag it anywhere else to move it.",
+        "middle": "Two fingers slide the canvas; so does a drag, or the middle button.",
+        "frame": "Shift-click a page to frame it with everything it touches.",
+        "unpin": "Alt-click a page to hand it back to the layout."
+      },
+      "canvasLabel": "Canvas",
+      "fitSub": "Everything in view",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "find": "Find",
+      "findPlaceholder": "A page on the canvas…",
+      "untitled": "Untitled",
+      "noLinks": "unlinked",
+      "focus": "Focus",
+      "focusOff": "Dim nothing",
+      "focusHops_one": "Dim past {{count}} link",
+      "focusHops_other": "Dim past {{count}} links",
+      "path": "What joins two pages",
+      "pathSub": "Press one page, then another",
+      "pathWaiting": "Now press the other page",
+      "pathNone": "Nothing joins {{a}} and {{b}}.",
+      "chainApart_one": "{{count}} connection apart",
+      "chainApart_other": "{{count}} connections apart",
+      "looks": "How it looks",
+      "cluster": "Clusters hold together",
+      "clusterSub": "Pages sharing a colour sit together",
+      "fadeByAge": "Fade by age",
+      "fadeByAgeSub": "Fainter the longer since an edit",
+      "linkNames": "Name every connection",
+      "linkNamesSub": "Not only the one under the pointer",
+      "labelsByZoom": "Hide titles when far out",
+      "labelsByZoomSub": "Except the page under the pointer"
+    },
+    "manageInCalendar": {
+      "open": "Manage in calendar",
+      "viewName": "Calendar",
+      "back": "Managing {{name}}",
+      "unscheduled_one": "{{count}} record with no date",
+      "unscheduled_other": "{{count}} records with no date",
+      "unscheduledNote": "Drag one onto a day to schedule it."
+    },
+    "dependencies": {
+      "title": "Dependencies",
+      "on": "On",
+      "off": "Off",
+      "onNote": "Records can block one another. These two properties hold it; rename them as you like.",
+      "offNote": "Lets a record block another, through two properties of this database linked both ways. A timeline draws them as arrows.",
+      "blocking": "Blocking",
+      "blockedBy": "Blocked by",
+      "blockingLabel": "Blocking",
+      "blockedByLabel": "Blocked by",
+      "showArrows": "Show arrows on the timeline",
+      "removeLink": "Remove this dependency",
+      "whenDatesChange": "When a date changes",
+      "shift": {
+        "overlap": "Shift only when dates overlap",
+        "gap": "Shift and keep the time between",
+        "none": "Don't shift anything"
+      },
+      "shiftNote": {
+        "overlap": "A record is pushed just far enough to stop overlapping what blocks it.",
+        "gap": "A record is pushed by the same amount, keeping the time between them.",
+        "none": "Records keep their dates; the arrows only show what waits on what."
+      },
+      "avoidWeekends": "Avoid weekends",
+      "avoidWeekendsNote": "A shifted record never starts or ends on a Saturday or Sunday.",
+      "count_one": "{{count}} dependency",
+      "count_other": "{{count}} dependencies"
+    },
     "form": {
       "accepting": "Accepting answers",
       "addHelp": "Add a description",
@@ -1724,7 +1857,20 @@
       "whoCanAnswer": "Who can answer",
       "whoNote": "Tip: add a Person property set to “Me” and it records who answered.",
       "yes": "Yes",
-      "yourAnswer": "Your answer"
+      "yourAnswer": "Your answer",
+      "builderView": "Form builder",
+      "responsesView": "Responses",
+      "preview": "Preview",
+      "close": "Close",
+      "shareForm": "Share form",
+      "anonymous": "Anonymous responses",
+      "anonymousOn": "Answers don't record who sent them.",
+      "anonymousOff": "Each answer records who sent it, in its Respondent property.",
+      "formLink": "Form link",
+      "copyFormLink": "Copy form link",
+      "respondent": "Respondent",
+      "source": "Source",
+      "deleteForm": "Delete form"
     },
     "assign": {
       "assignToMe": "Assign to me",
@@ -1923,6 +2069,10 @@
       "submit_other": "Import {{count}} rows",
       "done_one": "{{count}} row imported",
       "done_other": "{{count}} rows imported"
+    },
+    "stage": {
+      "open": "Open over the page",
+      "close": "Close"
     }
   },
   "toolbar": {

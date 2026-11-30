@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOpenRecord } from "../hooks/use-open-record";
 import type {
   CellValue,
@@ -20,7 +21,7 @@ import { useAssignToMe } from "../hooks/use-assign-to-me";
 
 // Gallery cover height per card size. A fitted image is as tall as the cover,
 // so a taller cover is also a wider image.
-const GALLERY_COVER_HEIGHT = { small: 150, medium: 190, large: 230 } as const;
+const GALLERY_COVER_HEIGHT = { small: 120, medium: 155, large: 190 } as const;
 
 export function BoardCardBody({
   record,
@@ -32,6 +33,10 @@ export function BoardCardBody({
   recordId,
   setCellValue,
   color,
+  subItemCount = 0,
+  selected = false,
+  dimmed = false,
+  onPick,
 }: {
   record: Page;
   properties: DatabaseProperty[];
@@ -46,7 +51,21 @@ export function BoardCardBody({
     value: CellValue | null,
   ) => void;
   color?: string;
+  /** Sub-items under this row (databases with sub-items). */
+  subItemCount?: number;
+  /** In the database's selection — the set every view of it shares. */
+  selected?: boolean;
+  /** Selected, but another record is the one being read in the panel. */
+  dimmed?: boolean;
+  /** Judges a press: true when it was a pick and the card should not open
+   *  (hooks/use-record-pick.ts). */
+  onPick?: (event: {
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+  }) => boolean;
 }) {
+  const { t } = useTranslation();
   const onOpenRecord = useOpenRecord(view);
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -95,6 +114,8 @@ export function BoardCardBody({
       data-type="database-record"
       data-view-type={view.type}
       data-dragging={dragging}
+      data-selected={selected || undefined}
+      data-dimmed={dimmed || undefined}
       // In a coloured board column the card takes its colour (see
       // board-card-body.scss): a tinted border, and a tinted card in dark.
       data-accent={(view.type === "board" && !!color) || undefined}
@@ -128,7 +149,11 @@ export function BoardCardBody({
         }
       }}
       onDragEnd={() => setDragging(false)}
-      onClick={() => onOpenRecord(recordId)}
+      onClick={(event) => {
+        // A pick keeps the card where it is; an ordinary press opens it.
+        if (onPick?.(event)) return;
+        onOpenRecord(recordId);
+      }}
     >
       {cardPreview === "cover" && (
         <>
@@ -222,6 +247,11 @@ export function BoardCardBody({
             />
           ))}
         </div>
+      )}
+      {subItemCount > 0 && view.type !== "calendar" && (
+        <span className="db-board-card__subitems">
+          {t("database.subItems.count", { count: subItemCount })}
+        </span>
       )}
     </div>
   );

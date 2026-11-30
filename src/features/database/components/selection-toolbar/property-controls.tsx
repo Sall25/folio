@@ -15,6 +15,11 @@ import {
 import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import type { DatabaseProperty, ID, Page } from "src/types";
+import { cellText } from "../../utils/cell-clipboard";
+import {
+  formatDate,
+  formatTime,
+} from "src/components/tiptap-ui/mention-menu/calendar-view/utils";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 
 /** Text-ish types that edit as a plain input. */
@@ -23,6 +28,35 @@ const TEXT_TYPES = ["title", "text", "url", "email", "phone", "number"];
 const OPTION_TYPES = ["select", "status", "multi_select"];
 
 type RawOption = { id: string; name?: string; label?: string; value?: string };
+
+/**
+ * A property's value, as the panel shows it beside its name.
+ *
+ * cellText is what a spreadsheet would hold — a date goes in as the stored
+ * string, which is what a cell is copied as and is no use being read: a
+ * row saying 2026-10-15T00:00:00.000Z is a row nobody reads twice. Dates
+ * are drawn here the way the cell draws them, by the property's own
+ * format; everything else is the same text as a copied cell.
+ */
+function valueText(prop: DatabaseProperty, value: unknown): string {
+  if (value == null) return "";
+  if (prop.config.type !== "date") return cellText(prop, value as never);
+
+  const config = prop.config;
+  const one = (iso: string) => {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return iso;
+    const day = formatDate(at);
+    return config.includeTime
+      ? `${day} ${formatTime(at, config.timeFormat)}`
+      : day;
+  };
+
+  if (typeof value === "string") return one(value);
+  const span = value as { start?: string; end?: string };
+  if (!span.start) return "";
+  return span.end ? `${one(span.start)} → ${one(span.end)}` : one(span.start);
+}
 
 function optionsOf(prop: DatabaseProperty): { id: string; name: string }[] {
   const raw = (prop.config as { options?: RawOption[] }).options ?? [];
@@ -40,6 +74,10 @@ interface PropertyControlsProps {
   onDraftChange: (d: string) => void;
   onEdit: (id: ID | null) => void;
   onSetValue: (propertyId: ID, value: unknown) => void;
+  /** Show each property's value beside its name. The panel has the room
+   *  for it, and it is the whole reason to read one record at a time; the
+   *  floating bar is a row of chips and has not. */
+  withValues?: boolean;
 }
 
 function PropertyControlsImpl({
@@ -50,6 +88,7 @@ function PropertyControlsImpl({
   onDraftChange,
   onEdit,
   onSetValue,
+  withValues = false,
 }: PropertyControlsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -229,6 +268,14 @@ function PropertyControlsImpl({
               <span className="db-selection-toolbar__chip-name">
                 {prop.name}
               </span>
+              {withValues && (
+                <span
+                  className="db-selection-toolbar__chip-value"
+                  data-mixed={mixed || undefined}
+                >
+                  {mixed ? "Mixed" : valueText(prop, value) || "—"}
+                </span>
+              )}
             </button>
           </Fragment>
         );

@@ -3,6 +3,8 @@ import { CalendarCell } from "./calendar-cell";
 import { CalendarLanes } from "./calendar-lanes";
 import { memo } from "react";
 import { useCalendarViewState } from "../../context/calendar-view-context";
+import { useDatabaseContext } from "../../context/database-context";
+import { setViewGrid } from "../../utils/view-grids";
 
 function toISODate(year: number, month: number, day: number): string {
   const mm = String(month + 1).padStart(2, "0");
@@ -13,10 +15,16 @@ function toISODate(year: number, month: number, day: number): string {
 function CalendarGridImpl({ weekHeights }: { weekHeights: number[] }) {
   const { firstDow, daysInMonth, totalCells, today, year, month } =
     useCalendarViewState();
+  const { attrs } = useDatabaseContext();
 
   return (
     <div
       className="db-calendar__grid"
+      // Where this calendar's events portal themselves into. Published
+      // rather than searched for: opening the view over the page moves the
+      // grid, and "the first .db-calendar__grid in the document" was never
+      // the right answer on a page with two calendars (view-grids.ts).
+      ref={(el) => setViewGrid("calendar", attrs.id, el)}
       style={{
         gridTemplateRows: weekHeights.map((height) => `${height}px`).join(" "),
       }}

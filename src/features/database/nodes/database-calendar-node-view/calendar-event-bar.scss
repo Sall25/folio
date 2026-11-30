@@ -89,3 +89,31 @@
     opacity: 0.5;
   }
 }
+// ── In the selection ────────────────────────────────────────────────────────
+// The same set the table ticks and the board rings (record-selection-store):
+// ⌘ or ⇧ on an event picks the record rather than opening it.
+.db-cal-bar[data-selected] {
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tt-brand-color-400) 70%, transparent),
+    0 1px 2px rgba(15, 15, 15, 0.08);
+  // Over the colour the event already has (a conditional rule can give it
+  // one), not instead of it.
+  background-image: linear-gradient(
+    var(--tt-selection-color),
+    var(--tt-selection-color)
+  );
+}
+
+
+.db-cal-bar[data-selected][data-dimmed] {
+  --tt-selection-color: color-mix(
+    in srgb,
+    var(--tt-brand-color-400) 7%,
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tt-brand-color-400) 25%, transparent),
+    0 1px 2px rgba(15, 15, 15, 0.08);
+}

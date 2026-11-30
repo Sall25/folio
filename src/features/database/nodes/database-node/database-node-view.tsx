@@ -22,6 +22,7 @@ import { DatabaseGalleryNodeView } from "../database-gallery-node-view/database-
 import { DatabaseListNodeView } from "../database-list-node-view/database-list-node-view";
 import { DatabaseCalendarNodeView } from "../database-calendar-node-view";
 import { DatabaseTimelineNodeView } from "../database-timeline-node-view/database-timeline-node-view";
+import { DatabaseGraphNodeView } from "../database-graph-node-view";
 import { DatabaseTableBody } from "../database-table-node";
 import { useDatabaseColumnLayout } from "../../hooks/use-database-column-layout";
 import { useDbVisibleWidth } from "../../hooks/use-db-visible-width";
@@ -40,9 +41,11 @@ import {
   type DatabaseProperty,
   type ListView,
   type TableView,
+  type Page,
 } from "src/types";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LOAD_LIMIT } from "../../utils/load-limit";
+import { placementSeed } from "../../utils/view-placement";
 import "./database-node.scss";
 import { SelectionToolbar } from "../../components/selection-toolbar";
 import {
@@ -88,11 +91,44 @@ function DatabaseNodeViewBody({
   attrs: DatabaseAttrs;
 }) {
   const { t } = useTranslation();
-  const { db, source, sortedRecords } = useDatabaseContext();
+  const {
+    db,
+    source,
+    sortedRecords,
+    subItems,
+    parentPropertyId,
+    reorderRecord,
+  } = useDatabaseContext();
   const activeView = db.activeView;
   const tableRef = useRef<HTMLDivElement>(null);
-  const { updatePropertiesAsync, resolvedRecords, isLoading, setCellValue } =
-    useDataSource(source?.id);
+  const {
+    updatePropertiesAsync,
+    resolvedRecords,
+    isLoading,
+    setCellValue,
+    addRecordAsync,
+  } = useDataSource(source?.id);
+
+  // Sub-items: a new row under `parentId`, which opens to show it.
+  const setRowOpen = db.setRowOpen;
+  const addSubItem = useCallback(
+    (parentId: string) => {
+      if (!parentPropertyId) return;
+      setRowOpen(parentId, true);
+      const seed = placementSeed(
+        activeView,
+        source?.properties ?? [],
+        new Date(),
+      );
+      void addRecordAsync({
+        title: "",
+        // Relations are stored as bare row ids.
+        values: { [parentPropertyId]: [parentId] } as unknown as Page["values"],
+        ...(seed ? { defaults: seed } : {}),
+      });
+    },
+    [parentPropertyId, setRowOpen, addRecordAsync, activeView, source],
+  );
 
   const { data: templatePage } = usePage(attrs.templateId ?? null);
 
@@ -135,13 +171,19 @@ function DatabaseNodeViewBody({
     month,
   );
 
-  const { year: tlYear, month: tlMonth } = useTimelineViewState();
+  const { year: tlYear, month: tlMonth, day: tlDay } = useTimelineViewState();
+  // This is the layout the bars are placed from, published to them over the
+  // bridge, and the grid draws a second instance of it. Neither is told how
+  // much context to build, so the two cannot be given different columns —
+  // which, when they were, put every bar at an offset the grid had left
+  // behind (padFor).
   const { timelineLayout } = useTimelineLayout(
     sortedRecords,
     source ?? null,
     db,
     tlYear,
     tlMonth,
+    tlDay,
   );
 
   const allRowSlots =
@@ -207,6 +249,10 @@ function DatabaseNodeViewBody({
     galleryLayout,
     calendarLayout,
     timelineLayout,
+    subItems,
+    setRowOpen,
+    addSubItem,
+    reorderRecord,
   });
 
   // Seed record/cell nodes once at creation; keep cells matching properties.
@@ -230,6 +276,8 @@ function DatabaseNodeViewBody({
     attrs.id,
     activeView?.type ?? "table",
     !isLoading && !!source,
+    activeView?.id,
+    sortedRecords.length,
   );
 
   // ── View branches ─────────────────────────────────────────────────────────
@@ -244,6 +292,7 @@ function DatabaseNodeViewBody({
     );
   if (activeView?.type === "calendar") return <DatabaseCalendarNodeView />;
   if (activeView?.type === "timeline") return <DatabaseTimelineNodeView />;
+  if (activeView?.type === "graph") return <DatabaseGraphNodeView />;
   if (activeView?.type === "form") return <DatabaseFormNodeView />;
 
   // ── Table view (node-rendered) ────────────────────────────────────────────
@@ -402,7 +451,7 @@ export function DatabaseNodeView({
         <div className="top-level-block">
           <DataSourcePicker
             viewType={attrs.views[0]?.type ?? "table"}
-            onSelect={(sourceId, pageId, isLinked, savedView) =>
+            onSelect={(sourceId, pageId, isLinked, savedView, moreViews) =>
               updateAttributes({
                 ...attrs,
                 sourceId,
@@ -410,7 +459,10 @@ export function DatabaseNodeView({
                 isLinked: !!isLinked,
                 title: "",
                 ...(savedView
-                  ? { views: [savedView], activeViewId: savedView.id }
+                  ? {
+                      views: [savedView, ...(moreViews ?? [])],
+                      activeViewId: savedView.id,
+                    }
                   : {}),
               })
             }
@@ -433,6 +485,8 @@ export function DatabaseNodeView({
       <DatabaseLoadingSkeletonWithDims
         databaseId={attrs.id}
         type={skeletonType}
+        views={attrs.views}
+        activeViewId={skeletonView?.id ?? attrs.activeViewId}
       />
     );
   }
@@ -512,6 +566,8 @@ export function DatabaseNodeView({
       <DatabaseLoadingSkeletonWithDims
         databaseId={attrs.id}
         type={target?.type ?? "table"}
+        views={attrs.views}
+        activeViewId={switchingTo}
         switching={true}
       />,
     );

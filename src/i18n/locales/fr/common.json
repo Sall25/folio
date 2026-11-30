@@ -208,7 +208,8 @@
     "roomActions": "Actions du salon",
     "mentionedYou": "On t'a mentionné",
     "privatePage": "Page privée",
-    "someone": "quelqu'un"
+    "someone": "quelqu'un",
+    "inviteSkipped": "{{names}} n'ont pas pu être ajoutés : ils ne font pas partie de l'espace d'équipe de ce salon."
   },
   "comments": {
     "onProperty": "sur {{name}}",
@@ -1387,6 +1388,14 @@
         "title": "Vue chronologie",
         "description": "Planifiez les pages dans le temps."
       },
+      "graphView": {
+        "title": "Vue graphe",
+        "description": "Voir comment les fiches sont reliées entre elles."
+      },
+      "formView": {
+        "title": "Formulaire",
+        "description": "Recueillir des réponses dans une nouvelle base."
+      },
       "liveCode": {
         "title": "Code en direct",
         "description": "HTML, CSS et JavaScript avec leur résultat, en direct"
@@ -1532,6 +1541,7 @@
       "sort": "Tri",
       "group": "Groupe",
       "subItems": "Sous-éléments",
+      "dependencies": "Dépendances",
       "shown_one": "{{count}} affichée",
       "shown_other": "{{count}} affichées",
       "filtersCount_one": "{{count}} filtre",
@@ -1556,6 +1566,7 @@
       "gallery": "Galerie",
       "calendar": "Calendrier",
       "timeline": "Chronologie",
+      "graph": "Graphe",
       "form": "Formulaire",
       "more": "{{count}} de plus…",
       "addView": "Ajouter une vue",
@@ -1657,6 +1668,128 @@
       "moveUp": "Monter",
       "moveDown": "Descendre"
     },
+    "subItems": {
+      "title": "Sous-éléments",
+      "on": "Activés",
+      "off": "Désactivés",
+      "onNote": "Des lignes peuvent en contenir d'autres, à toute profondeur. Ces deux propriétés s'en chargent ; renommez-les comme vous voulez.",
+      "offNote": "Permet à une ligne d'en contenir d'autres, grâce à deux propriétés de cette base liées dans les deux sens.",
+      "parent": "Parent",
+      "children": "Sous-éléments",
+      "parentLabel": "Parent",
+      "childrenLabel": "Enfants",
+      "show": "Affichage dans cette vue",
+      "display": {
+        "nested": "Imbriqués",
+        "flat": "Chaque ligne à part",
+        "top": "Premier niveau seulement"
+      },
+      "filters": "Filtres et recherche",
+      "filtersAll": "À tous les niveaux",
+      "filtersTop": "Premier niveau seulement",
+      "filtersAllNote": "Une ligne qui correspond garde ses parents visibles, pour voir où elle se trouve.",
+      "filtersTopNote": "Tout ce qui est sous une ligne gardée s'affiche aussi.",
+      "expanded": "Ouvrir déplié",
+      "count_one": "{{count}} sous-élément",
+      "count_other": "{{count}} sous-éléments"
+    },
+    "graph": {
+      "empty": "Aucune fiche liée pour l'instant. Reliez des fiches par une propriété relation et elles apparaîtront ici.",
+      "addRelation": "Ajouter une relation pour relier les fiches",
+      "relatedTo": "Relié à",
+      "relatedFrom": "Relié depuis",
+      "fit": "Ajuster",
+      "background": "Fond du canevas",
+      "grounds": {
+        "dots": "Points",
+        "grid": "Grille",
+        "glow": "Halo"
+      },
+      "canvas": "Canevas du graphe. Molette pour zoomer, glissez pour déplacer.",
+      "drawn": "Tracé",
+      "pageLinks": "Liens écrits dans les pages",
+      "unlinked": "Pages sans liens",
+      "colourBy": "Couleur selon",
+      "noColour": "Aucune",
+      "key": "Légende",
+      "keyRelation": "une propriété relation",
+      "keyPageLink": "un lien écrit dans la page",
+      "keySize": "plus gros signifie plus de connexions",
+      "map": "Carte du graphe entier. Appuyez pour vous y rendre.",
+      "linkCount_one": "{{count}} lien",
+      "linkCount_other": "{{count}} liens",
+      "moving": "Se déplacer",
+      "how": {
+        "wheel": "Pincez pour zoomer, ou Ctrl + molette. Touches : + − et 0.",
+        "drag": "Glissez une page sur une autre pour les relier ; ailleurs, pour la déplacer.",
+        "middle": "Deux doigts déplacent le canevas ; un glissement ou le bouton du milieu aussi.",
+        "frame": "Maj + clic sur une page pour la cadrer avec tout ce qu'elle touche.",
+        "unpin": "Alt + clic sur une page pour la rendre à la mise en page."
+      },
+      "canvasLabel": "Canevas",
+      "fitSub": "Tout afficher",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "find": "Trouver",
+      "findPlaceholder": "Une page sur le canevas…",
+      "untitled": "Sans titre",
+      "noLinks": "sans lien",
+      "focus": "Mise au point",
+      "focusOff": "Ne rien estomper",
+      "focusHops_one": "Estomper au-delà de {{count}} lien",
+      "focusHops_other": "Estomper au-delà de {{count}} liens",
+      "path": "Ce qui relie deux pages",
+      "pathSub": "Clique sur une page, puis sur une autre",
+      "pathWaiting": "Clique maintenant sur l’autre page",
+      "pathNone": "Rien ne relie {{a}} et {{b}}.",
+      "chainApart_one": "{{count}} connexion d’écart",
+      "chainApart_other": "{{count}} connexions d’écart",
+      "looks": "L’allure",
+      "cluster": "Les couleurs se regroupent",
+      "clusterSub": "Les pages d’une même couleur se rassemblent",
+      "fadeByAge": "Estomper avec l’âge",
+      "fadeByAgeSub": "Plus pâle à mesure que la modification s’éloigne",
+      "linkNames": "Nommer chaque connexion",
+      "linkNamesSub": "Pas seulement celle sous le pointeur",
+      "labelsByZoom": "Masquer les titres de loin",
+      "labelsByZoomSub": "Sauf la page sous le pointeur"
+    },
+    "manageInCalendar": {
+      "open": "Gérer dans l'agenda",
+      "viewName": "Agenda",
+      "back": "Gestion de {{name}}",
+      "unscheduled_one": "{{count}} fiche sans date",
+      "unscheduled_other": "{{count}} fiches sans date",
+      "unscheduledNote": "Faites-en glisser une sur un jour pour la planifier."
+    },
+    "dependencies": {
+      "title": "Dépendances",
+      "on": "Activées",
+      "off": "Désactivées",
+      "onNote": "Une fiche peut en bloquer une autre. Ces deux propriétés s'en chargent ; renommez-les comme vous voulez.",
+      "offNote": "Permet à une fiche d'en bloquer une autre, grâce à deux propriétés de cette base liées dans les deux sens. La chronologie les dessine en flèches.",
+      "blocking": "Bloque",
+      "blockedBy": "Bloquée par",
+      "blockingLabel": "Bloque",
+      "blockedByLabel": "Bloquée par",
+      "showArrows": "Afficher les flèches sur la chronologie",
+      "removeLink": "Supprimer cette dépendance",
+      "whenDatesChange": "Quand une date change",
+      "shift": {
+        "overlap": "Décaler seulement en cas de chevauchement",
+        "gap": "Décaler en gardant l'écart",
+        "none": "Ne rien décaler"
+      },
+      "shiftNote": {
+        "overlap": "La fiche est décalée juste assez pour ne plus chevaucher ce qui la bloque.",
+        "gap": "La fiche est décalée d'autant, l'écart entre les deux est conservé.",
+        "none": "Les dates ne bougent pas ; les flèches montrent seulement ce qui attend quoi."
+      },
+      "avoidWeekends": "Éviter les week-ends",
+      "avoidWeekendsNote": "Une fiche décalée ne commence ni ne finit un samedi ou un dimanche.",
+      "count_one": "{{count}} dépendance",
+      "count_other": "{{count}} dépendances"
+    },
     "form": {
       "accepting": "Accepte les réponses",
       "addHelp": "Ajouter une description",
@@ -1724,7 +1857,20 @@
       "whoCanAnswer": "Qui peut répondre",
       "whoNote": "Astuce : ajoutez une propriété Personne réglée sur « Moi » pour savoir qui a répondu.",
       "yes": "Oui",
-      "yourAnswer": "Votre réponse"
+      "yourAnswer": "Votre réponse",
+      "builderView": "Créateur de formulaire",
+      "responsesView": "Réponses",
+      "preview": "Aperçu",
+      "close": "Fermer",
+      "shareForm": "Partager le formulaire",
+      "anonymous": "Réponses anonymes",
+      "anonymousOn": "Les réponses n'indiquent pas qui les a envoyées.",
+      "anonymousOff": "Chaque réponse indique qui l'a envoyée, dans sa propriété Répondant.",
+      "formLink": "Lien du formulaire",
+      "copyFormLink": "Copier le lien",
+      "respondent": "Répondant",
+      "source": "Source",
+      "deleteForm": "Supprimer le formulaire"
     },
     "assign": {
       "assignToMe": "M'assigner",
@@ -1923,6 +2069,10 @@
       "submit_other": "Importer {{count}} lignes",
       "done_one": "{{count}} ligne importée",
       "done_other": "{{count}} lignes importées"
+    },
+    "stage": {
+      "open": "Ouvrir par-dessus la page",
+      "close": "Fermer"
     }
   },
   "toolbar": {

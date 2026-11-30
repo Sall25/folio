@@ -15,6 +15,7 @@ import {
   ResizableNodeProvider,
   useResizableNode,
 } from "src/components/tiptap-node/resizable-node";
+import { useViewGrid } from "../../utils/view-grids";
 import "./calendar-event-bar.scss";
 
 interface CalendarEventBarProps {
@@ -30,6 +31,20 @@ interface CalendarEventBarProps {
   ) => void;
   /** Conditional color (a pill colour name), when a rule matches. */
   color?: string;
+  /** Which calendar this event belongs to, so it is portalled into that
+   *  one's grid and not into another calendar on the same page. */
+  databaseId?: string | null;
+  /** In the database's selection — the set every view of it shares. */
+  selected?: boolean;
+  /** Selected, but another record is the one being read in the panel. */
+  dimmed?: boolean;
+  /** Judges a press: true when it was a pick and the bar should not open
+   *  (hooks/use-record-pick.ts). */
+  onPick?: (event: {
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+  }) => boolean;
 }
 
 // Rendered INSIDE ResizableNodeProvider, so it's the only place that can
@@ -47,8 +62,18 @@ function CalendarBarInner({
   colWidthPxRef,
   resizeIntentRef,
   color,
+  selected,
+  dimmed,
+  onPick,
 }: {
   color?: string;
+  selected?: boolean;
+  dimmed?: boolean;
+  onPick?: (event: {
+    metaKey?: boolean;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+  }) => boolean;
   record: Page;
   view: CalendarView;
   segment: CalendarSegment;
@@ -62,7 +87,11 @@ function CalendarBarInner({
   const { nodeRef, handleResizeStart, isResizing, activeHandle } =
     useResizableNode();
 
-  const onOpenRecord = () => openRecord(recordId);
+  const onPress = (event: React.MouseEvent) => {
+    // A pick leaves the bar where it is; an ordinary press opens it.
+    if (onPick?.(event)) return;
+    openRecord(recordId);
+  };
 
   function startResizeIntent() {
     resizeIntentRef.current = true;
@@ -87,6 +116,8 @@ function CalendarBarInner({
       className="db-cal-bar"
       data-record-id={recordId}
       data-cc={color}
+      data-selected={selected || undefined}
+      data-dimmed={dimmed || undefined}
       draggable
       style={{
         ...(color
@@ -96,7 +127,7 @@ function CalendarBarInner({
         gridRow: segment.row + 1,
         transform: `translateY(${segment.track * RECORD_HEIGHT + CELL_HEADER_HEIGHT}px)`,
       }}
-      onClick={onOpenRecord}
+      onClick={onPress}
       onDragStart={(event) => {
         if (resizeIntentRef.current) {
           event.preventDefault();
@@ -170,11 +201,18 @@ export function CalendarEventBar({
   editor,
   setCellValue,
   color,
+  databaseId,
+  selected,
+  dimmed,
+  onPick,
 }: CalendarEventBarProps) {
   const colWidthPxRef = useRef(0);
   const resizeIntentRef = useRef(false);
 
-  const grid = document.querySelector(".db-calendar__grid");
+  // The grid this calendar's events belong in, wherever the view is being
+  // shown (view-grids.ts); the search is what happens before one has said.
+  const published = useViewGrid("calendar", databaseId ?? undefined);
+  const grid = published ?? document.querySelector(".db-calendar__grid");
   if (!grid) return null;
 
   const canResizeRight = !segment.continuesAfter && !!view.datePropertyId;
@@ -217,6 +255,9 @@ export function CalendarEventBar({
         colWidthPxRef={colWidthPxRef}
         resizeIntentRef={resizeIntentRef}
         color={color}
+        selected={selected}
+        dimmed={dimmed}
+        onPick={onPick}
       />
     </ResizableNodeProvider>,
     grid,

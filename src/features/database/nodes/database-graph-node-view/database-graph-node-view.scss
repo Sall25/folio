@@ -1,0 +1,596 @@
+// The graph view: the records of a view and the relations between them.
+.db-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 12px;
+  box-sizing: border-box;
+  // The page's own column, like the calendar's grid and the toolbar above
+  // it. The database node around it is a scroller built for a table wider
+  // than the page, and a canvas that took that width would hang off the
+  // right of everything else on the page.
+  width: var(--db-editor-width, 100%);
+  max-width: 100%;
+  min-width: 0;
+
+  &--empty {
+    padding: 48px 0;
+    text-align: center;
+    color: var(--tt-text-secondary);
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__spacer {
+    flex: 1 1 auto;
+  }
+
+  &__key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &__zoom {
+    min-width: 42px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+
+  // Opened over the page (view-stage.tsx): the canvas and nothing else,
+  // which is also the one place a plain wheel may zoom.
+  &[data-open] {
+    width: 100%;
+    max-width: 1400px;
+    height: 100%;
+    padding: 0;
+
+    .db-graph__stage {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .db-graph__canvas {
+      height: 100%;
+      max-height: none;
+      aspect-ratio: auto;
+    }
+  }
+
+  // The canvas and whatever stands on it: the map, and anything else that
+  // belongs to the surface rather than to the page.
+  &__stage {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  // The small map, bottom right of the canvas.
+  &__map {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 6px;
+    background: var(--tt-bg-color);
+    box-shadow: var(--tt-shadow-elevated-sm);
+    cursor: pointer;
+    opacity: 0.86;
+    transition: opacity 0.12s ease;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__map-spot {
+    fill: var(--tt-gray-light-a-400);
+
+    .dark & {
+      fill: var(--tt-gray-dark-a-400);
+    }
+  }
+
+  &__map-frame {
+    fill: var(--tt-brand-color-400);
+    fill-opacity: 0.1;
+    stroke: var(--tt-brand-color-400);
+    stroke-width: 1;
+  }
+
+  &__canvas {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1000 / 600;
+    // On a wide page the shape alone would make it taller than the screen.
+    // What it loses in height it does not lose in canvas: the ground is
+    // drawn past the edges and the drawing is centred in whatever is left.
+    max-height: min(62vh, 620px);
+    background: var(--tt-subtle-bg-color, rgba(0, 0, 0, 0.02));
+    border: 1px solid var(--tt-border-color);
+    border-radius: 10px;
+    // Lifted off the page. A canvas is a surface things are moved about
+    // on, and a flat rectangle in the middle of a document reads as a
+    // picture of one; the shadow is what says it is nearer than the text.
+    // The wide, soft one, because this is a large surface — a card's tight
+    // shadow under something this big looks like a seam.
+    box-shadow: var(--tt-shadow-elevated-md);
+    // A canvas: dragged about and zoomed, so the browser must not take
+    // the gesture for its own scrolling.
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+
+    // No lift while it is dragged, however tempting: a four-layer shadow
+    // on a surface this wide would be repainted on every frame of the pan,
+    // and the cursor already says what is happening.
+    &[data-panning] {
+      cursor: grabbing;
+    }
+
+    // No ring. The canvas takes the keyboard on a press so + − and 0 work
+    // straight away, and a browser that counts that press as keyboard-ish
+    // would otherwise draw a ring around the whole thing for a click —
+    // which is the "it gets focused" that started this.
+    &:focus,
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  // The ground. Its ink stays the size it looks right at, whatever the
+  // zoom (the component divides by it), so only the spacing grows.
+  &__ground {
+    // The canvas is dragged by whatever is under the pointer, and this is
+    // under all of it.
+    cursor: inherit;
+  }
+
+  // Faint on purpose. The ground is there to say the canvas moves, not to
+  // be looked at: at full strength a field of dots behind every page reads
+  // as texture and competes with what is drawn on it.
+  &__speck {
+    fill: var(--tt-gray-light-a-200);
+
+    .dark & {
+      fill: var(--tt-gray-dark-a-200);
+    }
+  }
+
+  &__rule {
+    stroke: var(--tt-gray-light-a-200);
+
+    .dark & {
+      stroke: var(--tt-gray-dark-a-100);
+    }
+  }
+
+  &__glow-near {
+    stop-color: var(--tt-brand-color-400);
+    stop-opacity: 0.1;
+  }
+
+  &__glow-far {
+    stop-color: var(--tt-brand-color-400);
+    stop-opacity: 0;
+  }
+
+  &__swatch {
+    flex: 0 0 auto;
+    color: var(--tt-text-secondary);
+
+    .db-graph__swatch-bed {
+      fill: var(--tt-subtle-bg-color, rgba(0, 0, 0, 0.04));
+    }
+
+    circle {
+      fill: currentcolor;
+      opacity: 0.55;
+    }
+
+    path {
+      stroke: currentcolor;
+      stroke-width: 1;
+      opacity: 0.45;
+    }
+  }
+
+  // A connection: one thin arc carrying both pages' colours, stopping
+  // clear of each rim so the pages sit on top of it rather than being
+  // skewered by it (graph-edges.ts does the geometry).
+  &__edge {
+    fill: none;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    opacity: 0.75;
+    transition:
+      opacity 0.12s ease,
+      stroke-width 0.12s ease;
+  }
+
+  // The colour at each end of that arc. A page with no colour of its own
+  // lends the quiet grey the rest of the canvas is drawn in.
+  &__stop {
+    stop-color: var(--tt-gray-light-a-400);
+
+    .dark & {
+      stop-color: var(--tt-gray-dark-a-400);
+    }
+  }
+
+  // What a connection is called, written along it. Painted with a halo of
+  // the page's own background so it reads where it crosses the line it
+  // belongs to.
+  &__edge-name {
+    fill: var(--tt-text-secondary);
+    font-size: 9px;
+    text-anchor: middle;
+    pointer-events: none;
+    user-select: none;
+    paint-order: stroke;
+    stroke: var(--tt-bg-color);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+
+  &__link {
+    // A link written in a page rather than a relation property: the same
+    // connection, said more lightly.
+    &[data-kind="link"] .db-graph__edge {
+      stroke-dasharray: 1 5;
+      opacity: 0.6;
+    }
+
+    &[data-dim] .db-graph__edge {
+      opacity: 0.14;
+    }
+
+    // What the page under the pointer touches, which is the question a
+    // graph is usually asked. Brighter, thicker, and lit from within.
+    &[data-lit] .db-graph__edge {
+      stroke-width: 2.4;
+      opacity: 1;
+      filter: drop-shadow(0 0 3px var(--tt-brand-color-400));
+    }
+
+    &[data-lit][data-kind="link"] .db-graph__edge {
+      opacity: 0.9;
+    }
+  }
+
+  &__key--hint {
+    border-style: dashed;
+  }
+
+  &__node {
+    // Press to open the page, drag to move it: the hand says so.
+    cursor: grab;
+
+    // How solid the page is before anything is being asked about: 1, or
+    // less when the canvas is fading pages by how long since anyone
+    // touched them (graph-focus.ts works out how much less).
+    opacity: var(--db-graph-age, 1);
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    // What sits under the picture, and what shows when there is none.
+    .db-graph__face {
+      fill: var(--tt-gray-light-a-300);
+
+      .dark & {
+        fill: var(--tt-gray-dark-a-300);
+      }
+    }
+
+    // Drawn over the picture, so the edge of a page is crisp whatever the
+    // picture does at its edges.
+    .db-graph__rim {
+      fill: none;
+      stroke: var(--tt-bg-color);
+      stroke-width: 2.5;
+    }
+
+    .db-graph__icon {
+      text-anchor: middle;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    // A page's own icon, drawn by the icon font rather than written out.
+    .db-graph__glyph {
+      color: var(--tt-text-primary);
+
+      .dark & {
+        color: var(--tt-gray-dark-a-900, #e8e8e8);
+      }
+    }
+
+    .db-graph__label {
+      fill: var(--tt-text-secondary);
+      font-size: 11px;
+      text-anchor: middle;
+      // The label belongs to the node under it; it must not swallow the
+      // pointer on its way there.
+      pointer-events: none;
+      user-select: none;
+    }
+
+    &[data-state="dim"] {
+      opacity: calc(var(--db-graph-age, 1) * 0.3);
+    }
+
+    // One end of "what joins these two?", waiting for its pair.
+    &[data-picked] .db-graph__rim {
+      stroke: var(--tt-brand-color-400);
+      stroke-width: 3;
+    }
+
+    // In the database's selection — the set every view of it shares
+    // (record-selection-store.ts). Thinner than the ring that marks one end
+    // of "what joins these two?", which is a question being asked right
+    // now; this is a page that was picked, possibly in another view.
+    &[data-selected] .db-graph__rim {
+      stroke: color-mix(in srgb, var(--tt-brand-color-400) 70%, transparent);
+      stroke-width: 2;
+    }
+
+    // Selected, with another page being read in the panel.
+    &[data-selected][data-dimmed] .db-graph__rim {
+      stroke: color-mix(in srgb, var(--tt-brand-color-400) 25%, transparent);
+      stroke-width: 1.5;
+    }
+
+    &[data-selected][data-dimmed] .db-graph__face {
+      fill: color-mix(in srgb, var(--tt-brand-color-400) 5%, var(--tt-bg-color));
+    }
+
+    // Both: the question wins the rim, and the set says so underneath.
+    &[data-selected] .db-graph__face {
+      fill: color-mix(
+        in srgb,
+        var(--tt-brand-color-400) 14%,
+        var(--tt-bg-color)
+      );
+    }
+
+    // Lifted while it is carried, and set back down where it is dropped:
+    // the thing that makes a drag feel like picking something up.
+    &[data-moving] {
+      cursor: grabbing;
+
+      .db-graph__face,
+      .db-graph__rim {
+        filter: drop-shadow(0 3px 5px rgb(0 0 0 / 28%));
+      }
+
+      .db-graph__rim {
+        stroke: var(--tt-brand-color-400);
+        stroke-width: 3;
+      }
+    }
+
+    // Put somewhere on purpose: a hair firmer than one the layout placed,
+    // so it is clear which of the two a page is.
+    &[data-placed]:not([data-moving]) .db-graph__face {
+      stroke: var(--tt-gray-light-a-400);
+      stroke-width: 1;
+
+      .dark & {
+        stroke: var(--tt-gray-dark-a-400);
+      }
+    }
+
+    &[data-held] .db-graph__rim {
+      stroke: var(--tt-brand-color-400);
+    }
+
+    &[data-held] .db-graph__label {
+      fill: var(--tt-text-primary);
+      font-weight: 600;
+    }
+
+    // A page from somewhere else: present, but plainly a visitor.
+    &[data-foreign] .db-graph__rim {
+      stroke-dasharray: 3 2;
+      stroke: var(--tt-gray-light-a-500);
+
+      .dark & {
+        stroke: var(--tt-gray-dark-a-500);
+      }
+    }
+
+    &[data-linking="from"] .db-graph__rim,
+    &:focus-visible .db-graph__rim {
+      stroke: var(--tt-brand-color-400);
+    }
+
+    // The page a dragged one is being held over: it grows a little and
+    // takes the brand ring, so the drop that joins them is visible before
+    // it happens.
+    &[data-linking="over"] {
+      .db-graph__rim {
+        stroke: var(--tt-brand-color-400);
+        stroke-width: 3;
+      }
+
+      .db-graph__face {
+        filter: drop-shadow(0 0 6px var(--tt-brand-color-400));
+      }
+    }
+
+    // Already joined, or nowhere to write it: say so rather than letting
+    // the drop quietly do nothing.
+    &[data-linking="refused"] .db-graph__rim {
+      stroke: var(--tt-color-red-inc-1, #ef4444);
+    }
+  }
+}
+
+// ── The connections panel ───────────────────────────────────────────────────
+.db-graph-panel {
+  width: 290px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  align-items: stretch;
+  gap: 2px;
+  // The panel opens inside the editor, which sets its own type for
+  // everything under it. Say the size here, once, so a line in the panel is
+  // a line in a panel and not a line in the document.
+  font-size: 13px;
+  line-height: 1.45;
+
+  &__head {
+    margin: 8px 2px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tt-text-secondary);
+  }
+
+  // Each group after the first is a section: a hairline and a little air,
+  // so "Drawn", "Colour by", "Key" and the pages read as four things.
+  .tiptap-card-item-group + .tiptap-card-item-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--tt-border-color);
+  }
+
+  // The card's groups are built for a toolbar — as wide as their widest
+  // row, in a row of their own. Here they are a list in a panel.
+  .tiptap-card-item-group {
+    width: 100%;
+    min-width: 0;
+    gap: 1px;
+  }
+
+  &__tick.tiptap-button,
+  &__page.tiptap-button {
+    width: 100%;
+    height: auto;
+    min-height: 28px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-block: 4px;
+
+    // A relation can be called anything; a name too long for one line
+    // wraps rather than being cut off or widening the panel.
+    .tiptap-button-text {
+      white-space: normal;
+      text-align: left;
+      line-height: 1.25;
+    }
+  }
+
+  // A box rather than a native checkbox: a native one in a dropdown takes
+  // the pointer and the menu closes under it.
+  &__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid var(--tt-gray-light-a-400);
+    border-radius: 4px;
+    color: #fff;
+
+    .dark & {
+      border-color: var(--tt-gray-dark-a-400);
+    }
+
+    &[data-on] {
+      background: var(--tt-brand-color-400);
+      border-color: var(--tt-brand-color-400);
+    }
+  }
+
+  &__count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__select.tiptap-button {
+    width: 100%;
+    justify-content: flex-start;
+    border: 1px solid var(--tt-border-color);
+    border-radius: var(--tt-radius-sm);
+  }
+
+  &__key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 2px 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--tt-text-secondary);
+  }
+
+  &__line {
+    stroke: var(--tt-gray-light-a-400);
+    stroke-width: 1.4;
+
+    .dark & {
+      stroke: var(--tt-gray-dark-a-400);
+    }
+  }
+
+  &__blob {
+    fill: var(--tt-gray-light-a-300);
+
+    .dark & {
+      fill: var(--tt-gray-dark-a-300);
+    }
+  }
+
+  &__halo {
+    fill: none;
+    stroke: var(--tt-brand-color-400);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+  }
+
+  &__pin {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--tt-gray-light-a-300);
+
+    .dark & {
+      background: var(--tt-gray-dark-a-300);
+    }
+  }
+
+  &__foot {
+    margin: 8px 2px 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--tt-border-color);
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+}

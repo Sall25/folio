@@ -15,6 +15,7 @@ import type {
 } from "src/types";
 import { type FilterGroup } from "src/types";
 import { ViewOptionsPopover } from "./view-options-popover";
+import { FormToolbarActions } from "../../nodes/database-form-node-view/form-share";
 import { DatabaseViewTabs } from "../database-view-tabs/database-view-tabs";
 import { FilterControl } from "./filter-control";
 import { SortControl } from "./sort-control";
@@ -28,6 +29,7 @@ import { CollapseToggle } from "./collapse-toggle";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
 import { NoDatePanel } from "../no-date-panel";
 import { startingTemplateId } from "../../utils/row-templates";
+import { placementSeed } from "../../utils/view-placement";
 import { useLocalStorage } from "src/hooks/use-local-storage";
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -72,6 +74,9 @@ function DatabaseToolbarImpl() {
 
   const locked = !!attrs.locked;
   const activeView = getActiveView(attrs);
+  // A form builder: no rows to search, filter, sort or add here; Preview and
+  // Share form instead.
+  const isForm = activeView?.type === "form";
   const filters = activeView?.filters ?? EMPTY_FILTERS;
   const sorts = activeView?.sorts ?? EMPTY_SORTS;
   const activeFilterCount = totalFilterRules(filters);
@@ -119,13 +124,20 @@ function DatabaseToolbarImpl() {
     transition: "opacity 0.2s ease",
   };
 
-  // New starts from the default template, like the "+ New page" row.
+  // New starts from the default template, like the "+ New page" row, and
+  // on today where the view places records by a date — the same seed that
+  // row gets (use-record-creation), so a page made from the toolbar of a
+  // timeline or a calendar lands somewhere it can be seen.
   const handleNewPage = useCallback(async () => {
     const templateId = startingTemplateId(source);
-    addRecordAsync(templateId ? { templateId } : { title: "" })
+    const seed = placementSeed(activeView, properties, new Date());
+    addRecordAsync({
+      ...(templateId ? { templateId } : { title: "" }),
+      ...(seed ? { defaults: seed } : {}),
+    })
       .then((page) => setTarget({ pageId: page.id, view: "Center" }))
       .catch((error) => console.error("Failed to create page", error));
-  }, [addRecordAsync, setTarget, source]);
+  }, [addRecordAsync, setTarget, source, activeView, properties]);
 
   const onToggle = useCallback(() => setCollapsed((v) => !v), [setCollapsed]);
 
@@ -156,11 +168,14 @@ function DatabaseToolbarImpl() {
     setTarget({ pageId: id, view: "Center" });
   });
   const onPickTemplate = useCallback(
-    (id: ID) =>
-      addRecordAsync({
+    (id: ID) => {
+      const seed = placementSeed(activeView, properties, new Date());
+      return addRecordAsync({
         templateId: id,
-      }).then(/* focus/open as you do for new rows */),
-    [addRecordAsync],
+        ...(seed ? { defaults: seed } : {}),
+      }).then(/* focus/open as you do for new rows */);
+    },
+    [addRecordAsync, activeView, properties],
   );
 
   const onSetDefault = useCallback(
@@ -214,7 +229,7 @@ function DatabaseToolbarImpl() {
                 aria-hidden={collapsed}
               >
                 {/* View-config controls — hidden when locked. */}
-                {!locked && (
+                {!locked && !isForm && (
                   <>
                     <NoDatePanel />
                     <SearchButton db={db} />
@@ -265,20 +280,25 @@ function DatabaseToolbarImpl() {
 
               {/* New record + template dropdown — available even when locked. */}
 
-              <NewRecordButton
-                collapsed={collapsed}
-                locked={locked}
-                templates={templates}
-                defaultTemplateId={defaultTemplateId}
-                open={templateOpen}
-                onOpenChange={onTemplateOpenChange}
-                onNewPage={handleNewPage}
-                onPickTemplate={onPickTemplate}
-                onOpenTemplate={onOpenTemplate}
-                onDeleteTemplate={onDeleteTemplate}
-                onCreateTemplate={onCreateTemplate}
-                onSetDefault={onSetDefault}
-              />
+              {isForm && activeView?.type === "form" && (
+                <FormToolbarActions view={activeView} />
+              )}
+              {!isForm && (
+                <NewRecordButton
+                  collapsed={collapsed}
+                  locked={locked}
+                  templates={templates}
+                  defaultTemplateId={defaultTemplateId}
+                  open={templateOpen}
+                  onOpenChange={onTemplateOpenChange}
+                  onNewPage={handleNewPage}
+                  onPickTemplate={onPickTemplate}
+                  onOpenTemplate={onOpenTemplate}
+                  onDeleteTemplate={onDeleteTemplate}
+                  onCreateTemplate={onCreateTemplate}
+                  onSetDefault={onSetDefault}
+                />
+              )}
             </CardItemGroup>
           </CardItemGroup>
         </div>
