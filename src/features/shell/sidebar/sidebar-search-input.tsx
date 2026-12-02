@@ -1,12 +1,19 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { CaseSensitive, Regex, Search, WholeWord, X } from "src/components/icons";
+import {
+  CaseSensitive,
+  Regex,
+  Search,
+  WholeWord,
+  X,
+} from "src/components/icons";
 import { useEditorLayout } from "../context/editor-layout-context";
 import { useSearch } from "../search/search-context";
 import { isMac } from "src/lib/tiptap-utils";
 import { setFindOption, setFindQuery, useFindState } from "src/lib/find-store";
 import "./sidebar-search-input.scss";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Badge } from "src/components/tiptap-ui-primitive/badge";
 
 function Toggle({
   active,
@@ -48,7 +55,6 @@ export function SidebarSearchInput() {
   const { onOpenChange: openPalette } = useSearch();
   const isOpen = sidebarView === "search";
   const paletteKeys = isMac() ? "⌘P" : "Ctrl+P";
-  const paletteLabel = t("find.openPalette", "Open the search palette");
 
   // Focus only for requests made AFTER mount (Ctrl/⌘+Shift+F) — not because
   // the sidebar re-rendered or re-expanded.
@@ -130,18 +136,14 @@ export function SidebarSearchInput() {
           </Button>
         </div>
       ) : (
-        <button
-          type="button"
-          className="sb-search__palette"
-          aria-label={`${paletteLabel} (${paletteKeys})`}
-          title={paletteLabel}
+        <Badge
           onClick={(e) => {
             e.stopPropagation();
             openPalette?.(true);
           }}
         >
           {paletteKeys}
-        </button>
+        </Badge>
       )}
     </div>
   );

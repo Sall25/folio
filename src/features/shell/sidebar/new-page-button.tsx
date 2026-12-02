@@ -20,7 +20,6 @@ export const NewPageButton = memo(
     return (
       <Button
         type="button"
-        size="large"
         className={className}
         aria-label={t("page.newPage")}
         tooltip={t("page.newPage")}
@@ -37,8 +36,8 @@ export const NewPageButton = memo(
         variant="ghost"
       >
         <SquarePen
+          stroke={"var(--tt-text-primary)"}
           size={14}
-          stroke="var(--accent)"
           strokeWidth={1.6}
           className="tiptap-button-icon"
         />

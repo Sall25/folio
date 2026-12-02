@@ -13,7 +13,7 @@ import {
   FileText,
   House,
   Inbox,
-  MessageSquare,
+  MessageSquareText,
   Plus,
   Search,
   SquarePen,
@@ -24,7 +24,7 @@ const at = (Icon: Parameters<typeof sized>[0]) => sized(Icon, 16);
 
 export const SbHomeIcon = at(House);
 export const SbInboxIcon = at(Inbox);
-export const SbChatsIcon = at(MessageSquare);
+export const SbChatsIcon = at(MessageSquareText);
 export const SbSearchIcon = at(Search);
 export const SbTeamsIcon = at(UsersRound);
 export const SbPageIcon = at(FileText);
