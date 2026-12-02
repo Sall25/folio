@@ -97,7 +97,11 @@ export const Sidebar = memo(() => {
         flexDirection: "column",
       }}
     >
-      {showContent && !peeking && <SidebarHeader />}
+      {showContent && !peeking && (
+        <>
+          <SidebarHeader />
+        </>
+      )}
 
       {!isMobile && collapsed && floatingActive && (
         <div
@@ -117,9 +121,11 @@ export const Sidebar = memo(() => {
       )}
 
       {showContent && !peeking && !customizeSidebarOpen && (
-        <div className="sb-nav-block">
-          <SidebarNav />
-        </div>
+        <>
+          <div className="sb-nav-block">
+            <SidebarNav />
+          </div>
+        </>
       )}
 
       {showContent && !customizeSidebarOpen && <SidebarBody />}

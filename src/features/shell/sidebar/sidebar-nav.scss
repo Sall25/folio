@@ -38,22 +38,8 @@
 
 // A tab: its icon, and its name as well while it is the open one.
 .sb-tab {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  justify-content: center;
-  // Closed, a tab is its icon and nothing else: the width it does not
-  // take is width the open one has for its name.
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  padding: 10px 15px !important;
   border-radius: 999px;
-  font-family: var(--sb-font);
-  font-size: var(--sb-font-size);
-  color: var(--sb-row-color);
   cursor: pointer;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -61,29 +47,12 @@
     background 0.12s ease,
     color 0.12s ease;
 
-  &:hover {
-    background: var(--sb-hover-bg);
-    color: var(--sb-active-color);
-  }
-
   &:focus-visible {
     outline: 2px solid var(--tt-brand-color-500);
     outline-offset: -2px;
   }
 
-  // Open: the accent, and room for the name. It may shrink — a long one
-  // ("Espaces d'équipe") gives way before the other three do.
-  &.is-active {
-    flex: 0 1 auto;
-    justify-content: flex-start;
-    width: auto;
-    min-width: 0;
-    padding: 0 11px 0 9px;
-    background: var(--accent-tint);
-    color: var(--accent);
-    font-weight: 600;
-  }
-
+  // Open: the accent
   &__icon {
     position: relative;
     display: flex;

@@ -204,9 +204,10 @@ function EditorInstance({
   // Only into a document still empty, and only for a page whose content is
   // a title and empty lines: on a database's own page this raced the
   // server's seeding and the block was lost or ended up twice
-  // (first-version.ts). A page that has real content waits for it.
+  //  A page that has real content waits for it.
   useEffect(() => {
     if (!isCreatedHere(page.id)) return;
+
     const doc = editor.state.doc;
     if (!isBlankDoc(doc)) {
       // Content arrived without a title: add one rather than replace it.

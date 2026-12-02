@@ -132,11 +132,7 @@ export const User = memo(() => {
           )}
         </span>
         <span className="sb-ws__name">{name}</span>
-        <SbChevronDownIcon
-          stroke="var(--accent)"
-          size={14}
-          className="sb-ws__chevron"
-        />
+        <SbChevronDownIcon size={14} className="sb-ws__chevron" />
       </button>
 
       <WorkspaceSwitcherPopover

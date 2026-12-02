@@ -6,10 +6,7 @@ import { TiptapTransformer } from "@hocuspocus/transformer";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import * as Y from "yjs";
 import { seedExtensions } from "./seed-schema";
-import {
-  dedupeOwnDatabases,
-  restoreOwnDatabases,
-} from "./dedupe-databases";
+import { dedupeOwnDatabases, restoreOwnDatabases } from "./dedupe-databases";
 
 // Guarantee the doc has a title as its first child. The client used to insert
 // this; now the server owns it, so every page is seeded with a title present.
@@ -33,6 +30,27 @@ function ensureTitle(content: any) {
   }
   // Already has a title first → leave as-is.
   return content;
+}
+
+/**
+ * Ensure the default Tiptap fragment starts with a title node.
+ * Existing Yjs nodes are preserved.
+ *
+ * Returns true if a title was inserted.
+ */
+function ensureYdocTitle(document: Y.Doc): boolean {
+  const fragment = document.getXmlFragment("default");
+  const first = fragment.get(0);
+
+  if (first instanceof Y.XmlElement && first.nodeName === "title") {
+    return false;
+  }
+
+  document.transact(() => {
+    fragment.insert(0, [new Y.XmlElement("title")]);
+  });
+
+  return true;
 }
 
 // A doc is "meaningful" if it has a doc node with at least one child that
@@ -193,53 +211,65 @@ const server = new Server<AuthContext>({
   //   3. Neither (a page never opened since this shipped) → seed from JSON
   //      once; onStoreDocument then saves its Yjs state for next time.
   async onLoadDocument({ documentName, document }) {
-    // Not empty → the doc already has real content (from SQLite/prior edits).
-    if (!document.isEmpty("default")) return;
+    // Only hydrate when SQLite doesn't already have the document.
+    if (document.isEmpty("default")) {
+      const pageId = documentName.startsWith("page:")
+        ? documentName.slice("page:".length)
+        : documentName;
 
-    const pageId = documentName.startsWith("page:")
-      ? documentName.slice("page:".length)
-      : documentName;
+      try {
+        const state = await loadYdocState(pageId);
 
-    try {
-      const state = await loadYdocState(pageId);
-      if (state) {
-        Y.applyUpdate(document, state);
-        if (!document.isEmpty("default")) return;
+        if (state) {
+          Y.applyUpdate(document, state);
+        }
+      } catch (err) {
+        console.error(
+          `[onLoadDocument] ydoc load failed for ${documentName}:`,
+          err,
+        );
       }
-    } catch (err) {
-      // Fall back to JSON rather than leaving the page blank.
-      console.error(
-        `[onLoadDocument] ydoc load failed for ${documentName}:`,
-        err,
-      );
+
+      // If SQLite and Supabase both had no usable Yjs content,
+      // seed the document from the page's JSON content.
+      if (document.isEmpty("default")) {
+        const page = await loadPageRecord(pageId);
+
+        if (!page) {
+          console.warn(
+            `[onLoadDocument] no page row for ${documentName} yet; leaving it empty to seed later`,
+          );
+          return;
+        }
+
+        let content = (page.content as any) ?? null;
+        content = ensureTitle(content);
+
+        try {
+          const seededYdoc = TiptapTransformer.toYdoc(
+            content,
+            "default",
+            seedExtensions as any,
+          );
+
+          document.merge(seededYdoc);
+        } catch (err) {
+          console.error(
+            `[onLoadDocument] seed failed for ${documentName}:`,
+            err,
+          );
+        }
+      }
     }
 
-    // A page made on this device is opened the moment it's made, often
-    // before its row reaches the database. Seeding then gave the page an
-    // empty skeleton, which was stored and never seeded again: its blocks
-    // (a database's own block) only turned up later, through the repair
-    // below. So the row is waited for briefly, and when it still isn't
-    // there the document is left empty for the next load to seed.
-    const page = await loadPageRecord(pageId);
-    if (!page) {
+    // Always normalize after hydration or seeding.
+    // This also covers documents already present in SQLite.
+    const inserted = ensureYdocTitle(document);
+
+    if (inserted) {
       console.warn(
-        `[onLoadDocument] no page row for ${documentName} yet; leaving it empty to seed later`,
+        `[onLoadDocument] inserted missing title for ${documentName}`,
       );
-      return;
-    }
-
-    let content = (page.content as any) ?? null;
-    content = ensureTitle(content); // ← guarantee a title first-child
-
-    try {
-      const seededYdoc = TiptapTransformer.toYdoc(
-        content,
-        "default",
-        seedExtensions as any,
-      );
-      document.merge(seededYdoc);
-    } catch (err) {
-      console.error(`[onLoadDocument] seed failed for ${documentName}:`, err);
     }
   },
 
@@ -277,7 +307,10 @@ const server = new Server<AuthContext>({
         }
       }
     } catch (err) {
-      console.error(`[afterLoadDocument] dedupe failed for ${documentName}:`, err);
+      console.error(
+        `[afterLoadDocument] dedupe failed for ${documentName}:`,
+        err,
+      );
     }
   },
 

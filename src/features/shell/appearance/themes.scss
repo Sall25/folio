@@ -53,10 +53,7 @@
     --sb-active-color: var(--theme-dock-active-color);
   }
 
-  .sidebar--accent .page-item.active {
-    background: var(--sb-active-bg);
-    box-shadow: none;
-  }
+  
 
   // The sidebar's scrollbar stays invisible until the pointer is over the
   // sidebar (or a row in it has keyboard focus); then it takes the theme's

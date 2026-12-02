@@ -4,6 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "src/components/tiptap-ui-primitive/tooltip";
+import { Button } from "src/components/tiptap-ui-primitive/button";
 
 // One tab in the sidebar's navigation (sidebar-nav).
 //
@@ -29,27 +30,29 @@ export function SidebarNavTab({
   onClick: () => void;
 }) {
   const tab = (
-    <button
+    <Button
       type="button"
       role="tab"
+      data-active-state={active ? "on" : "off"}
       aria-selected={active}
       aria-label={count > 0 ? `${label} (${count})` : label}
-      className={`sb-tab${active ? " is-active" : ""}`}
+      variant="ghost"
+      className={`sb-tab`}
       onClick={onClick}
     >
-      <span className="sb-tab__icon" aria-hidden>
+      <span className="tiptap-button-icon" aria-hidden>
         {icon}
         {count > 0 && !active && <span className="sb-tab__dot" />}
       </span>
       {active && (
         <>
-          <span className="sb-tab__label">{label}</span>
+          <span className="tiptap-button-text">{label}</span>
           {count > 0 && (
             <span className="sb-tab__count">{count > 99 ? "99+" : count}</span>
           )}
         </>
       )}
-    </button>
+    </Button>
   );
 
   // The open tab says its own name; the others need somewhere to say it.

@@ -46,9 +46,8 @@ export function useSyncDocTitle(
 ) {
   const doneRef = useRef(false);
   useEffect(() => {
-    if (!editor || roleLoading || doneRef.current) return;
+    if (!editor || roleLoading || doneRef.current || !canEdit) return;
     doneRef.current = true;
-    if (!canEdit) return;
     const want = (page.title ?? "").trim();
     if (DEFAULT_TITLES.has(want)) return;
     setEditorTitle(editor, want);

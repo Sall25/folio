@@ -73,11 +73,18 @@ declare module "@tiptap/core" {
 }
 
 /** A number kept in the markup, clamped on the way back in. */
-const numberAttr = (name: string, fallback: number, low: number, high: number) => ({
+const numberAttr = (
+  name: string,
+  fallback: number,
+  low: number,
+  high: number,
+) => ({
   default: fallback,
   parseHTML: (el: HTMLElement) => {
     const held = Number(el.getAttribute(`data-${name}`));
-    return Number.isFinite(held) ? Math.min(high, Math.max(low, held)) : fallback;
+    return Number.isFinite(held)
+      ? Math.min(high, Math.max(low, held))
+      : fallback;
   },
   renderHTML: (attrs: Record<string, unknown>) => ({
     [`data-${name}`]: String(attrs[name] ?? fallback),
@@ -85,7 +92,7 @@ const numberAttr = (name: string, fallback: number, low: number, high: number) =
 });
 
 /** Something larger than a word, kept as JSON in the markup. */
-const jsonAttr = <T,>(name: string, fallback: T) => ({
+const jsonAttr = <T>(name: string, fallback: T) => ({
   default: fallback,
   parseHTML: (el: HTMLElement) => {
     const raw = el.getAttribute(`data-${name}`);
@@ -116,6 +123,7 @@ export const LiveCodeExtension = Node.create({
   atom: true,
   draggable: true,
   selectable: true,
+  isolating: true,
 
   addAttributes() {
     return {
