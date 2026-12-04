@@ -27,7 +27,7 @@ import type {
 import { makePage } from "src/utils/make-page";
 import { patchPage as updatePage } from "src/api/pages";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
-import { ScrollFog } from "src/components/tiptap-ui-primitive/scroll-frog";
+import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 import { SidebarTree } from "./sidebar-tree";
 import { CustomizeSidebarPanel } from "./customize-sidebar-panel";
@@ -66,8 +66,6 @@ const EMPTY_TEAMSPACES: Teamspace[] = [];
 const EMPTY_GROUPS: Group[] = [];
 // The body is a flex column that overflows; without this the bottom fog
 // (an empty box) would shrink to nothing.
-const FOG_NO_SHRINK = { flexShrink: 0 } as const;
-
 // Inside a teamspace: a fixed list — Pinned (Favorites), Recent, Rooms, the
 // teamspace's pages (Teamspaces), Templates.
 const TEAMSPACE_SECTIONS: SidebarSectionKey[] = [
@@ -164,6 +162,8 @@ export const SidebarBody = memo(() => {
   const closeDrawerOnMobile = useCallback(() => {
     if (isMobile) onCollapsedChange(true);
   }, [isMobile, onCollapsedChange]);
+
+  const fogRef = useScrollFogMask();
 
   const openNewRoom = useCallback(() => setNewRoomOpen(true), []);
 
@@ -450,7 +450,8 @@ export const SidebarBody = memo(() => {
     <>
       {showContent && !customizeSidebarOpen && (
         <CardBody
-          className="sidebar-body-content"
+          ref={fogRef}
+          className="sidebar-body-content scroll-fog-mask"
           style={{
             width: "100%",
             paddingTop: 0,
@@ -462,19 +463,10 @@ export const SidebarBody = memo(() => {
           <>
             {!peeking && (
               <>
-                <ScrollFog edge="top" color="var(--sidebar-fog-color)" />
                 <Spacer orientation="vertical" size={4} />
               </>
             )}
             {renderView()}
-            {/* The list fades out into the dock below. */}
-            {!peeking && (
-              <ScrollFog
-                edge="bottom"
-                color="var(--sidebar-fog-color)"
-                style={FOG_NO_SHRINK}
-              />
-            )}
           </>
         </CardBody>
       )}

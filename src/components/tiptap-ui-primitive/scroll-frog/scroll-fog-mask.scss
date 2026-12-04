@@ -1,0 +1,68 @@
+@use "sass:list";
+
+// Fog as a mask on the scroll container itself (use-scroll-fog-mask.ts).
+//
+// The overlay fog (scroll-fog.scss) paints a colour over the content, so it
+// only disappears where that colour is exactly the background behind it —
+// on a tinted, translucent or wallpaper sidebar it shows as a band. A mask
+// fades the content's own alpha instead, so whatever is behind shows
+// through and there is nothing to match.
+//
+// The ramp is eased (smoothstep), not linear: a linear ramp has a visible
+// start and end, an eased one reads as smoke thinning out. The two fogs
+// grow in and out (registered lengths, so the transition can animate them).
+
+@property --fog-t {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fog-b {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+// smoothstep at eighths, 0 → 1
+$fog-ease: 0, 0.043, 0.156, 0.316, 0.5, 0.684, 0.844, 0.957, 1;
+
+@function fog-ramp($dir, $size) {
+  $stops: ();
+  @for $i from 1 through list.length($fog-ease) {
+    $stops: list.append(
+      $stops,
+      rgba(0, 0, 0, list.nth($fog-ease, $i)) calc(#{$size} * #{($i - 1) * 0.125}),
+      comma
+    );
+  }
+  @return linear-gradient($dir, $stops);
+}
+
+.scroll-fog-mask {
+  --fog: 44px;
+  --fog-t: 0px;
+  --fog-b: 0px;
+  transition:
+    --fog-t 0.2s ease,
+    --fog-b 0.2s ease;
+
+  &[data-fog-top] {
+    --fog-t: var(--fog);
+  }
+  &[data-fog-bottom] {
+    --fog-b: var(--fog);
+  }
+
+  // Top ramp clipped to the box above; bottom ramp below; intersected.
+  -webkit-mask-image:
+    fog-ramp(to bottom, var(--fog-t)), fog-ramp(to top, var(--fog-b));
+  mask-image: fog-ramp(to bottom, var(--fog-t)), fog-ramp(to top, var(--fog-b));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-fog-mask {
+    transition: none;
+  }
+}
