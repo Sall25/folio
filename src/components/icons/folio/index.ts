@@ -11,6 +11,11 @@
 
 export { House } from "./house";
 export { SquarePen } from "./square-pen";
+export { Inbox } from "./inbox";
+export { UsersRound } from "./users-round";
+export { MessageSquare } from "./message-square";
+export { ChevronsLeft } from "./chevrons-left";
+export { ChevronsRight } from "./chevrons-right";
 
 export { createFolioIcon, FOLIO_ICON_STROKE } from "./create-folio-icon";
 export type { FolioIconOptions, IconNode } from "./create-folio-icon";
