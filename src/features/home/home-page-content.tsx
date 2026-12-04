@@ -14,6 +14,7 @@ import { useIsMobile } from "src/hooks/use-breakpoint";
 import { useTeamspacePins } from "src/hooks/use-teamspace-pins";
 import { HomeRecentRow } from "./home-recent-row";
 import { HomeGuidesRow } from "./home-guides-row";
+import { HomeMessages } from "./home-messages";
 import { HomeViewsSection } from "./home-views/home-views-section";
 import { useGuidesRead } from "./use-guides-read";
 import { TeamspaceHero } from "./teamspace-hero";
@@ -149,6 +150,8 @@ export function HomePageContent({ userName }: { userName?: string }) {
               onOpen={(p) => setActivePageId(p.id)}
             />
           )}
+
+          <HomeMessages pages={allPages} />
 
           <HomeGuidesRow
             guides={HOME_GUIDES}
