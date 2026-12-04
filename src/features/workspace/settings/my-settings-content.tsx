@@ -6,11 +6,10 @@ import {
   formatBytes,
   getOfflineStorageUsage,
 } from "src/lib/offline-storage";
-import { useLocalStorage } from "../../../hooks/use-local-storage";
-import { THEME_KEY } from "src/hooks/use-apply-theme";
-import type { Theme } from "src/types";
-import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useSession } from "src/hooks/use-session";
+import { useCurrentWorkspace } from "src/hooks/use-workspaces";
+import { usePersonalTheme } from "src/hooks/use-apply-theme";
+import type { Theme } from "src/types";
 import { Toggle } from "src/components/tiptap-ui-primitive/toggle";
 import {
   isWorkspaceKept,
@@ -145,12 +144,10 @@ export function MySettingsContent() {
   const { t } = useTranslation();
   const { workspace } = useCurrentWorkspace();
 
-  // Personal theme — the actual applied value in THIS browser, independent
-  // of workspace.settings.defaultTheme (which only seeds new members). No
-  // "remove" fallback needed here the way the workspace control's onChange
-  // handler has one — this IS the personal override.
-  const [theme, setTheme] = useLocalStorage<Theme>(
-    THEME_KEY,
+  // Your own theme for this device — overrides workspace.settings.defaultTheme
+  // once you pick one (usePersonalTheme seeds from the workspace default
+  // until then; see simple-editor.tsx, which applies this same value).
+  const [theme, setTheme] = usePersonalTheme(
     workspace?.settings.defaultTheme ?? "system",
   );
 

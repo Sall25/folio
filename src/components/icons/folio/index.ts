@@ -10,6 +10,7 @@
 // it are not, and are kept when it rewrites this file.
 
 export { House } from "./house";
+export { SquarePen } from "./square-pen";
 
 export { createFolioIcon, FOLIO_ICON_STROKE } from "./create-folio-icon";
 export type { FolioIconOptions, IconNode } from "./create-folio-icon";

@@ -4,11 +4,12 @@
 //   <SbHomeIcon />
 //   <SbPageIcon size={15} />
 //
-// Home is Folio's own; the rest are still Lucide's. Replacing another one is
-// a change of import, nothing more — see docs/icons.md.
+// Home and the compose icon are Folio's own; the rest are still Lucide's.
+// Replacing another one is a change of import, nothing more — see
+// docs/icons.md.
 
 import { sized } from "src/components/icons/sized";
-import { House } from "src/components/icons/folio";
+import { House, SquarePen } from "src/components/icons/folio";
 import {
   ChevronDown,
   ChevronRight,
@@ -19,7 +20,6 @@ import {
   MessageSquare,
   Plus,
   Search,
-  SquarePen,
   UsersRound,
 } from "lucide-react";
 

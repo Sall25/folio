@@ -5,10 +5,27 @@ import {
   useAppearance,
 } from "src/features/shell/appearance/appearance";
 import { useWallpaper } from "src/features/shell/appearance/wallpaper";
+import { useLocalStorage } from "src/hooks/use-local-storage";
 
-// Kept for any lingering importers, but theme is no longer stored per-person
-// in localStorage — it's per-workspace (workspace.settings.defaultTheme).
+// Stored as the plain value ("light"/"dark", or "" for "system") so
+// index.html's no-flash script can read it before React (and before it knows
+// the workspace default) — see the inline script there.
 export const THEME_KEY = "folio-theme";
+
+const themeCodec = {
+  serialize: (v: Theme) => (v === "system" ? "" : v),
+  deserialize: (raw: string): Theme =>
+    raw === "dark" || raw === "light" ? raw : "system",
+};
+
+/**
+ * The person's own theme override for this device, seeded from the
+ * workspace default until they pick one of their own — from then on it wins
+ * over workspace.settings.defaultTheme wherever the app applies a theme.
+ */
+export function usePersonalTheme(workspaceDefault: Theme) {
+  return useLocalStorage<Theme>(THEME_KEY, workspaceDefault, themeCodec);
+}
 
 // The Wallpaper theme's values, as CSS variables on <html> (themes.scss).
 const WALLPAPER_VARS = [
@@ -29,11 +46,12 @@ function resolveDark(theme: Theme): boolean {
 }
 
 /**
- * Applies the look to the document: the workspace's light/dark (the caller
- * passes workspace.settings.defaultTheme) and the person's own appearance
- * theme (data-theme on <html>, see appearance/themes.scss). A theme is built
- * on light or dark, so it decides the mode; "default" follows the workspace,
- * and "wallpaper" follows its picture (a dark picture → dark mode).
+ * Applies the look to the document: light/dark (the caller passes the
+ * effective Theme — usePersonalTheme's value, which already falls back to
+ * workspace.settings.defaultTheme) and the person's own appearance theme
+ * (data-theme on <html>, see appearance/themes.scss). A theme is built on
+ * light or dark, so it decides the mode; "default" follows that resolved
+ * theme, and "wallpaper" follows its picture (a dark picture → dark mode).
  */
 export function useApplyTheme(theme: Theme) {
   const [appearance] = useAppearance();
@@ -74,7 +92,7 @@ export function useApplyTheme(theme: Theme) {
     // index.html reads this before the app loads, so the first paint (and
     // the loading spinner) already match the workspace theme.
     try {
-      localStorage.setItem(THEME_KEY, theme === "system" ? "" : theme);
+      localStorage.setItem(THEME_KEY, themeCodec.serialize(theme));
     } catch {
       /* storage blocked */
     }

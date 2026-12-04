@@ -19,7 +19,7 @@ import { SimpleEditorToolbar } from "./simple-editor-toolbar";
 import { InboxPage } from "../inbox/inbox-page";
 import { TrashPage } from "../pages/trash/trash-page";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
-import { useApplyTheme } from "src/hooks/use-apply-theme";
+import { useApplyTheme, usePersonalTheme } from "src/hooks/use-apply-theme";
 import { useApplyLanguage } from "src/hooks/use-apply-language";
 import { ChatRoomView } from "../chat/chat-room-view";
 import { ShortcutSheet } from "src/components/tiptap-ui/shortcut-sheet";
@@ -78,11 +78,15 @@ export function SimpleEditor({ view }: { view: View }) {
   useLeaveMissingTeamspace();
   const { workspace } = useCurrentWorkspace();
 
-  // Theme and language are both per-workspace: applied straight from
-  // workspace.settings, re-applied whenever the current workspace changes
-  // (i.e. on switch). No per-person localStorage override anymore — that was
-  // what made theme follow the person across workspaces.
-  useApplyTheme(workspace?.settings.defaultTheme ?? "system");
+  // Language is per-workspace. Theme has a personal override (My Settings)
+  // that wins over workspace.settings.defaultTheme once the person has
+  // picked one of their own — usePersonalTheme seeds from the workspace
+  // default until then, so switching workspaces still follows the new
+  // workspace until the person sets their own.
+  const [personalTheme] = usePersonalTheme(
+    workspace?.settings.defaultTheme ?? "system",
+  );
+  useApplyTheme(personalTheme);
   useApplyLanguage(workspace?.settings.language);
 
   return (
