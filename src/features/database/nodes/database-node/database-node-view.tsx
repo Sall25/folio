@@ -371,7 +371,6 @@ export function DatabaseNodeView({
   const activeView = db.activeView;
 
   const dbPageId = source?.pageId ?? attrs.pageId ?? null;
-  const { data: dbPage } = usePage(dbPageId);
 
   const tableRef = useRef<HTMLDivElement>(null);
 
@@ -517,17 +516,6 @@ export function DatabaseNodeView({
             visibleProperties={visibleProperties}
           >
             <CardItemGroup>
-              <CardItemGroup className="top-level-block">
-                {dbPage?.cover?.coverImage && (
-                  <div className="db-cover">
-                    <img
-                      src={dbPage.cover.coverImage}
-                      alt=""
-                      className="db-cover__img"
-                    />
-                  </div>
-                )}
-              </CardItemGroup>
               <CardItemGroup className="db-container">
                 {/* Stays in place while the table scrolls sideways. */}
                 <div
