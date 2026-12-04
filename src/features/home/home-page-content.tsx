@@ -24,6 +24,7 @@ import { useTeamspacePins } from "src/hooks/use-teamspace-pins";
 import { usePersonNames } from "src/hooks/use-person-names";
 import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
 import { HomeForYou } from "./home-rail";
+import { HomeRecentRow } from "./home-recent-row";
 import { useGuidesRead } from "./use-guides-read";
 import { homeWhen } from "./home-time";
 import { TeamspaceHero } from "./teamspace-hero";
@@ -49,6 +50,7 @@ import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 
 const RECENT_STEP = 10;
 const PINNED_MAX = 12;
+const RECENT_ROW = 12;
 
 const editedAt = (p: Page) => p.updatedAt ?? p.createdAt;
 
@@ -201,6 +203,13 @@ export function HomePageContent({ userName }: { userName?: string }) {
           />
 
           <HomeForYou onOpenInbox={openInbox} />
+
+          {!isPending && (
+            <HomeRecentRow
+              pages={pages.slice(0, RECENT_ROW)}
+              onOpen={(p) => setActivePageId(p.id)}
+            />
+          )}
 
           <section className="home-dense__pages" aria-label={t("home.pages")}>
             <TabList className="home-dense__tabs" aria-label={t("home.pages")}>

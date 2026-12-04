@@ -8,7 +8,8 @@
 // fades the content's own alpha instead, so whatever is behind shows
 // through and there is nothing to match.
 //
-// The ramp is eased (smoothstep), not linear: a linear ramp has a visible
+// Works on all four sides (top, bottom, left, right), each on only while
+// there is more content that way. The ramp is eased (smoothstep), not linear: a linear ramp has a visible
 // start and end, an eased one reads as smoke thinning out. The two fogs
 // grow in and out (registered lengths, so the transition can animate them).
 
@@ -18,6 +19,16 @@
   initial-value: 0px;
 }
 @property --fog-b {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fog-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fog-r {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
@@ -42,9 +53,13 @@ $fog-ease: 0, 0.043, 0.156, 0.316, 0.5, 0.684, 0.844, 0.957, 1;
   --fog: 44px;
   --fog-t: 0px;
   --fog-b: 0px;
+  --fog-l: 0px;
+  --fog-r: 0px;
   transition:
     --fog-t 0.2s ease,
-    --fog-b 0.2s ease;
+    --fog-b 0.2s ease,
+    --fog-l 0.2s ease,
+    --fog-r 0.2s ease;
 
   &[data-fog-top] {
     --fog-t: var(--fog);
@@ -52,13 +67,21 @@ $fog-ease: 0, 0.043, 0.156, 0.316, 0.5, 0.684, 0.844, 0.957, 1;
   &[data-fog-bottom] {
     --fog-b: var(--fog);
   }
+  &[data-fog-left] {
+    --fog-l: var(--fog);
+  }
+  &[data-fog-right] {
+    --fog-r: var(--fog);
+  }
 
-  // Top ramp clipped to the box above; bottom ramp below; intersected.
-  -webkit-mask-image:
-    fog-ramp(to bottom, var(--fog-t)), fog-ramp(to top, var(--fog-b));
-  mask-image: fog-ramp(to bottom, var(--fog-t)), fog-ramp(to top, var(--fog-b));
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  // One ramp per side, intersected: each side fades only while it is on.
+  $layers:
+    fog-ramp(to bottom, var(--fog-t)), fog-ramp(to top, var(--fog-b)),
+    fog-ramp(to right, var(--fog-l)), fog-ramp(to left, var(--fog-r));
+  -webkit-mask-image: $layers;
+  mask-image: $layers;
+  -webkit-mask-composite: source-in, source-in, source-in;
+  mask-composite: intersect, intersect, intersect;
 }
 
 @media (prefers-reduced-motion: reduce) {

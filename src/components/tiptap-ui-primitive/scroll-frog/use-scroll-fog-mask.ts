@@ -2,9 +2,11 @@ import { useCallback, useRef } from "react";
 import "./scroll-fog-mask.scss";
 
 // Smoky edge fade for a scroll container: put `className="scroll-fog-mask"`
-// on it and pass this callback as its ref. It sets data-fog-top while there
-// is content scrolled out above and data-fog-bottom while there is more below,
-// directly on the element — scrolling never re-renders anything.
+// on it and pass this callback as its ref. It sets data-fog-top / -bottom /
+// -left / -right while there is content scrolled out (or still to come) on
+// that side, directly on the element — scrolling never re-renders anything.
+// A side that doesn't scroll never gets its fog, so one container works for
+// a vertical list, a horizontal row, or both.
 //
 //   const fogRef = useScrollFogMask();
 //   <div className="scroll-fog-mask" ref={fogRef}>…</div>
@@ -13,6 +15,11 @@ function update(el: HTMLElement) {
   el.toggleAttribute(
     "data-fog-bottom",
     el.scrollTop + el.clientHeight < el.scrollHeight - 1,
+  );
+  el.toggleAttribute("data-fog-left", el.scrollLeft > 1);
+  el.toggleAttribute(
+    "data-fog-right",
+    el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
   );
 }
 

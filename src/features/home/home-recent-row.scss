@@ -1,0 +1,132 @@
+// Home's recent-pages row (home-recent-row.tsx).
+
+.home-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 28px;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--home-muted, var(--tt-text-secondary));
+  }
+
+  // Cards side by side; the track scrolls, the fog mask fades its edges.
+  &__track {
+    --fog: 56px;
+    display: flex;
+    gap: 12px;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &__card {
+    all: unset;
+    box-sizing: border-box;
+    flex: none;
+    width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 12px;
+    border: 1px solid var(--tt-border-color-tint);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    overflow: hidden;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition:
+      background 0.15s ease,
+      transform 0.15s ease;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 1px;
+    }
+  }
+
+  // The cover strip. With a cover the icon sits on its lower edge; without
+  // one the strip is a quiet panel with the icon in its corner.
+  &__cover {
+    position: relative;
+    display: block;
+    height: 56px;
+    background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__icon {
+    position: absolute;
+    left: 12px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__cover.has-cover &__icon {
+    bottom: -10px;
+    padding: 2px;
+    background: var(--tt-sidebar-bg-color, var(--tt-bg-color));
+    box-shadow: 0 0 0 1px var(--tt-border-color-tint);
+  }
+
+  &__cover.has-cover + &__name {
+    margin-top: 10px;
+  }
+
+  &__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+    padding: 0 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--tt-theme-text, var(--tt-text-primary));
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--home-muted, var(--tt-text-secondary));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-recent__card {
+    transition: none;
+  }
+}
