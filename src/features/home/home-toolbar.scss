@@ -34,6 +34,28 @@
     text-overflow: ellipsis;
   }
 
+  // The workspace's initial (or emoji) when it has no image or icon.
+  &__tile {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    background: var(--tt-brand-color-500);
+
+    &--emoji {
+      font-size: 14px;
+      color: inherit;
+      background: none;
+    }
+  }
+
   &__sep {
     color: var(--tt-text-secondary);
     opacity: 0.6;

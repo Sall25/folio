@@ -1088,8 +1088,39 @@
       "pinned": "Épinglées pour l’équipe",
       "pages": "Pages",
       "members_one": "{{count}} membre",
-      "members_other": "{{count}} membres"
-    }
+      "members_other": "{{count}} membres",
+      "lastEdited": "Modifié {{when}}",
+      "pageCount_one": "{{count}} page",
+      "pageCount_other": "{{count}} pages"
+    },
+    "learn": "Apprendre",
+    "scrollLeft": "Défiler vers la gauche",
+    "scrollRight": "Défiler vers la droite",
+    "spaceLabel": {
+      "teamspace": "Espace d’équipe",
+      "workspace": "Espace de travail"
+    },
+    "messages": {
+      "title": "Messages",
+      "caughtUp": "Vous êtes à jour",
+      "unread_one": "{{count}} message non lu",
+      "unread_other": "{{count}} messages non lus"
+    },
+    "views": {
+      "title": "Vues épinglées",
+      "add": "Ajouter une vue",
+      "empty": "Épinglez une vue de base de données pour y accéder rapidement depuis l’accueil.",
+      "select": "Choisir une base de données",
+      "noDatabases": "Aucune base de données pour l’instant.",
+      "missing": "Cette vue n’est plus disponible.",
+      "remove": "Retirer",
+      "unpin": "Retirer de l’accueil",
+      "noRows": "Aucune ligne dans cette vue.",
+      "open": "Ouvrir la vue",
+      "count_one": "{{count}} ligne",
+      "count_other": "{{count}} lignes"
+    },
+    "workspaceInSpace": "{{space}} — espace de travail {{workspace}}"
   },
   "greeting": {
     "morning": "Bonjour",
@@ -1577,7 +1608,9 @@
       "showDatabaseTitle": "Afficher le titre de la base de données",
       "duplicate": "Dupliquer",
       "deleteView": "Supprimer la vue",
-      "deleteConfirm": "Supprimer cette vue ?"
+      "deleteConfirm": "Supprimer cette vue ?",
+      "pinToHome": "Épingler à l’accueil",
+      "unpinFromHome": "Retirer de l’accueil"
     },
     "uniqueId": {
       "prefix": "Préfixe d'ID",

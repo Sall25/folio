@@ -12,6 +12,9 @@ import {
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 import { ToolbarGroup } from "src/components/tiptap-ui-primitive/toolbar";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
+import { useCurrentWorkspace } from "src/hooks/use-workspaces";
+import { DynamicIcon } from "../pages/cover/dynamic-icon";
 import { PageItemIcon } from "../pages/page-item/page-item-icon";
 import { useHomeActions } from "./use-home-actions";
 import { useSpaceAccent } from "../shell/space-accent/space-accent";
@@ -59,6 +62,8 @@ export function HomeToolbar({
 function HomeCrumbs({ showDate }: { showDate: boolean }) {
   const { t, i18n } = useTranslation();
   const space = useCurrentSpace();
+  const { workspace } = useCurrentWorkspace();
+  const workspaceName = workspace?.name ?? "";
   const today = new Date().toLocaleDateString(i18n.language, {
     weekday: "long",
     month: "short",
@@ -71,23 +76,40 @@ function HomeCrumbs({ showDate }: { showDate: boolean }) {
         <Home size={16} strokeWidth={2} aria-hidden />
         {t("sidebar.home")}
       </span>
-      {space.kind === "teamspace" && (
-        <>
-          <span className="home-crumbs__sep" aria-hidden>
-            /
+      <span className="home-crumbs__sep" aria-hidden>
+        /
+      </span>
+      {space.kind === "teamspace" ? (
+        <span
+          className="home-crumbs__crumb"
+          title={t("home.workspaceInSpace", {
+            space: space.page?.title || t("teamspaces.untitled"),
+            workspace: workspaceName,
+          })}
+        >
+          {space.page && (
+            <PageItemIcon
+              cover={space.page.cover}
+              styles={{ width: 14, height: 14, fontSize: 14 }}
+            />
+          )}
+          <span className="home-crumbs__name">
+            {space.page?.title || t("teamspaces.untitled")}
           </span>
-          <span className="home-crumbs__crumb">
-            {space.page && (
-              <PageItemIcon
-                cover={space.page.cover}
-                styles={{ width: 14, height: 14, fontSize: 14 }}
-              />
-            )}
-            <span className="home-crumbs__name">
-              {space.page?.title || t("teamspaces.untitled")}
-            </span>
-          </span>
-        </>
+        </span>
+      ) : (
+        <span
+          className="home-crumbs__crumb"
+          title={t("home.spaceLabel.workspace")}
+        >
+          <WorkspaceTile
+            name={workspaceName}
+            icon={workspace?.icon}
+            iconTarget={workspace?.iconTarget}
+            iconColor={workspace?.iconColor}
+          />
+          <span className="home-crumbs__name">{workspaceName}</span>
+        </span>
       )}
       {showDate && (
         <>
@@ -98,6 +120,46 @@ function HomeCrumbs({ showDate }: { showDate: boolean }) {
         </>
       )}
     </nav>
+  );
+}
+
+// The workspace's small tile: its uploaded image, emoji or icon, else its
+// initial.
+function WorkspaceTile({
+  name,
+  icon,
+  iconTarget,
+  iconColor,
+}: {
+  name: string;
+  icon?: string | null;
+  iconTarget?: string | null;
+  iconColor?: string | null;
+}) {
+  if (icon && iconTarget === "Upload")
+    return <UploadedIcon src={icon} size={16} />;
+  if (icon && iconTarget === "Emoji")
+    return (
+      <span className="home-crumbs__tile home-crumbs__tile--emoji" aria-hidden>
+        {icon}
+      </span>
+    );
+  if (icon)
+    return (
+      <DynamicIcon
+        name={icon}
+        style={{
+          width: 16,
+          height: 16,
+          flex: "none",
+          color: iconColor ?? "currentColor",
+        }}
+      />
+    );
+  return (
+    <span className="home-crumbs__tile" aria-hidden>
+      {name ? name.charAt(0).toUpperCase() : "?"}
+    </span>
   );
 }
 

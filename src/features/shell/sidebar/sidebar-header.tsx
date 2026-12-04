@@ -61,7 +61,7 @@ export const SidebarHeader = memo(() => {
             variant="ghost"
             size="large"
             className="sb-top__icon-btn"
-            tooltip={collapsed ? t("sidebar.collapsed") : t("sidebar.expand")}
+            tooltip={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
             onClick={() => {
               if (!collapsed) collapseWithFloat();
               else onCollapsedChange(!collapsed);
