@@ -30,8 +30,6 @@ import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
 import { ScrollFog } from "src/components/tiptap-ui-primitive/scroll-frog";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 import { SidebarTree } from "./sidebar-tree";
-import { LibraryPaletteTrigger } from "./library-palette-trigger";
-import { TemplatePaletteTrigger } from "./template-palette-trigger";
 import { CustomizeSidebarPanel } from "./customize-sidebar-panel";
 import { CreateTeamspaceModal } from "../../workspace/teamspaces/create-teamspace-modal";
 import { useIsMobile } from "src/hooks/use-breakpoint";
@@ -440,8 +438,6 @@ export const SidebarBody = memo(() => {
 
             {!peeking && (
               <div className="sb-nav-bottom">
-                <LibraryPaletteTrigger />
-                <TemplatePaletteTrigger />
                 <Trash />
               </div>
             )}

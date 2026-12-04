@@ -33,7 +33,7 @@ UserSkeleton.displayName = "UserSkeleton";
 // as its tooltip). Clicking anywhere on
 // it opens the space switcher. Inside a teamspace, a back arrow before it
 // returns to the workspace.
-export const User = memo(() => {
+export const User = memo(({ placement = "below" }: { placement?: "below" | "above" }) => {
   const { t } = useTranslation();
   const { person, isLoading } = useCurrentPerson();
   const { workspace } = useCurrentWorkspace();
@@ -137,6 +137,7 @@ export const User = memo(() => {
 
       <WorkspaceSwitcherPopover
         anchorRef={buttonRef}
+        placement={placement}
         open={switcherOpen}
         onClose={() => setSwitcherOpen(false)}
       />

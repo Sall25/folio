@@ -1,14 +1,31 @@
-import { memo } from "react";
-import { SidebarAccount } from "./sidebar-account";
+import { memo, useContext } from "react";
+import { useTranslation } from "react-i18next";
+import { Settings } from "src/components/icons";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import { WorkspaceSettingsContext } from "../../workspace/context/workspace-settings-context";
+import { User } from "./sidebar-user";
 import "./sidebar-footer.scss";
 
-// Pinned under the page tree: your account. Home, Inbox, Chats and
-// Teamspaces are rows at the top of the sidebar now (sidebar-nav), the
-// same on the web and in the desktop app.
+// Pinned under the page tree: the space switcher on the left (its menu has your
+// account actions) and settings on the right.
 export const SidebarFooter = memo(() => {
+  const { t } = useTranslation();
+  const settings = useContext(WorkspaceSettingsContext);
+
   return (
     <div className="sb-footer">
-      <SidebarAccount />
+      <User placement="above" />
+      <Button
+        type="button"
+        variant="ghost"
+        size="large"
+        className="sb-footer__gear"
+        tooltip={t("sidebar.settings", "Settings")}
+        aria-label={t("sidebar.settings", "Settings")}
+        onClick={() => settings?.openTo("my-settings")}
+      >
+        <Settings size={18} className="tiptap-button-icon" />
+      </Button>
     </div>
   );
 });

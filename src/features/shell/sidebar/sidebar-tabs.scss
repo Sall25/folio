@@ -109,8 +109,29 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     }
   }
 
+  &__spacer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  &__inbox {
+    position: relative;
+    display: inline-flex;
+  }
+
+  &__dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tt-color-red-base);
+    box-shadow: 0 0 0 2px var(--tt-sidebar-bg-color);
+  }
+
   // [data-size] outranks the Button primitive's own "large" sizing.
-  &__collapse .tiptap-button[data-size],
+  &__icon-btn.tiptap-button[data-size],
   &__new.tiptap-button[data-size] {
     flex: none;
     width: 32px;
@@ -163,4 +184,10 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     transition-duration: 0s !important;
     transform: none !important;
   }
+}
+// Collapse / expand: the quiet double chevron, a touch smaller than the
+// other top-row icons.
+.sb-top__icon-btn.tiptap-button[data-size] .tiptap-button-icon.sb-top__chevrons {
+  width: 16px;
+  height: 16px;
 }

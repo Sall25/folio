@@ -1,31 +1,41 @@
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   SbCollapseIcon,
   SbExpandIcon,
+  SbInboxIcon,
 } from "src/components/tiptap-icons/sidebar-icons";
-import { memo } from "react";
-import { useTranslation } from "react-i18next";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   CardHeader,
   CardItemGroup,
 } from "src/components/tiptap-ui-primitive/card";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
+import { useNotificationState } from "src/features/inbox/notification/notification-context";
+import { useMyWorkspaceInvites } from "src/hooks/use-workspace-members";
+import { useMyInvites } from "src/hooks/use-teamspace-members";
+import { isDesktopApp } from "src/lib/desktop";
 import {
+  useEditorLayout,
   useEditorLayoutActions,
   useEditorLayoutState,
 } from "../context/editor-layout-context";
-import { User } from "./sidebar-user";
 import { NewPageButton } from "./new-page-button";
-import { isDesktopApp } from "src/lib/desktop";
 import "./sidebar-tabs.scss";
 
-// Top row: the space switcher, collapse, and New page. Below it the
-// navigation rows (sidebar-nav), where Search turns into the find input;
-// your account sits at the foot (sidebar-footer).
+// Top row: collapse on the left; Inbox and New page on the right. The
+// space switcher and your account are in the footer (sidebar-footer).
 export const SidebarHeader = memo(() => {
   const { t } = useTranslation();
   const { onCollapsedChange, collapseWithFloat } = useEditorLayoutActions();
   const { collapsed } = useEditorLayoutState();
+  const { sidebarView, setSidebarView } = useEditorLayout();
+
+  const { unreadCount } = useNotificationState();
+  const { data: invites = [] } = useMyWorkspaceInvites();
+  const { invites: teamspaceInvites } = useMyInvites();
+  const inboxCount = unreadCount + invites.length + teamspaceInvites.length;
+  const inboxLabel = t("sidebar.inbox", "Inbox");
 
   return (
     <CardHeader
@@ -47,25 +57,39 @@ export const SidebarHeader = memo(() => {
           style={{ paddingTop: 4 }}
           data-tauri-drag-region={isDesktopApp ? "" : undefined}
         >
-          <User />
-          {/* Revealed on hover/focus of the top row (always on touch). */}
-          <span className="sb-top__collapse">
-            <Button
-              variant="ghost"
-              size="large"
-              tooltip={collapsed ? t("sidebar.collapsed") : t("sidebar.expand")}
-              onClick={() => {
-                if (!collapsed) collapseWithFloat();
-                else onCollapsedChange(!collapsed);
-              }}
-            >
-              {collapsed ? (
-                <SbExpandIcon size={18} className="tiptap-button-icon" />
-              ) : (
-                <SbCollapseIcon size={18} className="tiptap-button-icon" />
-              )}
-            </Button>
-          </span>
+          <Button
+            variant="ghost"
+            size="large"
+            className="sb-top__icon-btn"
+            tooltip={collapsed ? t("sidebar.collapsed") : t("sidebar.expand")}
+            onClick={() => {
+              if (!collapsed) collapseWithFloat();
+              else onCollapsedChange(!collapsed);
+            }}
+          >
+            {collapsed ? (
+              <SbExpandIcon size={16} strokeWidth={1.6} className="tiptap-button-icon sb-top__chevrons" />
+            ) : (
+              <SbCollapseIcon size={16} strokeWidth={1.6} className="tiptap-button-icon sb-top__chevrons" />
+            )}
+          </Button>
+
+          <span className="sb-top__spacer" />
+
+          <Button
+            variant="ghost"
+            size="large"
+            className="sb-top__icon-btn"
+            data-active-state={sidebarView === "inbox" ? "on" : "off"}
+            aria-label={inboxCount > 0 ? `${inboxLabel} (${inboxCount})` : inboxLabel}
+            tooltip={inboxLabel}
+            onClick={() => setSidebarView("inbox")}
+          >
+            <span className="sb-top__inbox">
+              <SbInboxIcon size={18} className="tiptap-button-icon" />
+              {inboxCount > 0 && <span className="sb-top__dot" />}
+            </span>
+          </Button>
           <NewPageButton className="sb-top__new" />
         </div>
 

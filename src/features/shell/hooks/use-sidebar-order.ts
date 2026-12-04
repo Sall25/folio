@@ -142,10 +142,10 @@ export function buildCategoryByPageId(
 // The set of sections itself is fixed and closed — this only controls their
 // display order, client-only for now like everything else here.
 export const DEFAULT_SECTION_ORDER: SidebarSectionKey[] = [
-  "Recent",
   "Favorites",
   "Shared",
   "Private",
+  "Recent",
   "Rooms",
   "Teamspaces",
 ];

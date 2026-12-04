@@ -98,10 +98,13 @@ export function WorkspaceSwitcherPopover({
   anchorRef,
   open,
   onClose,
+  placement = "below",
 }: {
   anchorRef: React.RefObject<HTMLElement | null>;
   open: boolean;
   onClose: () => void;
+  /** "above" opens upward from the anchor's top edge (switcher in the footer). */
+  placement?: "below" | "above";
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -119,13 +122,23 @@ export function WorkspaceSwitcherPopover({
   const createWorkspace = useCreateWorkspace();
 
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!open || !anchorRef.current) return;
     const r = anchorRef.current.getBoundingClientRect();
-    setPos({ top: r.bottom + 6, left: r.left });
-  }, [open, anchorRef]);
+    // Measuring the anchor's box is the point of this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPos(
+      placement === "above"
+        ? { bottom: window.innerHeight - r.top + 6, left: r.left }
+        : { top: r.bottom + 6, left: r.left },
+    );
+  }, [open, anchorRef, placement]);
 
   useEffect(() => {
     if (!open) return;
@@ -264,7 +277,7 @@ export function WorkspaceSwitcherPopover({
     <Card
       ref={ref}
       className="ws-switch"
-      style={{ top: pos.top, left: pos.left }}
+      style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
       role="menu"
     >
       {header}
