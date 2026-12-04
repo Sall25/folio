@@ -108,7 +108,7 @@ export function IconPickerPopover({
           sideOffset={sideOffset}
           collisionPadding={8}
           avoidCollisions
-          style={{ zIndex: 999, ...contentStyle }}
+          style={{ zIndex: 9999, ...contentStyle }}
         >
           <IconPickerCard
             target={target}

@@ -10,6 +10,7 @@ export function PropertyEditPopover({ children }: { children: ReactNode }) {
       align="center"
       side="right"
       alignOffset={6}
+      zIndex={99991}
     >
       {children}
     </NavigableMenuItem>

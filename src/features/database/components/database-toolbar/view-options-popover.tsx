@@ -717,7 +717,10 @@ export function ViewOptionsPopover({
               setOpen(false);
               db.resetPanel();
             }}
-            onClose={closeControlled}
+            onClose={() => {
+              setOpen(false);
+              db.resetPanel();
+            }}
           />
         </PopoverContent>
       </PopoverPortal>

@@ -1,11 +1,17 @@
 .property-header-dropdown{
   border-radius: var(--tt-radius-md);
-  background-color: var(--tt-gray-light-50);
-  .dark & {
-    background-color: var(--tt-gray-dark-100);
-  }
   box-shadow: var(--tt-shadow-elevated-md);
   border: 1px solid var(--tt-border-color);
+  scrollbar-color: auto;
+  --scroll-fog-color: var(--white);
+  .dark & {
+     --scroll-fog-color: var(--black);
+  }
+  z-index: 9999 !important;
+  .tiptap-button-text{
+    color: var(--tt-text-primary);
+  }
+
 }
 
 // The ID property's prefix field (property-config-editor.tsx).

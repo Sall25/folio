@@ -1,28 +1,98 @@
+
+// .scroll-fog {
+//   position: sticky;
+//   width: 100%;
+//   height: var(--scroll-fog-height, 64px);
+//   pointer-events: none;
+//   z-index: 2;
+
+//   &[data-edge="top"] {
+//     top: 0;
+//     margin-bottom: calc(-1 * var(--scroll-fog-height, 64px));
+
+//     background:
+//       radial-gradient(
+//         ellipse 45% 100% at 15% 0%,
+//         color-mix(in srgb, var(--scroll-fog-color) 65%, transparent),
+//         transparent 100%
+//       ),
+//       radial-gradient(
+//         ellipse 55% 90% at 55% 0%,
+//         color-mix(in srgb, var(--scroll-fog-color) 85%, transparent),
+//         transparent 100%
+//       ),
+//       radial-gradient(
+//         ellipse 40% 100% at 95% 0%,
+//         color-mix(in srgb, var(--scroll-fog-color) 55%, transparent),
+//         transparent 100%
+//       ),
+//       linear-gradient(
+//         to bottom,
+//         var(--scroll-fog-color) 0%,
+//         color-mix(in srgb, var(--scroll-fog-color) 65%, transparent) 30%,
+//         transparent 100%
+//       );
+//   }
+
+//   &[data-edge="bottom"] {
+//     bottom: 0;
+//     margin-top: calc(-1 * var(--scroll-fog-height, 64px));
+
+//     background:
+//       radial-gradient(
+//         ellipse 45% 100% at 15% 100%,
+//         color-mix(in srgb, var(--scroll-fog-color) 65%, transparent),
+//         transparent 100%
+//       ),
+//       radial-gradient(
+//         ellipse 55% 90% at 55% 100%,
+//         color-mix(in srgb, var(--scroll-fog-color) 85%, transparent),
+//         transparent 100%
+//       ),
+//       radial-gradient(
+//         ellipse 40% 100% at 95% 100%,
+//         color-mix(in srgb, var(--scroll-fog-color) 55%, transparent),
+//         transparent 100%
+//       ),
+//       linear-gradient(
+//         to top,
+//         var(--scroll-fog-color) 0%,
+//         color-mix(in srgb, var(--scroll-fog-color) 65%, transparent) 30%,
+//         transparent 100%
+//       );
+//   }
+// }
+
 .scroll-fog {
   position: sticky;
-  width: 100%; // stretch even inside flex containers with align-items: flex-start
-  height: var(--scroll-fog-height, 28px);
+  width: 100%;
+  height: var(--scroll-fog-height, 48px);
   pointer-events: none;
   z-index: 2;
 
   &[data-edge="top"] {
     top: 0;
-    // negative margin pulls it out of flow so it overlays rows, not pushes them
-    margin-bottom: calc(-1 * var(--scroll-fog-height, 28px));
-    background: linear-gradient(
-      to bottom,
-      var(--scroll-fog-color, transparent),
-      transparent
+    margin-bottom: calc(-1 * var(--scroll-fog-height, 48px));
+
+    background: radial-gradient(
+      ellipse 100% 100% at 50% 0%,
+      var(--scroll-fog-color) 0%,
+      color-mix(in srgb, var(--scroll-fog-color) 80%, transparent) 45%,
+      color-mix(in srgb, var(--scroll-fog-color) 35%, transparent) 75%,
+      transparent 100%
     );
   }
 
   &[data-edge="bottom"] {
     bottom: 0;
-    margin-top: calc(-1 * var(--scroll-fog-height, 28px));
-    background: linear-gradient(
-      to top,
-      var(--scroll-fog-color, transparent),
-      transparent
+    margin-top: calc(-1 * var(--scroll-fog-height, 48px));
+
+    background: radial-gradient(
+      ellipse 100% 100% at 50% 100%,
+      var(--scroll-fog-color) 0%,
+      color-mix(in srgb, var(--scroll-fog-color) 80%, transparent) 45%,
+      color-mix(in srgb, var(--scroll-fog-color) 35%, transparent) 75%,
+      transparent 100%
     );
   }
 }

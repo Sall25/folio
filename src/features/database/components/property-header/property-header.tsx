@@ -16,12 +16,14 @@ import {
 import {
   Popover,
   PopoverContent,
+  PopoverPortal,
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   Card,
   CardBody,
+  CardHeader,
   CardItemGroup,
 } from "src/components/tiptap-ui-primitive/card";
 import { useDatabaseContext } from "../../context/database-context";
@@ -52,6 +54,7 @@ import { PropertyTypeList } from "./property-type-list";
 import { PropertyConfigEditor } from "./property-config-editor";
 import { IconPickerPopover } from "src/features/pages/cover";
 import { CalcMenuItem } from "../calc-menu-item";
+import { ScrollFog } from "src/components/tiptap-ui-primitive/scroll-frog";
 
 export function PropertyHeader({
   prop,
@@ -247,21 +250,22 @@ export function PropertyHeader({
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-          <PopoverContent
-            side="bottom"
-            align="start"
-            avoidCollisions
-            collisionPadding={8}
-          >
-            <Card
-              className="property-header-dropdown"
-              style={{
-                boxShadow: "var(--tt-shadow-elevated-md)",
-                minWidth: 180,
-              }}
+          <PopoverPortal container={document.getElementById("root")}>
+            <PopoverContent
+              side="right"
+              sideOffset={-20}
+              align="center"
+              avoidCollisions
+              collisionPadding={8}
+              style={{ zIndex: 9999 }}
             >
-              <CardBody style={{ scrollbarWidth: "thin" }}>
-                <CardItemGroup style={{ gap: 3 }}>
+              <Card
+                className="property-header-dropdown"
+                style={{
+                  minWidth: 180,
+                }}
+              >
+                <CardHeader style={{ border: "none" }}>
                   <CardItemGroup orientation="horizontal">
                     {/* Icon button → icon picker popover */}
                     <IconPickerPopover
@@ -362,110 +366,135 @@ export function PropertyHeader({
                       </CardItemGroup>
                     </>
                   )}
-
-                  <Spacer size={3} />
-                  <PropertyConfigEditor
-                    prop={prop}
-                    onClose={() => setOpen(false)}
+                </CardHeader>
+                <CardBody
+                  style={{
+                    // scrollbarWidth: "thin",
+                    maxHeight:
+                      "min(600px, var(--radix-popover-content-available-height))",
+                    width: "100%",
+                  }}
+                >
+                  <ScrollFog
+                    height={8}
+                    edge="top"
+                    color="var(--sidebar-fog-color)"
                   />
-                  <PropertyTypeChangePopover>
-                    <PropertyTypeList prop={prop} />
-                  </PropertyTypeChangePopover>
-                </CardItemGroup>
-                <Separator orientation="horizontal" />
-                <CardItemGroup style={{ gap: 3 }}>
-                  <FreezePropertyButton
-                    isFrozen={db.isFrozen(db.activeView.id, prop.id)}
-                    onFreeze={() => {
-                      const isFrozen = db.isFrozen(db.activeView.id, prop.id);
-                      db.freezeProperty(
-                        db.activeView.id,
-                        isFrozen ? null : prop.id,
-                      );
-                    }}
-                  />
-                  <HidePropertyButton
-                    onHide={() => db.hideProperty(db.activeView.id, prop.id)}
-                  />
-                  <UnwrapPropertyButton
-                    isUnwrapped={db.isUnwrapped(db.activeView.id, prop.id)}
-                    onUnwrap={() =>
-                      db.toggleUnwrapProperty(db.activeView.id, prop.id)
-                    }
-                  />
-                </CardItemGroup>
-                <CardItemGroup style={{ gap: 3 }}>
-                  <MenuRow
-                    Icon={ListFilter}
-                    label="Filter"
-                    onClick={addFilter}
-                  />
-                  <NavigableMenuItem Icon={SortAscIcon} label="Sort">
-                    <Card style={{ padding: "5px 10px" }}>
-                      <CardItemGroup>
-                        <MenuRow
-                          label="Ascending"
-                          selected={currentSort?.direction === "asc"}
-                          onClick={() => addSort("asc")}
-                        />
-                        <MenuRow
-                          label="Descending"
-                          selected={currentSort?.direction === "desc"}
-                          onClick={() => addSort("desc")}
-                        />
-                      </CardItemGroup>
-                    </Card>
-                  </NavigableMenuItem>
-                  {isGroupableProperty(prop.config.type) && (
-                    <MenuRow
-                      Icon={Group}
-                      label="Group"
-                      selected={
-                        (view as TableView | ListView | BoardView)
-                          .groupByPropertyId === prop.id
-                      }
-                      onClick={() => {
-                        const current = (view as TableView).groupByPropertyId;
-                        db.updateView(view.id, {
-                          groupByPropertyId:
-                            current === prop.id ? null : prop.id,
-                        } as Partial<DatabaseView>);
+                  <CardItemGroup style={{ gap: 3 }}>
+                    <Spacer size={3} />
+                    <PropertyConfigEditor
+                      prop={prop}
+                      onClose={() => setOpen(false)}
+                    />
+                    <PropertyTypeChangePopover>
+                      <PropertyTypeList prop={prop} />
+                    </PropertyTypeChangePopover>
+                  </CardItemGroup>
+                  <Separator orientation="horizontal" />
+                  <CardItemGroup style={{ gap: 3 }}>
+                    <FreezePropertyButton
+                      isFrozen={db.isFrozen(db.activeView.id, prop.id)}
+                      onFreeze={() => {
+                        const isFrozen = db.isFrozen(db.activeView.id, prop.id);
+                        db.freezeProperty(
+                          db.activeView.id,
+                          isFrozen ? null : prop.id,
+                        );
                       }}
                     />
-                  )}
-                  <CalcMenuItem
-                    prop={prop}
-                    calc={(view.calculations?.[prop.id] ?? "none") as CalcType}
-                    onChange={(c) =>
-                      db.updateView(view.id, {
-                        calculations: { ...view.calculations, [prop.id]: c },
-                      })
-                    }
-                  />
-                </CardItemGroup>
-
-                {prop.config.type !== "title" && (
-                  <CardItemGroup style={{ gap: 3 }}>
-                    <Separator orientation="horizontal" />
-                    <InsertPropertyButton
-                      side="left"
-                      onInsert={() => insertPropertyBeside("left")}
+                    <HidePropertyButton
+                      onHide={() => db.hideProperty(db.activeView.id, prop.id)}
                     />
-                    <InsertPropertyButton
-                      side="right"
-                      onInsert={() => insertPropertyBeside("right")}
-                    />
-                    <DuplicatePropertyButton
-                      onDuplicate={() => db.duplicateProperty(prop.id)}
-                    />
-                    <DeletePropertyButton
-                      onDelete={() => db.deleteProperty(prop.id)}
+                    <UnwrapPropertyButton
+                      isUnwrapped={db.isUnwrapped(db.activeView.id, prop.id)}
+                      onUnwrap={() =>
+                        db.toggleUnwrapProperty(db.activeView.id, prop.id)
+                      }
                     />
                   </CardItemGroup>
-                )}
-              </CardBody>
-            </Card>
-          </PopoverContent>
+                  <CardItemGroup style={{ gap: 3 }}>
+                    <MenuRow
+                      Icon={ListFilter}
+                      label="Filter"
+                      onClick={addFilter}
+                    />
+                    <NavigableMenuItem
+                      Icon={SortAscIcon}
+                      label="Sort"
+                      side="right"
+                      align="center"
+                      avoidCollisions
+                      collisionPadding={4}
+                      zIndex={99991}
+                    >
+                      <Card style={{ padding: "5px 10px" }}>
+                        <CardItemGroup>
+                          <MenuRow
+                            label="Ascending"
+                            selected={currentSort?.direction === "asc"}
+                            onClick={() => addSort("asc")}
+                          />
+                          <MenuRow
+                            label="Descending"
+                            selected={currentSort?.direction === "desc"}
+                            onClick={() => addSort("desc")}
+                          />
+                        </CardItemGroup>
+                      </Card>
+                    </NavigableMenuItem>
+                    {isGroupableProperty(prop.config.type) && (
+                      <MenuRow
+                        Icon={Group}
+                        label="Group"
+                        selected={
+                          (view as TableView | ListView | BoardView)
+                            .groupByPropertyId === prop.id
+                        }
+                        onClick={() => {
+                          const current = (view as TableView).groupByPropertyId;
+                          db.updateView(view.id, {
+                            groupByPropertyId:
+                              current === prop.id ? null : prop.id,
+                          } as Partial<DatabaseView>);
+                        }}
+                      />
+                    )}
+                    <CalcMenuItem
+                      prop={prop}
+                      calc={
+                        (view.calculations?.[prop.id] ?? "none") as CalcType
+                      }
+                      onChange={(c) =>
+                        db.updateView(view.id, {
+                          calculations: { ...view.calculations, [prop.id]: c },
+                        })
+                      }
+                    />
+                  </CardItemGroup>
+
+                  {prop.config.type !== "title" && (
+                    <CardItemGroup style={{ gap: 3 }}>
+                      <Separator orientation="horizontal" />
+                      <InsertPropertyButton
+                        side="left"
+                        onInsert={() => insertPropertyBeside("left")}
+                      />
+                      <InsertPropertyButton
+                        side="right"
+                        onInsert={() => insertPropertyBeside("right")}
+                      />
+                      <DuplicatePropertyButton
+                        onDuplicate={() => db.duplicateProperty(prop.id)}
+                      />
+                      <DeletePropertyButton
+                        onDelete={() => db.deleteProperty(prop.id)}
+                      />
+                    </CardItemGroup>
+                  )}
+                </CardBody>
+              </Card>
+            </PopoverContent>
+          </PopoverPortal>
         </Popover>
       )}
 

@@ -6,6 +6,9 @@
   box-sizing: border-box;
   border-top: 1px solid var(--tt-border-color-tint);
   box-shadow: 0 0 1px rgba(32, 33, 36, 0.2);
+  .dark & {
+     box-shadow: 0 0 1px rgba(157, 157, 158, 0.2);
+  }
   // Clear of the phone's home indicator.
   padding: 4px 5px calc(4px + env(safe-area-inset-bottom, 0px));
 }

@@ -466,11 +466,7 @@ export const SidebarBody = memo(() => {
           <>
             {!peeking && (
               <>
-                <ScrollFog
-                  height={8}
-                  edge="top"
-                  color="var(--sidebar-fog-color)"
-                />
+                <ScrollFog edge="top" color="var(--sidebar-fog-color)" />
                 <Spacer orientation="vertical" size={4} />
               </>
             )}
@@ -479,7 +475,6 @@ export const SidebarBody = memo(() => {
             {!peeking && (
               <ScrollFog
                 edge="bottom"
-                height={36}
                 color="var(--sidebar-fog-color)"
                 style={FOG_NO_SHRINK}
               />

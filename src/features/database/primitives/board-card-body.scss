@@ -1,14 +1,20 @@
+:root{
+  --tt-board-bg-color: var(--white);
+  --tt-board-shadow-sm: 0px 4px 12px 0px #19191907, 0px 1px 2px 0px #19191924;
+}
+.dark{
+  --tt-board-bg-color: #ffffff0e;
+  --tt-board-shadow-sm: 0px 2px 4px #19191914;
+}
 .db-board-card{
   opacity: 1;
   cursor: pointer;
   &[data-view-type="board"]{
-    border: 0.3px solid var(--tt-border-color);
-    background-color: var(--tt-bg-color);
-    .dark & {
-      background-color: color-mix(in srgb,  var(--tt-gray-dark-a-900) 7.5%, transparent);
-       border: 0.3px solid color-mix(in srgb,  var(--tt-gray-dark-500) 12.5%, transparent); //var(--tt-border-color);
-    }
+    background-color: var(--tt-board-bg-color);
+    box-shadow: var(--tt-board-shadow-sm), 0 0 0 1px #fffff315;
+  
   }
+  
 
   // Hover: the card lights up a little (a light wash in dark, a faint shade
   // in light), over whatever its background is.
@@ -30,35 +36,25 @@
   // white card with a 22% border; dark — a 20% card with a 24% border.
   &[data-view-type="board"][data-accent] {
     border: 1px solid
-      color-mix(in srgb, var(--card-accent) 22%, var(--tt-bg-color));
-    background-color: var(--tt-bg-color);
+      color-mix(in srgb, var(--card-accent) 18%, var(--tt-board-bg-color));
+    background-color: var(--tt-board-bg-color);
 
     .dark & {
       border: 1px solid
-        color-mix(in srgb, var(--card-accent) 24%, var(--tt-bg-color));
+        color-mix(in srgb, var(--card-accent) 22%, var(--tt-board-bg-color));
       background-color: color-mix(
         in srgb,
         var(--card-accent) 20%,
-        var(--tt-bg-color)
+        var(--tt-board-bg-color)
       );
     }
   }
 
-    // Notion's gallery card. Light: page colour, hairline ring, soft drop.
-  // Dark: the page lifted 5.5% toward white, a faint ring.
+    // gallery card.s
   &[data-view-type="gallery"] {
     height: 100% !important;
-    background-color: var(--tt-bg-color);
-    // A real border, inside the card: a 0 0 0 1px shadow ring sits outside
-    // it and was clipped wherever the card touches its scrolling container
-    // (the last row's bottom, the left side of a gallery in a column).
-    border: 1px solid rgba(15, 15, 15, 0.1);
-    box-shadow: 0 2px 4px rgba(15, 15, 15, 0.06);
-    .dark & {
-      background-color: color-mix(in srgb, #fff 5.5%, var(--tt-bg-color));
-      border-color: rgba(255, 255, 255, 0.075);
-      box-shadow: none;
-    }
+    background-color: var(--tt-board-bg-color);
+    box-shadow: var(--tt-board-shadow-sm), 0 0 0 1px #fffff315;
    
     &:hover {
       background-image: linear-gradient(rgba(55, 53, 47, 0.035), rgba(55, 53, 47, 0.035));
@@ -69,7 +65,7 @@
 
     // Cover: rounded on top like the card, hairline under it. It's an inset
     // shadow on the cover box, so an image that fills the box paints over it.
-    // It shows only around a fitted image or a gradient, as in Notion.
+    // It shows only around a fitted image or a gradient
     .db-board-card__cover,
     .db-board-card__placeholder {
       border-radius: var(--tt-radius-lg) var(--tt-radius-lg) 0 0;
@@ -81,20 +77,9 @@
   }
 
   &[data-view-type="calendar"]{
-    background-color: var(--tt-gray-light-50);
-    box-shadow: var(--tt-shadow-elevated-sm);
+    background-color: var(--tt-board-bg-color);
+    box-shadow: var(--tt-board-shadow-sm);
     height: 100% !important;
-    .dark & {
-      background-color: var(--tt-gray-dark-100);
-      box-shadow: none;
-    }
-  }
-  &[data-view-type="calendar"]{
-    box-shadow: var(--tt-shadow-elevated-sm);
-     .dark & {
-      background-color: var(--tt-gray-dark-200);
-      box-shadow: none;
-    }
   }
 
   &[data-dragging="true"]{

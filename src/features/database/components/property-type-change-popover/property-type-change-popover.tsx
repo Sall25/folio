@@ -14,12 +14,12 @@ export function PropertyTypeChangePopover({
       Icon={ArrowLeftRight}
       label="Change type"
       side="right"
-      align="start"
+      align="center"
       avoidCollisions
       collisionPadding={4}
+      zIndex={99991}
     >
       <Card
-        className="property-type-change-popover-card"
         style={{
           boxShadow: "var(--tt-shadow-elevated-md)",
           padding: "2px 10px",

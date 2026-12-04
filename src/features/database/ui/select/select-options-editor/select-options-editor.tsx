@@ -137,8 +137,15 @@ export function SelectOptionsEditor({
   };
 
   return (
-    <Card style={{ padding: "5px 10px", borderRadius: "var(--tt-radius-sm)" }}>
-      <CardItemGroup>
+    <Card
+      style={{
+        padding: "5px 10px",
+        borderRadius: "var(--tt-radius-sm)",
+        zIndex: 99991,
+        minWidth: 300,
+      }}
+    >
+      <CardItemGroup style={{ width: "100%" }}>
         <SortDropdown sort={sort} onSelect={(s) => setSort(s as SortType)} />
       </CardItemGroup>
 
@@ -235,18 +242,20 @@ export function SelectOptionsEditor({
                     <ChevronRight className="tiptap-button-icon-sub" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverPortal>
+                <PopoverPortal container={document.getElementById("root")}>
                   <PopoverContent
-                    side="top"
+                    side="right"
                     align="center"
-                    style={{ zIndex: 1000 }}
+                    collisionPadding={8}
+                    avoidCollisions
+                    style={{ zIndex: 99991 }}
                   >
                     <Card
                       style={{
                         gap: 2,
                         justifyContent: "flex-start",
                         alignItems: "flex-start",
-                        minWidth: 260,
+                        minWidth: 300,
                         borderRadius: "var(--tt-radius-sm)",
                       }}
                     >

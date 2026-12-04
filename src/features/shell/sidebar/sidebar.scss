@@ -69,6 +69,10 @@
   }
 }
 .sidebar {
+  --scroll-fog-color: var(--white);
+  .dark & {
+     --scroll-fog-color: var(--black);
+  }
   .sidebar-collapse-toggle {
     opacity: 0;
     transition: opacity 0.12s ease;

@@ -22,6 +22,11 @@ export function CalcMenuItem({
       Icon={Sigma}
       label="Calculate"
       sub={calc === "none" ? undefined : CALC_LABEL[calc]}
+      side="right"
+      align="center"
+      avoidCollisions
+      collisionPadding={4}
+      zIndex={99991}
     >
       <Card style={{ padding: 5, minWidth: 180 }}>
         <CardItemGroup>

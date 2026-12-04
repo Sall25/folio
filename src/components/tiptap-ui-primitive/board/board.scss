@@ -6,6 +6,7 @@
 
 .tiptap-board {
   --tt-board-gutter: 14px;
+  --tt-board-shadow-sm: 0px 2px 4px #19191914;
 
   position: relative;
   display: flex;
@@ -17,6 +18,9 @@
     border-radius: var(--tt-radius-lg, 10px);
 //    border: 0.5px solid var(--tt-border-color, rgba(0, 0, 0, 0.08));
     background: var(--tiptap-card-bg-color, #fff);
+    .dark & {
+      box-shadow: var(--tt-board-shadow-sm), 0 0 0 1px #fffff315;
+    }
   }
 
   &[data-interactive] {
