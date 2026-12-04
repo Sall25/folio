@@ -15,6 +15,8 @@ import {
   makeNotification,
   type NotificationRecord,
 } from "src/api/notifications";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "src/lib/queryKeys";
 import { supabase } from "src/api/supabase-client";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { usePagesBase } from "src/hooks/use-pages";
@@ -255,6 +257,35 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const { all: rooms, isLoading: roomsLoading } = useChatRooms();
   const settings = person?.notificationSettings;
 
+  // A notification can point at a page this device's page list doesn't hold
+  // yet: the page was made or shared after the list was fetched (nothing
+  // pushes new pages to it). Judged by that stale list it looked like it
+  // belonged to another workspace, and only showed once you opened the page
+  // (which loads it into the list). So when one arrives, the list is fetched
+  // again first, and the notification waits for the answer. Whatever is still
+  // missing after that really is somewhere else.
+  const qc = useQueryClient();
+  const refreshedFor = useRef<Set<string>>(new Set());
+  const [refreshed, setRefreshed] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!pages || !workspaceId) return;
+    const have = new Set(pages.map((p) => p.id));
+    const missing = [
+      ...new Set(
+        notifications
+          .map((n) => n.sourcePageId)
+          .filter((id): id is string => id != null)
+          .map(String),
+      ),
+    ].filter((id) => !have.has(id) && !refreshedFor.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => refreshedFor.current.add(id));
+    void qc
+      .invalidateQueries({ queryKey: queryKeys.pages.lists(workspaceId) })
+      .catch(() => {})
+      .finally(() => setRefreshed((prev) => new Set([...prev, ...missing])));
+  }, [notifications, pages, workspaceId, qc]);
+
   const { here, elsewhere } = useMemo(() => {
     // Until pages and rooms have loaded there's no telling — show nothing
     // rather than a badge that jumps.
@@ -279,10 +310,24 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const elsewhere: Notification[] = [];
     for (const n of notifications) {
       if (settings?.[n.type] === false) continue; // turned off in settings
-      (isHere(n) ? here : elsewhere).push(n);
+      if (isHere(n)) here.push(n);
+      else if (
+        n.sourcePageId != null &&
+        !refreshed.has(String(n.sourcePageId))
+      ) {
+        continue; // the page list is being fetched again: not decided yet
+      } else elsewhere.push(n);
     }
     return { here, elsewhere };
-  }, [notifications, pages, rooms, roomsLoading, workspaceId, settings]);
+  }, [
+    notifications,
+    pages,
+    rooms,
+    roomsLoading,
+    workspaceId,
+    settings,
+    refreshed,
+  ]);
 
   const hereRef = useRef(here);
   useEffect(() => {
