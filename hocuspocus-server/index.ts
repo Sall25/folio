@@ -5,8 +5,10 @@ import { SQLite } from "@hocuspocus/extension-sqlite";
 import { TiptapTransformer } from "@hocuspocus/transformer";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import * as Y from "yjs";
+import { randomUUID } from "node:crypto";
 import { seedExtensions } from "./seed-schema";
 import { dedupeOwnDatabases, restoreOwnDatabases } from "./dedupe-databases";
+import { findUserMentions } from "./page-mentions";
 
 // Guarantee the doc has a title as its first child. The client used to insert
 // this; now the server owns it, so every page is seeded with a title present.
@@ -214,6 +216,98 @@ interface AuthContext {
   access: CollabAccess;
 }
 
+// ── Mention notifications ────────────────────────────────────────────────────
+// A person mentioned in a page is told by the SERVER, when the doc is saved,
+// whoever has the page open. (The writer's browser used to send it, so it was
+// lost if that tab closed first, and the mentioned person saw it only once
+// they opened the page themselves.)
+//
+// Only mentions ADDED while the doc is loaded notify: the chips already in it
+// when it loaded are remembered, so a page from before this shipped doesn't
+// notify everyone it ever mentioned on its first edit. Per chip, once: the
+// notification's dedup key is the one the browser uses too, so the two never
+// double up.
+const knownMentionChips = new Map<string, Set<string>>();
+
+async function notifyNewMentions(
+  documentName: string,
+  pageId: string,
+  document: Y.Doc,
+  actorId: string | null,
+) {
+  const known = knownMentionChips.get(documentName);
+  if (!known) return; // not snapshotted (afterLoadDocument): don't guess
+  const fresh = findUserMentions(document.getXmlFragment("default")).filter(
+    (m) => !known.has(m.nodeId),
+  );
+  if (fresh.length === 0) return;
+  fresh.forEach((m) => known.add(m.nodeId));
+
+  const pageRows = await sb<{ title: string | null }[]>(
+    `/pages?id=eq.${encodeURIComponent(pageId)}&select=title`,
+  );
+  const pageTitle = pageRows?.[0]?.title?.trim() || null;
+  let actorName: string | null = null;
+  if (actorId) {
+    const people = await sb<{ name: string | null }[]>(
+      `/people?id=eq.${encodeURIComponent(actorId)}&select=name`,
+    );
+    actorName = people?.[0]?.name ?? null;
+  }
+  const where = pageTitle ?? "a page";
+
+  for (const m of fresh) {
+    try {
+      // Only someone who can open the page can be told about it.
+      const access = await sbStrict<string | null>(
+        `/rpc/collab_page_access?p_id=${encodeURIComponent(
+          pageId,
+        )}&person=${encodeURIComponent(m.personId)}`,
+      );
+      if (access !== "edit" && access !== "view") continue;
+
+      const res = await fetch(`${REST}/notifications`, {
+        method: "POST",
+        headers: {
+          apikey: SERVICE_ROLE!,
+          Authorization: `Bearer ${SERVICE_ROLE!}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          id: randomUUID(),
+          recipient_id: m.personId,
+          actor_id: actorId,
+          type: "user-mention",
+          title: actorName
+            ? `${actorName} mentioned you in ${where}`
+            : `You were mentioned in ${where}`,
+          message: m.context || `You were mentioned in ${where}.`,
+          read: false,
+          source_page_id: pageId,
+          source_page_title: pageTitle,
+          target_node_id: m.nodeId,
+          mention_id: m.personId,
+          mention_label: m.label,
+          dedup_key: `user-mention:${m.personId}:${m.nodeId}`,
+          created_at: Date.now(),
+        }),
+      });
+      // 409: already sent (by the browser, or an earlier save). Fine.
+      if (!res.ok && res.status !== 409) {
+        console.error(
+          `[mentions] insert ${res.status} for ${m.personId} on ${pageId}: ${await res.text()}`,
+        );
+        // Not sent: forget the chip so the next save tries again.
+        known.delete(m.nodeId);
+      }
+    } catch (err) {
+      console.error(`[mentions] failed for ${m.personId} on ${pageId}:`, err);
+      known.delete(m.nodeId);
+    }
+  }
+}
+
 const server = new Server<AuthContext>({
   port: Number(process.env.PORT ?? 1234),
 
@@ -302,6 +396,19 @@ const server = new Server<AuthContext>({
     const pageId = documentName.startsWith("page:")
       ? documentName.slice("page:".length)
       : documentName;
+    // The chips already here don't notify anyone (see notifyNewMentions).
+    try {
+      knownMentionChips.set(
+        documentName,
+        new Set(
+          findUserMentions(document.getXmlFragment("default")).map(
+            (m) => m.nodeId,
+          ),
+        ),
+      );
+    } catch (err) {
+      console.error(`[mentions] snapshot failed for ${documentName}:`, err);
+    }
     try {
       const sources = await sb<{ id: string }[]>(
         `/data_sources?page_id=eq.${encodeURIComponent(pageId)}&select=id`,
@@ -406,7 +513,12 @@ const server = new Server<AuthContext>({
   // ephemeral (wiped on every redeploy/restart). Writing content here makes
   // Supabase the source of truth again, so a lost SQLite re-seeds from CURRENT
   // content (via onLoadDocument) instead of stale creation-time content.
-  async onStoreDocument({ documentName, document }) {
+  // The doc left memory: forget its mention chips.
+  async afterUnloadDocument({ documentName }) {
+    knownMentionChips.delete(documentName);
+  },
+
+  async onStoreDocument({ documentName, document, lastContext }) {
     const pageId = documentName.startsWith("page:")
       ? documentName.slice("page:".length)
       : documentName;
@@ -442,6 +554,16 @@ const server = new Server<AuthContext>({
         err,
       );
     }
+
+    // Tell the people newly mentioned. Never blocks or fails the save.
+    void notifyNewMentions(
+      documentName,
+      pageId,
+      document,
+      lastContext?.personId ?? null,
+    ).catch((err) =>
+      console.error(`[mentions] ${documentName}:`, err),
+    );
 
     try {
       const res = await fetch(
