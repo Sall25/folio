@@ -29,9 +29,16 @@ interface GreetingProps {
   className?: string;
   /** A smaller line without the emoji (home's top of page). */
   compact?: boolean;
+  /** Show the time-of-day emoji before the line (default true). */
+  emoji?: boolean;
 }
 
-export function Greeting({ name, className, compact = false }: GreetingProps) {
+export function Greeting({
+  name,
+  className,
+  compact = false,
+  emoji = true,
+}: GreetingProps) {
   const { t } = useTranslation();
   const [period, setPeriod] = useState(getPeriod);
   const [appearance] = useAppearance();
@@ -65,7 +72,7 @@ export function Greeting({ name, className, compact = false }: GreetingProps) {
         .filter(Boolean)
         .join(" ")}
     >
-      {!compact && (
+      {!compact && emoji && (
         <span className="greeting__emoji" aria-hidden="true">
           {EMOJI[period]}
         </span>

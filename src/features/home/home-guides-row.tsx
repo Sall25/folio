@@ -2,6 +2,7 @@ import { memo, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
+  Group,
   Check,
   Database,
   Layers,
@@ -9,7 +10,6 @@ import {
   Play,
   UsersRound,
 } from "src/components/icons";
-import { Boxes } from "lucide-react";
 import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
 import type { GuideIcon, HomeGuide } from "./home-guides";
 import "./home-recent-row.scss";
@@ -19,7 +19,7 @@ import "./home-guides-row.scss";
 // position in the row (home-guides-row.scss).
 const GLYPH: Record<GuideIcon, ComponentType<{ size?: number }>> = {
   start: Play,
-  blocks: Boxes,
+  blocks: Group,
   databases: Database,
   collaborate: UsersRound,
   button: MousePointerClick,

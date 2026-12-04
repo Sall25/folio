@@ -88,6 +88,12 @@
     gap: 10px;
   }
 
+  // Centred, with no emoji (home-page-content.tsx).
+  &__greeting {
+    text-align: center;
+    margin-inline: auto;
+  }
+
   &__greeting.retro{
     font-family: "Space Grotesk", system-ui, sans-serif !important;
   }
@@ -716,4 +722,9 @@
       3px 3px 0 0 var(--theme-accent),
       6px 6px 0 0 #111111;
   }
+}
+// The retro greeting's hand-drawn stroke follows the centred line.
+:root[data-theme="retro"] .home-dense__greeting::after {
+  left: 50%;
+  margin-left: -75px;
 }
