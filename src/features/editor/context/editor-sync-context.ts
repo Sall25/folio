@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { CollabIssue } from "../hooks/use-collab-doc";
 
 // True while the active page's collaborative doc is still connecting/syncing
 // (the window between switching to a page and its Yjs doc being ready). The
@@ -14,11 +15,14 @@ export const EditorSyncContext = createContext<{
   isSyncing: boolean;
   unavailableOffline: boolean;
   stalled: boolean;
+  /** What the server said when it stalled (see use-collab-doc). */
+  issue: CollabIssue | null;
   retry: () => void;
 }>({
   isSyncing: false,
   unavailableOffline: false,
   stalled: false,
+  issue: null,
   retry: () => {},
 });
 

@@ -381,8 +381,15 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     [dataSources],
   );
 
-  const { ydoc, provider, isSynced, unavailableOffline, stalled, retry } =
-    useCollabDoc(activePage ?? null);
+  const {
+    ydoc,
+    provider,
+    isSynced,
+    unavailableOffline,
+    stalled,
+    issue,
+    retry,
+  } = useCollabDoc(activePage ?? null);
 
   useWhyDidYouRender("editor-provider", {
     extensions,
@@ -401,7 +408,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   return (
     <EditorSyncContext.Provider
-      value={{ isSyncing, unavailableOffline, stalled, retry }}
+      value={{ isSyncing, unavailableOffline, stalled, issue, retry }}
     >
       <EditorRefsContext.Provider value={refsRef}>
         <CollabProviderContext.Provider value={provider ?? null}>

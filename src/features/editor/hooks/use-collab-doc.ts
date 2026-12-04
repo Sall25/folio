@@ -38,6 +38,29 @@ const CACHE_ORIGIN = "offline-cache";
 const AUTH_RETRY_MS = 3000;
 const AUTH_RETRY_MAX_MS = 60_000;
 
+/** Why a page can't be reached, when the connection says. Reasons come from
+ *  what the page server actually answered, not guessed from the delay. */
+export type CollabIssueKind =
+  | "denied" // the server checked and refused access to this page
+  | "session" // the server rejected the sign-in token
+  | "backend" // the server couldn't reach its own database to check
+  | "unreachable" // the connection to the server closed / never opened
+  | "config"; // this build has no server address
+
+export interface CollabIssue {
+  kind: CollabIssueKind;
+  /** Close code, for "unreachable". */
+  code?: number;
+}
+
+/** What the server's refusal means (see onAuthenticate in hocuspocus-server). */
+function issueFromAuthReason(reason: string | undefined): CollabIssue {
+  const r = (reason ?? "").toLowerCase();
+  if (r.includes("not authorized")) return { kind: "denied" };
+  if (r.includes("backend")) return { kind: "backend" };
+  return { kind: "session" };
+}
+
 /** Where the doc currently shown came from. */
 export type CollabDocSource = "server" | "cache";
 
@@ -56,6 +79,8 @@ interface UseCollabDocResult {
    *  offline or showing the skeleton forever. Clears by itself if the page
    *  arrives later. */
   stalled: boolean;
+  /** What the server said when it stalled, if it said anything. */
+  issue: CollabIssue | null;
   /** Start over with a fresh connection. */
   retry: () => void;
 }
@@ -111,6 +136,10 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
   const [unavailableFor, setUnavailableFor] =
     useState<HocuspocusProvider | null>(null);
   const [stalledFor, setStalledFor] = useState<HocuspocusProvider | null>(null);
+  const [issueFor, setIssueFor] = useState<{
+    provider: HocuspocusProvider;
+    issue: CollabIssue;
+  } | null>(null);
   // Bumped by retry(): a new provider, a new connection.
   const [attempt, setAttempt] = useState(0);
 
@@ -125,6 +154,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       setReady(null);
       setUnavailableFor(null);
       setStalledFor(null);
+      setIssueFor(null);
       return;
     }
 
@@ -143,6 +173,10 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     const untrack = trackProvider(provider);
 
     setDoc({ ydoc, provider });
+    if (!HOCUSPOCUS_URL) {
+      console.error("[collab] VITE_HOCUSPOCUS_URL is not set in this build.");
+      setIssueFor({ provider, issue: { kind: "config" } });
+    }
 
     let disposed = false;
     // Connected and synced right now (edits go straight to the server).
@@ -254,6 +288,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       setReady({ provider, source: "server" });
       setUnavailableFor((prev) => (prev === provider ? null : prev));
       setStalledFor((prev) => (prev === provider ? null : prev));
+      setIssueFor((prev) => (prev?.provider === provider ? null : prev));
       scheduleSave();
       // Unsent edits went out with this sync — once the connection has held
       // for a moment, the local copy is no longer dirty.
@@ -291,7 +326,12 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     // than waiting out the timeout, and connect again later: the provider
     // won't on its own. Reconnecting the same provider keeps the doc and the
     // editor (no skeleton) and signs in with a fresh token.
-    const handleAuthFailed = () => {
+    const handleAuthFailed = (data?: { reason?: string }) => {
+      const issue = issueFromAuthReason(data?.reason);
+      console.warn(
+        `[collab] page:${pageId} refused by the server (${issue.kind}): ${data?.reason ?? "no reason given"}`,
+      );
+      setIssueFor({ provider, issue });
       fallBackToCache();
       if (disposed || authRetryTimer !== null) return;
       const delay = Math.min(
@@ -306,7 +346,21 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       }, delay);
     };
 
+    // The connection closed. Auth refusals close it too, and say why: they
+    // keep their own reason. Otherwise this is the server not answering.
+    const handleClose = (data?: { event?: { code?: number } }) => {
+      if (disposed || liveSynced) return;
+      const code = data?.event?.code;
+      console.warn(`[collab] page:${pageId} connection closed (code ${code})`);
+      setIssueFor((prev) =>
+        prev?.provider === provider && prev.issue.kind !== "unreachable"
+          ? prev
+          : { provider, issue: { kind: "unreachable", code } },
+      );
+    };
+
     provider.on("synced", handleSynced);
+    provider.on("close", handleClose);
     provider.on("status", handleStatus);
     provider.on("authenticationFailed", handleAuthFailed);
     ydoc.on("update", handleUpdate);
@@ -319,6 +373,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
       provider.off("synced", handleSynced);
+      provider.off("close", handleClose);
       provider.off("status", handleStatus);
       provider.off("authenticationFailed", handleAuthFailed);
       ydoc.off("update", handleUpdate);
@@ -338,6 +393,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       setReady((prev) => (prev?.provider === provider ? null : prev));
       setUnavailableFor((prev) => (prev === provider ? null : prev));
       setStalledFor((prev) => (prev === provider ? null : prev));
+      setIssueFor((prev) => (prev?.provider === provider ? null : prev));
     };
   }, [pageId, signedIn, personId, attempt]);
 
@@ -349,6 +405,10 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     !unavailableOffline &&
     stalledFor !== null &&
     stalledFor === doc.provider;
+  const issue =
+    stalled && issueFor !== null && issueFor.provider === doc.provider
+      ? issueFor.issue
+      : null;
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   return {
@@ -358,6 +418,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     source: ready && ready.provider === doc.provider ? ready.source : null,
     unavailableOffline,
     stalled,
+    issue,
     retry,
   };
 }

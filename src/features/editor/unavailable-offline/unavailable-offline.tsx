@@ -1,6 +1,7 @@
 import { CloudOff, RefreshCw } from "src/components/icons";
 import { useTranslation } from "react-i18next";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import type { CollabIssue } from "../hooks/use-collab-doc";
 import "./unavailable-offline.scss";
 
 // Shown instead of the editor when the page can't be opened:
@@ -13,9 +14,13 @@ import "./unavailable-offline.scss";
 // away by itself once the page loads.
 export function UnavailableOffline({
   stalled = false,
+  issue = null,
   onRetry,
 }: {
   stalled?: boolean;
+  /** What the server actually said, when it did: shown in place of the
+   *  generic "it may be waking up". */
+  issue?: CollabIssue | null;
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
@@ -26,7 +31,13 @@ export function UnavailableOffline({
         {stalled ? t("offline.stalled.title") : t("offline.unavailable.title")}
       </p>
       <p className="unavailable-offline__body">
-        {stalled ? t("offline.stalled.body") : t("offline.unavailable.body")}
+        {stalled
+          ? issue
+            ? t(`offline.stalled.issue.${issue.kind}`, {
+                code: issue.code ?? "?",
+              })
+            : t("offline.stalled.body")
+          : t("offline.unavailable.body")}
       </p>
       {stalled && onRetry && (
         <Button

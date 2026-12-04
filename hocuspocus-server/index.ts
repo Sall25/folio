@@ -106,7 +106,28 @@ async function sb<T>(pathAndQuery: string): Promise<T | null> {
       Authorization: `Bearer ${SERVICE_ROLE!}`,
     },
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // Not a "no": the database failed to answer. Say so in the logs instead
+    // of handing back null, which callers read as "nothing there".
+    console.warn(`[sb] ${res.status} on ${pathAndQuery.split("?")[0]}`);
+    return null;
+  }
+  return res.json() as Promise<T>;
+}
+
+/** Like sb(), but a failure throws instead of reading as "nothing there".
+ *  For access decisions: a database that didn't answer is not a denial. */
+async function sbStrict<T>(pathAndQuery: string): Promise<T> {
+  const res = await fetch(`${REST}${pathAndQuery}`, {
+    headers: {
+      apikey: SERVICE_ROLE!,
+      Authorization: `Bearer ${SERVICE_ROLE!}`,
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase ${res.status} on ${pathAndQuery.split("?")[0]}`);
+  }
   return res.json() as Promise<T>;
 }
 
@@ -332,6 +353,13 @@ const server = new Server<AuthContext>({
       personId = payload.sub;
     } catch (err) {
       console.error("[onAuthenticate] JWT verify failed:", err);
+      // The keys couldn't be fetched (timeout, network): that's the backend,
+      // not a bad token. An expired or forged token is a real "not
+      // authenticated".
+      const code = String((err as { code?: string })?.code ?? "");
+      if (code.startsWith("ERR_JWKS") && code !== "ERR_JWKS_NO_MATCHING_KEY") {
+        throw new Error("Backend unavailable.");
+      }
       throw new Error("Not authenticated.");
     }
 
@@ -342,13 +370,24 @@ const server = new Server<AuthContext>({
     // The DB decides the access LEVEL with the same rules as page RLS:
     // owner / teamspace member / edit role → 'edit'; view or comment role,
     // public view → 'view'; otherwise null (no access).
-    const access = await sb<string | null>(
-      `/rpc/collab_page_access?p_id=${encodeURIComponent(
-        pageId,
-      )}&person=${encodeURIComponent(personId)}`,
-    );
+    let access: string | null;
+    try {
+      access = await sbStrict<string | null>(
+        `/rpc/collab_page_access?p_id=${encodeURIComponent(
+          pageId,
+        )}&person=${encodeURIComponent(personId)}`,
+      );
+    } catch (err) {
+      // The database didn't answer: that is NOT "you have no access", and the
+      // client must not be told it is.
+      console.error("[onAuthenticate] access check failed:", err);
+      throw new Error("Backend unavailable.");
+    }
 
     if (access !== "edit" && access !== "view") {
+      console.warn(
+        `[onAuthenticate] denied ${personId} on ${pageId} (access=${String(access)})`,
+      );
       throw new Error("Not authorized for this page.");
     }
 

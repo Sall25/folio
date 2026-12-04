@@ -2441,5 +2441,10 @@
   "presence": {
     "hereNow": "{{count}} here now"
   },
-  "inbox.readMore": "Read more…"
+  "inbox.readMore": "Read more…",
+  "offline.stalled.issue.denied": "The page server refused access to this page. If it was just created it may still be getting set up and Folio keeps trying; otherwise ask the owner to share it with you.",
+  "offline.stalled.issue.session": "The page server rejected your sign-in. Folio keeps trying; if it doesn't recover, sign out and back in.",
+  "offline.stalled.issue.backend": "The page server couldn't check your access because its own database didn't answer. Folio keeps trying.",
+  "offline.stalled.issue.unreachable": "No connection to the page server (it closed with code {{code}}). It may be waking up, or a network or firewall is blocking it. Folio keeps trying.",
+  "offline.stalled.issue.config": "This build has no page server address set (VITE_HOCUSPOCUS_URL)."
 }
