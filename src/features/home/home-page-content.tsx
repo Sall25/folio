@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Page } from "src/types";
 import { useTranslation } from "react-i18next";
+import { Building2, Users } from "src/components/icons";
 import { useRecentPages } from "src/hooks/use-pages";
 import { useActivePageActions } from "../pages/context/active-page-context";
 import { HOME_GUIDES, type HomeGuide } from "./home-guides";
@@ -13,6 +14,7 @@ import { useIsMobile } from "src/hooks/use-breakpoint";
 import { useTeamspacePins } from "src/hooks/use-teamspace-pins";
 import { HomeRecentRow } from "./home-recent-row";
 import { HomeGuidesRow } from "./home-guides-row";
+import { HomeViewsSection } from "./home-views/home-views-section";
 import { useGuidesRead } from "./use-guides-read";
 import { TeamspaceHero } from "./teamspace-hero";
 import { useSpaceAccent } from "../shell/space-accent/space-accent";
@@ -34,6 +36,7 @@ const PINNED_MAX = 12;
 const RECENT_ROW = 12;
 
 export function HomePageContent({ userName }: { userName?: string }) {
+  const { t } = useTranslation();
   const { data, isPending } = useRecentPages();
   const { setActivePageId } = useActivePageActions();
   const { collapsed: sidebarCollapsed, expandedWidth } = useEditorLayout();
@@ -153,17 +156,31 @@ export function HomePageContent({ userName }: { userName?: string }) {
             onOpen={openGuideCard}
           />
 
+          <HomeViewsSection />
+
           {bannerPage && (
-            <TeamspaceHero
-              teamspaceId={teamspaceId}
-              page={bannerPage}
-              pinned={pinned}
-              subpages={subpages}
-              pageCount={pages.length}
-              lastEdited={
-                pages[0] ? (pages[0].updatedAt ?? pages[0].createdAt) : null
-              }
-            />
+            <section className="home-recent" aria-labelledby="home-space-title">
+              <h2 id="home-space-title" className="home-recent__title">
+                {teamspaceId ? (
+                  <Users size={15} aria-hidden />
+                ) : (
+                  <Building2 size={15} aria-hidden />
+                )}
+                {teamspaceId
+                  ? t("home.spaceLabel.teamspace", "Teamspace")
+                  : t("home.spaceLabel.workspace", "Workspace")}
+              </h2>
+              <TeamspaceHero
+                teamspaceId={teamspaceId}
+                page={bannerPage}
+                pinned={pinned}
+                subpages={subpages}
+                pageCount={pages.length}
+                lastEdited={
+                  pages[0] ? (pages[0].updatedAt ?? pages[0].createdAt) : null
+                }
+              />
+            </section>
           )}
         </div>
       </div>

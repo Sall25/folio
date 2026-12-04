@@ -11,6 +11,8 @@ import {
   Eye,
   Link,
   Maximize2,
+  Pin,
+  PinOff,
   SlidersHorizontal,
   Trash2,
 } from "src/components/icons";
@@ -32,6 +34,9 @@ interface ViewNamePopoverProps {
   onOpenAsFullPage?: () => void;
   onShowDatabaseTitle?: () => void;
   onDuplicate?: () => void;
+  /** Pin this view to Home (or take it off): shown when given. */
+  onTogglePin?: () => void;
+  pinned?: boolean;
   onDelete?: () => void;
   canDelete?: boolean;
   active?: boolean;
@@ -46,6 +51,8 @@ export function ViewPopover({
   onOpenAsFullPage,
   onShowDatabaseTitle,
   onDuplicate,
+  onTogglePin,
+  pinned = false,
   onDelete,
   canDelete = true,
   active = false,
@@ -131,6 +138,20 @@ export function ViewPopover({
 
             <Separator orientation="horizontal" className="sep" />
 
+            {onTogglePin && (
+              <MenuRow
+                Icon={pinned ? PinOff : Pin}
+                label={
+                  pinned
+                    ? t("database.views.unpinFromHome", "Unpin from Home")
+                    : t("database.views.pinToHome", "Pin to Home")
+                }
+                onClick={() => {
+                  onTogglePin();
+                  close();
+                }}
+              />
+            )}
             <MenuRow
               Icon={DuplicateIcon}
               label={t("database.views.duplicate")}

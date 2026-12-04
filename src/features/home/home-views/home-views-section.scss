@@ -1,0 +1,242 @@
+// Home views (home-views-section.tsx). The section heading comes from
+// home-recent-row.scss.
+
+.home-views {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__add.tiptap-button {
+    height: 28px;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__picker {
+    display: flex;
+    flex-direction: column;
+    width: 320px;
+    max-width: 90vw;
+    max-height: 300px;
+    padding: 6px;
+    overflow-y: auto;
+  }
+
+  &__picker-row.tiptap-button {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  &__picker-none {
+    margin: 0;
+    padding: 12px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+}
+
+// One pinned view: head, its first rows, foot.
+.home-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--tt-border-color-tint);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px 8px 18px;
+  }
+
+  &__title {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tt-theme-text, var(--tt-text-primary));
+    cursor: pointer;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover > span {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  &__unpin.tiptap-button {
+    flex: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  &:hover &__unpin.tiptap-button,
+  &__unpin.tiptap-button:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    &__unpin.tiptap-button {
+      opacity: 1;
+    }
+  }
+
+  &__rows {
+    margin: 0;
+    padding: 0 10px;
+    list-style: none;
+
+    li + li {
+      border-top: 1px solid var(--tt-border-color-tint);
+    }
+  }
+
+  &__row {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: -2px;
+    }
+  }
+
+  &__id {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tt-text-secondary);
+  }
+
+  &__row-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--tt-theme-text, var(--tt-text-primary));
+  }
+
+  &__tags {
+    flex: none;
+    display: inline-flex;
+    gap: 6px;
+    max-width: 45%;
+    overflow: hidden;
+  }
+
+  &__tag {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    color: var(--tt-text-secondary);
+  }
+
+  &__none {
+    margin: 0;
+    padding: 18px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px 14px;
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+
+  // A text link in the accent colour.
+  &__link {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--tt-brand-color-500);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+  }
+
+  // Nothing pinned: an icon, one line and the way in.
+  &--empty {
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+    min-height: 220px;
+    padding: 32px 36px;
+    color: var(--tt-text-secondary);
+
+    p {
+      margin: 0;
+      max-width: 44ch;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+
+  &--missing {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+}

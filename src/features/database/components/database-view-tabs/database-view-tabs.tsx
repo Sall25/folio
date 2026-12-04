@@ -14,6 +14,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import "./database-view-tabs.scss";
 import { useDatabaseContext } from "../../context/database-context";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
+import { useHomeViews } from "src/features/home/home-views/use-home-views";
 
 interface DatabaseViewTabsProps {
   onRename: (o: boolean) => void;
@@ -53,7 +54,8 @@ function reorderViews(views: DatabaseView[], drop: TabDrop): DatabaseView[] {
 
 export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
   const { t } = useTranslation();
-  const { attrs, db, updateAttributes } = useDatabaseContext();
+  const { attrs, db, updateAttributes, source } = useDatabaseContext();
+  const homeViews = useHomeViews();
   const locked = !!attrs.locked;
 
   const [open, setOpen] = useState(false);
@@ -271,6 +273,10 @@ export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
               onEdit={() => onRename(true)}
               onDelete={() => db.deleteView(view.id)}
               onDuplicate={() => db.duplicateView(view.id)}
+              onTogglePin={
+                source ? () => homeViews.toggle(source.id, view.id) : undefined
+              }
+              pinned={!!source && homeViews.isPinned(source.id, view.id)}
               canDelete={attrs.views.length > 1}
               active={isActive}
               onShowDatabaseTitle={() =>
