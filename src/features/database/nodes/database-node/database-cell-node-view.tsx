@@ -221,24 +221,30 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
           style={{ left: 4 + sub.depth * 18 }}
           contentEditable={false}
         >
-          {sub.childCount > 0 ? (
-            <button
-              type="button"
-              className="db-sub-toggle__btn"
-              aria-expanded={sub.open}
-              aria-label={sub.open ? "Hide sub-items" : "Show sub-items"}
-              title={`${sub.childCount}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                data.setRowOpen?.(recordId, !sub.open);
-              }}
-            >
-              <ChevronRight size={14} aria-hidden />
-            </button>
-          ) : (
-            <span className="db-sub-toggle__leaf" aria-hidden />
-          )}
+          <button
+            type="button"
+            className="db-sub-toggle__btn"
+            data-leaf={sub.childCount === 0 ? "" : undefined}
+            aria-expanded={sub.childCount > 0 ? sub.open : undefined}
+            aria-label={
+              sub.childCount === 0
+                ? "Add a sub-item"
+                : sub.open
+                  ? "Hide sub-items"
+                  : "Show sub-items"
+            }
+            title={sub.childCount > 0 ? `${sub.childCount}` : undefined}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              // A row with nothing under it has nothing to open: the chevron
+              // starts its first sub-item (which opens it).
+              if (sub.childCount === 0) data.addSubItem?.(recordId);
+              else data.setRowOpen?.(recordId, !sub.open);
+            }}
+          >
+            <ChevronRight size={14} aria-hidden />
+          </button>
         </span>
       )}
       {record && (
@@ -276,11 +282,6 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
                 : String(value)
           }
           onOpen={isTitle ? handleOpen : undefined}
-          onAddSubItem={
-            isTitle && data.subItems && data.addSubItem && data.view?.type === "table"
-              ? () => data.addSubItem?.(recordId)
-              : undefined
-          }
           onComment={() => setCommentsOpen(true)}
           editing={isListTitle ? editing : undefined}
           onEdit={

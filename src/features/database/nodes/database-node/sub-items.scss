@@ -8,14 +8,18 @@
   }
 }
 
-.db-sub-toggle {
+.db-sub-toggle,
+// The grid's `.db-node-cell--atom > * { width: 100% }` outranks a bare
+// .db-sub-toggle, which stretched the toggle across the whole cell and put
+// its chevron in the middle of it.
+.db-node-cell--atom > .db-sub-toggle {
   position: absolute;
   top: 0;
   bottom: 0;
   z-index: 3;
   display: flex;
   align-items: center;
-  width: 18px;
+  width: 18px !important;
   justify-content: center;
   pointer-events: none;
 }
@@ -47,10 +51,11 @@
   }
 }
 
-// A row with nothing under it: a small dot, so the column lines up.
-.db-sub-toggle__leaf {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--tt-border-color);
+// A row with nothing under it keeps its chevron, quieter.
+.db-sub-toggle__btn[data-leaf] {
+  opacity: 0.45;
+
+  &:hover {
+    opacity: 1;
+  }
 }
