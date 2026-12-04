@@ -88,7 +88,11 @@ export const SidebarHeader = memo(() => {
           >
             <span className="sb-top__inbox">
               <SbInboxIcon size={18} className="tiptap-button-icon" />
-              {inboxCount > 0 && <span className="sb-top__dot" />}
+              {inboxCount > 0 && (
+                <span className="sb-top__badge" aria-hidden="true">
+                  {inboxCount > 99 ? "99+" : inboxCount}
+                </span>
+              )}
             </span>
           </Button>
           <NewPageButton className="sb-top__new" />

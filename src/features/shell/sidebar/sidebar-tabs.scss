@@ -119,15 +119,28 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     display: inline-flex;
   }
 
-  &__dot {
+  // The number of unread notifications and invites, on the icon's corner.
+  &__badge {
     position: absolute;
-    top: -2px;
-    right: -3px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--tt-color-red-base);
-    box-shadow: 0 0 0 2px var(--tt-sidebar-bg-color);
+    top: -5px;
+    right: -6px;
+    min-width: 12px;
+    height: 12px;
+    padding: 0 3px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    background: var(--tt-color-red-dec-2);
+    box-shadow: 0 0 0 1.5px var(--tt-sidebar-bg-color);
+    pointer-events: none;
+
+    .dark & {
+      background: var(--tt-color-red-inc-2);
+    }
   }
 
   // [data-size] outranks the Button primitive's own "large" sizing.
