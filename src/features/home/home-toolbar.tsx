@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Home, LayoutTemplate, Plus } from "src/components/icons";
 import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
@@ -12,6 +12,10 @@ import {
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 import { ToolbarGroup } from "src/components/tiptap-ui-primitive/toolbar";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { useTeamspaceMemberList } from "src/hooks/use-teamspace-members";
+import { colorForPersonId } from "src/lib/person-color";
+import { PresenceStack } from "../editor/presence/presence-stack";
+import { useWorkspaceOnline } from "../shell/presence/workspace-online";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { DynamicIcon } from "../pages/cover/dynamic-icon";
@@ -47,16 +51,40 @@ export function HomeToolbar({
         <HomeCrumbs showDate={!compact && !desktopHome} />
       </ToolbarGroup>
       <Spacer />
-      {!desktopHome && (
-        <ToolbarGroup
-          className={`home-toolbar__side home-toolbar__actions${accent ? ` ${accent.className}` : ""}`}
-          style={accent?.style}
-        >
-          <HomeActions compact={compact} />
-        </ToolbarGroup>
-      )}
+      <ToolbarGroup
+        className={`home-toolbar__side home-toolbar__actions${compact ? " home-toolbar__actions--compact" : ""}${accent ? ` ${accent.className}` : ""}`}
+        style={accent?.style}
+      >
+        <HomePresence />
+        {!desktopHome && <HomeActions compact={compact} />}
+      </ToolbarGroup>
     </>
   );
+}
+
+// Who's online in this space right now: the workspace's online people, or
+// the teamspace's members who are. Quiet when nobody is.
+function HomePresence() {
+  const online = useWorkspaceOnline();
+  const space = useCurrentSpace();
+  const teamspaceId = space.kind === "teamspace" ? space.id : null;
+  const { members } = useTeamspaceMemberList(teamspaceId);
+
+  const users = useMemo(() => {
+    const memberIds = teamspaceId
+      ? new Set(members.map(({ person }) => person.id))
+      : null;
+    return online
+      .filter((p) => !memberIds || memberIds.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        color: colorForPersonId(p.id),
+        avatarUrl: p.avatarUrl,
+      }));
+  }, [online, teamspaceId, members]);
+
+  return <PresenceStack users={users} max={3} />;
 }
 
 function HomeCrumbs({ showDate }: { showDate: boolean }) {

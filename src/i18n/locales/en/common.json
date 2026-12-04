@@ -2436,5 +2436,8 @@
     "newFileIn": "New file in this folder",
     "namePlaceholder": "styles/name.css",
     "namePlaceholderIn": "name.css"
+  },
+  "presence": {
+    "hereNow": "{{count}} here now"
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AvatarStack } from "src/components/tiptap-ui-primitive/avatar";
 import type { PresenceUser } from "../../hooks/use-presence";
 import "./presence-stack.scss";
@@ -9,6 +10,7 @@ export function PresenceStack({
   users: PresenceUser[];
   max?: number;
 }) {
+  const { t } = useTranslation();
   if (users.length === 0) return null;
 
   return (
@@ -24,7 +26,7 @@ export function PresenceStack({
         max={max}
         overlap={6}
       />
-      <span className="presence-stack__label">{users.length} here now</span>
+      <span className="presence-stack__label">{t("presence.hereNow", { count: users.length })}</span>
     </div>
   );
 }

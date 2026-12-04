@@ -87,3 +87,7 @@
     height: 28px;
   }
 }
+// Phones and tablets: the faces without "N here now".
+.home-toolbar__actions--compact .presence-stack__label {
+  display: none;
+}
