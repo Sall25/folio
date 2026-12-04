@@ -8,6 +8,7 @@ import { useTeamspaceMemberList } from "src/hooks/use-teamspace-members";
 import { usePeople } from "src/hooks/use-people";
 import { TeamspaceMembersModal } from "../workspace/teamspaces/teamspace-members/teamspace-members-modal";
 import { colorForPersonId } from "src/lib/person-color";
+import { homeWhen } from "./home-time";
 import { ChevronRight, FileText, UserPlus } from "src/components/icons";
 import "./teamspace-hero.scss";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -22,7 +23,7 @@ interface Face {
   name: string;
   avatarUrl: string | null;
 }
-const MAX_PINS = 4;
+const MAX_PINS = 6;
 const DESCRIPTION_MAX = 180;
 
 /** The page's first line of text below its title, as a short description. */
@@ -50,16 +51,19 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /**
- * The teamspace's front door, at the top of Home inside a teamspace: its
- * icon, name and the first line of its page, who's in it, Open page and
- * Invite, and the pages the team pinned, as cards. It wears the teamspace's
- * colour (the parent sets --space-accent).
+ * The space's summary banner, at the foot of Home: one wide card in two
+ * halves. On the left its icon, name and the first line of its page, how many
+ * pages it has and when it last changed, who's in it, Open page and Invite;
+ * on the right the pinned pages (or its first pages) as rows with when each
+ * changed. It wears the space's colour (the parent sets --space-accent).
  */
 export function TeamspaceHero({
   teamspaceId,
   page,
   pinned,
   subpages,
+  pageCount,
+  lastEdited,
 }: {
   teamspaceId: ID | null;
   /** The teamspace's root page (name, icon, content). */
@@ -67,8 +71,12 @@ export function TeamspaceHero({
   /** The team's pinned pages, in pin order. */
   pinned: Page[];
   subpages: Page[];
+  /** How many pages the space has. */
+  pageCount: number;
+  /** When anything in the space last changed (ms), if known. */
+  lastEdited: number | null;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { setActivePageId } = useActivePageActions();
   const { members } = useTeamspaceMemberList(teamspaceId);
   // The workspace's banner (no teamspace): the workspace's people.
@@ -96,10 +104,6 @@ export function TeamspaceHero({
   );
   const name = page?.title || t("teamspaces.untitled");
   const pins = pinned.slice(0, MAX_PINS);
-  const cover = page?.cover;
-  const coverBg = cover?.coverImage
-    ? `center / cover no-repeat url("${cover.coverImage}")`
-    : (cover?.gradient ?? null);
   const list = pins.length > 0 ? pins : subpages.slice(0, MAX_PINS);
 
   const [appearance] = useAppearance();
@@ -110,13 +114,6 @@ export function TeamspaceHero({
       aria-label={name}
       data-has-side={list.length > 0 || undefined}
     >
-      {coverBg && appearance === "default" && (
-        <div
-          className="ts-hero__cover"
-          style={{ background: coverBg }}
-          aria-hidden
-        />
-      )}
       <div className="ts-hero__main">
         <span className="ts-hero__icon" aria-hidden>
           {page ? (
@@ -158,6 +155,22 @@ export function TeamspaceHero({
             {t("home.teamspaceHero.members", { count: faces.length })}
           </span>
         )}
+
+        <p className="ts-hero__stats">
+          {t("home.teamspaceHero.pageCount", {
+            count: pageCount,
+            defaultValue_one: "{{count}} page",
+            defaultValue_other: "{{count}} pages",
+          })}
+          {lastEdited != null && (
+            <>
+              {" · "}
+              {t("home.teamspaceHero.lastEdited", "Last edited {{when}}", {
+                when: homeWhen(lastEdited, t, i18n.language),
+              })}
+            </>
+          )}
+        </p>
 
         <div className="ts-hero__actions">
           <Button
@@ -204,8 +217,13 @@ export function TeamspaceHero({
                   {p.title || t("page.untitled")}
                 </span>
                 <span className="ts-hero__pin-when">
-                  <ChevronRight size={14} />
+                  {homeWhen(p.updatedAt ?? p.createdAt, t, i18n.language)}
                 </span>
+                <ChevronRight
+                  size={14}
+                  className="ts-hero__pin-arrow"
+                  aria-hidden
+                />
               </Button>
             ))}
           </div>

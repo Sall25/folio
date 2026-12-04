@@ -132,15 +132,6 @@ export function HomePageContent({ userName }: { userName?: string }) {
     >
       <div className="home-dense">
         <div className="home-dense__body">
-          {bannerPage && (
-            <TeamspaceHero
-              teamspaceId={teamspaceId}
-              page={bannerPage}
-              pinned={pinned}
-              subpages={subpages}
-            />
-          )}
-
           <Greeting
             name={userName}
             className="home-dense__greeting"
@@ -162,6 +153,18 @@ export function HomePageContent({ userName }: { userName?: string }) {
             onOpen={openGuideCard}
           />
 
+          {bannerPage && (
+            <TeamspaceHero
+              teamspaceId={teamspaceId}
+              page={bannerPage}
+              pinned={pinned}
+              subpages={subpages}
+              pageCount={pages.length}
+              lastEdited={
+                pages[0] ? (pages[0].updatedAt ?? pages[0].createdAt) : null
+              }
+            />
+          )}
         </div>
       </div>
       <ShowcaseReader id={openGuide} onClose={() => setOpenGuide(null)} />
