@@ -1,0 +1,109 @@
+// The guides row (home-guides-row.tsx); the row, track and heading come
+// from home-recent-row.scss.
+
+.home-guide {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border: 1px solid var(--tt-border-color-tint);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+  overflow: hidden;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tt-brand-color-500);
+    outline-offset: 1px;
+  }
+
+  // A soft wash with the guide's glyph; six tints, in turn.
+  &__panel {
+    --tint: var(--tt-brand-color-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 96px;
+    color: color-mix(in srgb, var(--tint) 70%, var(--tt-text-primary));
+    background:
+      radial-gradient(
+        ellipse 80% 120% at 30% 0%,
+        color-mix(in srgb, var(--tint) 28%, transparent),
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--tint) 8%, transparent);
+  }
+  &[data-tint="1"] &__panel {
+    --tint: #2f9e6e;
+  }
+  &[data-tint="2"] &__panel {
+    --tint: #d9822b;
+  }
+  &[data-tint="3"] &__panel {
+    --tint: #2b7fd9;
+  }
+  &[data-tint="4"] &__panel {
+    --tint: #d94f7a;
+  }
+  &[data-tint="5"] &__panel {
+    --tint: #8a6fd9;
+  }
+
+  &__body {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0 14px;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--tt-theme-text, var(--tt-text-primary));
+  }
+
+  &__done {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--tt-brand-color-500);
+    color: #fff;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: var(--home-muted, var(--tt-text-secondary));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-guide {
+    transition: none;
+  }
+}

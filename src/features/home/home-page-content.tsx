@@ -2,9 +2,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { Page } from "src/types";
 import { useTranslation } from "react-i18next";
 import {
-  BookOpen,
-  Check,
-  ChevronDown,
   Clock,
   Layers,
   UserRound,
@@ -25,6 +22,7 @@ import { usePersonNames } from "src/hooks/use-person-names";
 import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
 import { HomeForYou } from "./home-rail";
 import { HomeRecentRow } from "./home-recent-row";
+import { HomeGuidesRow } from "./home-guides-row";
 import { useGuidesRead } from "./use-guides-read";
 import { homeWhen } from "./home-time";
 import { TeamspaceHero } from "./teamspace-hero";
@@ -211,6 +209,12 @@ export function HomePageContent({ userName }: { userName?: string }) {
             />
           )}
 
+          <HomeGuidesRow
+            guides={HOME_GUIDES}
+            readIds={guidesRead.readIds}
+            onOpen={openGuideCard}
+          />
+
           <section className="home-dense__pages" aria-label={t("home.pages")}>
             <TabList className="home-dense__tabs" aria-label={t("home.pages")}>
               <TabItem
@@ -256,11 +260,6 @@ export function HomePageContent({ userName }: { userName?: string }) {
             )}
           </section>
 
-          <LearnBanner
-            guides={HOME_GUIDES}
-            readIds={guidesRead.readIds}
-            onOpen={openGuideCard}
-          />
         </div>
       </div>
       <ShowcaseReader id={openGuide} onClose={() => setOpenGuide(null)} />
@@ -421,112 +420,6 @@ function PagesTable({
         </tbody>
       </table>
     </div>
-  );
-}
-
-function LearnBanner({
-  guides,
-  readIds,
-  onOpen,
-}: {
-  guides: HomeGuide[];
-  readIds: string[];
-  onOpen: (guide: HomeGuide) => void;
-}) {
-  const { t } = useTranslation();
-  const [showAll, setShowAll] = useState(false);
-  const available = guides.filter((g) => g.showcaseId || g.pageId);
-  if (available.length === 0) return null;
-  const read = available.filter((g) => readIds.includes(g.id)).length;
-  const next = available.find((g) => !readIds.includes(g.id));
-
-  const percent = Math.round((read / available.length) * 100);
-
-  return (
-    <section className="home-learn" aria-labelledby="home-learn">
-      <div className="home-learn__head">
-        <span className="home-learn__badge" aria-hidden>
-          <BookOpen size={19} />
-        </span>
-        {next ? (
-          <button
-            type="button"
-            className="home-learn__next"
-            onClick={() => onOpen(next)}
-          >
-            <span id="home-learn" className="home-learn__kicker">
-              {t("home.learnProgress", { read, total: available.length })}
-            </span>
-            <span className="home-learn__title">
-              {read === 0
-                ? t("home.learnStart", { title: t(next.titleKey, next.title) })
-                : t("home.learnContinue", {
-                    title: t(next.titleKey, next.title),
-                  })}
-            </span>
-            <span className="home-learn__meta">
-              <span className="home-learn__bar" aria-hidden>
-                <span style={{ width: `${percent}%` }} />
-              </span>
-              {t("home.readMinutes", "{{count}} min read", {
-                count: next.readMinutes,
-              })}
-            </span>
-          </button>
-        ) : (
-          <span id="home-learn" className="home-learn__done">
-            {t("home.learnDone")}
-          </span>
-        )}
-        <button
-          type="button"
-          className="home-learn__toggle"
-          aria-expanded={showAll}
-          aria-controls="home-learn-list"
-          onClick={() => setShowAll((v) => !v)}
-        >
-          {showAll ? t("home.learnHide") : t("home.learnAll")}
-          <ChevronDown
-            size={14}
-            aria-hidden
-            className={showAll ? "is-open" : undefined}
-          />
-        </button>
-      </div>
-      {showAll && (
-        <ul id="home-learn-list" className="home-learn__list">
-          {available.map((g) => {
-            const done = readIds.includes(g.id);
-            return (
-              <li key={g.id}>
-                <button
-                  type="button"
-                  className="home-learn__row"
-                  onClick={() => onOpen(g)}
-                >
-                  <span
-                    className={`home-learn__check${done ? " is-done" : ""}`}
-                    aria-hidden
-                  >
-                    {done && <Check size={11} strokeWidth={3} />}
-                  </span>
-                  <span className="home-learn__row-title">
-                    {t(g.titleKey, g.title)}
-                  </span>
-                  <span className="home-learn__row-meta">
-                    {done
-                      ? t("home.learnRead")
-                      : t("home.readMinutes", "{{count}} min read", {
-                          count: g.readMinutes,
-                        })}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
   );
 }
 
