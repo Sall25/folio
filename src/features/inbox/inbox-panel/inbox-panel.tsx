@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Inbox as InboxIcon,
@@ -29,7 +29,7 @@ export function InboxPanel({
   onOpened,
   onClose,
 }: { onOpened?: () => void; onClose?: () => void } = {}) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // Already scoped to this workspace and to your notification settings.
   const {
     notifications,
@@ -56,25 +56,7 @@ export function InboxPanel({
   // A short preview in the list; pressing it opens the whole notification in
   // the panel, with Open / Mark as read / Dismiss and a way back.
   const item = (n: Notification) => (
-    <button
-      key={n.id}
-      type="button"
-      className={`inbox-item${n.read ? "" : " is-unread"}`}
-      onClick={() => setSelectedId(n.id)}
-    >
-      <span className="inbox-item__icon">
-        <NotifIcon type={n.type} />
-      </span>
-      <span className="inbox-item__text">
-        <span className="inbox-item__title">{n.title}</span>
-        {n.message && <span className="inbox-item__message">{n.message}</span>}
-        <span className="inbox-item__time">
-          {formatRelativeTime(n.timestamp.getTime(), t, i18n.language)}
-        </span>
-      </span>
-      {!n.read && <span className="inbox-item__dot" />}
-      <ChevronRight size={14} className="inbox-item__more" />
-    </button>
+    <InboxRow key={n.id} n={n} onSelect={() => setSelectedId(n.id)} />
   );
 
   if (selected) {
@@ -196,6 +178,59 @@ export function InboxPanel({
         )}
       </div>
     </div>
+  );
+}
+
+// One row of the list. "Read more…" shows only when the preview is cut off
+// (the title on one line, the message on two): a notification that fits has
+// nothing more to read.
+function InboxRow({ n, onSelect }: { n: Notification; onSelect: () => void }) {
+  const { t, i18n } = useTranslation();
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const messageRef = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+
+  useEffect(() => {
+    const title = titleRef.current;
+    const message = messageRef.current;
+    const measure = () =>
+      setCut(
+        (!!title && title.scrollWidth > title.clientWidth + 1) ||
+          (!!message && message.scrollHeight > message.clientHeight + 1),
+      );
+    const ro = new ResizeObserver(measure);
+    if (title) ro.observe(title);
+    if (message) ro.observe(message);
+    return () => ro.disconnect();
+  }, [n.title, n.message]);
+
+  return (
+    <button
+      type="button"
+      className={`inbox-item${n.read ? "" : " is-unread"}`}
+      onClick={onSelect}
+    >
+      <span className="inbox-item__icon">
+        <NotifIcon type={n.type} />
+      </span>
+      <span className="inbox-item__text">
+        <span className="inbox-item__title" ref={titleRef}>
+          {n.title}
+        </span>
+        {n.message && (
+          <span className="inbox-item__message" ref={messageRef}>
+            {n.message}
+          </span>
+        )}
+        <span className="inbox-item__time">
+          {formatRelativeTime(n.timestamp.getTime(), t, i18n.language)}
+        </span>
+      </span>
+      {!n.read && <span className="inbox-item__dot" />}
+      {cut && (
+        <span className="inbox-item__more">{t("inbox.readMore", "Read more…")}</span>
+      )}
+    </button>
   );
 }
 

@@ -1,4 +1,5 @@
-.inbox-flyout {
+.tiptap-card.inbox-flyout {
+  border-radius: 0;
   position: fixed;
   top: 0;
   height: var(--app-vh, 100vh);
@@ -9,9 +10,6 @@
   flex-direction: column;
   overflow: hidden;
   padding: 8px 4px 4px;
-  border-radius: 0;
-  border-top-right-radius: var(--tt-radius-xl);
-  border-bottom-right-radius: var(--tt-radius-xl);
   background: var(--tt-bg-color);
   border-right: 1px solid var(--sidebar-border-color, var(--tt-border-color));
   box-shadow: 8px 0 24px -12px rgba(0, 0, 0, 0.18);
@@ -21,7 +19,6 @@
     width: min(300px, 89vw);
     height: var(--app-vh, 100dvh);
     z-index: 960;
-    border-radius: 0;
   }
 }
 
@@ -37,7 +34,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inbox-flyout {
+  .tiptap-card.inbox-flyout {
     animation: none;
   }
 }

@@ -2440,5 +2440,6 @@
   },
   "presence": {
     "hereNow": "{{count}} ici maintenant"
-  }
+  },
+  "inbox.readMore": "Lire la suite…"
 }

@@ -1,4 +1,13 @@
 .inbox-panel {
+  --inbox-card-shadow: 0 1px 2px rgba(15, 15, 15, 0.06), 0 1px 3px rgba(15, 15, 15, 0.05);
+  --inbox-card-shadow-hover: 0 2px 6px rgba(15, 15, 15, 0.1), 0 1px 2px rgba(15, 15, 15, 0.06);
+  .dark & {
+    --inbox-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.45);
+    --inbox-card-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.inbox-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -7,6 +16,10 @@
   line-height: 1.4;
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
   -webkit-font-smoothing: auto;
+  font-feature-settings: "salt" on, "cv01" on;
+  letter-spacing: -0.15px;
+  font-kerning: normal;
+  font-synthesis: none;
   &__header {
     display: flex;
     align-items: center;
@@ -113,7 +126,7 @@
   padding: 12px;
   border: none;
   background: var(--tt-bg-color, #fff);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06), 0 1px 3px rgba(15, 15, 15, 0.05);
+  box-shadow: var(--inbox-card-shadow);
   border-radius: var(--tt-radius-sm, 10px);
   cursor: pointer;
   text-align: left;
@@ -126,20 +139,20 @@
   -webkit-font-smoothing: auto;
   font-size: 14px;
   border: none;
-
-  .dark & {
-    background: var(--tt-gray-dark-100);
-  }
+  font-feature-settings: "salt" on, "cv01" on;
+  letter-spacing: -0.15px;
+  font-kerning: normal;
+  font-synthesis: none;
 
   &:hover {
-    box-shadow: 0 2px 6px rgba(15, 15, 15, 0.1), 0 1px 2px rgba(15, 15, 15, 0.06);
+    box-shadow: var(--inbox-card-shadow-hover);
   }
 
   &.is-unread {
     background: color-mix(in srgb, var(--tt-color-red-dec-2) 5%, var(--tt-bg-color, #fff));
 
     .dark & {
-      background: color-mix(in srgb, var(--tt-color-red-inc-2) 12%, var(--tt-gray-dark-100));
+      background: color-mix(in srgb, var(--tt-color-red-inc-2) 10%, var(--tt-bg-color));
     }
   }
 }
@@ -211,7 +224,7 @@
   padding: 8px 10px;
   border-radius: var(--tt-radius-sm, 4px);
   background: var(--tt-bg-color, #fff);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06), 0 1px 3px rgba(15, 15, 15, 0.05);
+  box-shadow: var(--inbox-card-shadow);
 }
 
 .inbox-invite__actions {
@@ -225,7 +238,7 @@
 // (NotificationCard) when it's hovered.
 .inbox-item {
   align-items: flex-start;
-  padding: 10px 26px 10px 10px;
+  padding: 10px 10px 10px 10px;
 
   &__icon {
     flex: 0 0 auto;
@@ -281,10 +294,11 @@
 
   &__more {
     position: absolute;
-    right: 8px;
-    bottom: 10px;
+    right: 10px;
+    bottom: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
     color: var(--tt-text-secondary);
-    opacity: 0.6;
   }
 }
 

@@ -5,7 +5,7 @@
   &--panel {
     border-radius: var(--tt-radius-sm, 10px);
     background: var(--tt-bg-color, #fff);
-    box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06), 0 1px 3px rgba(15, 15, 15, 0.05);
+    box-shadow: var(--inbox-card-shadow);
   }
 
   // The Card primitive centres its children, so the body took the width of
