@@ -66,7 +66,8 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "createPage": "Create page",
-    "open": "Open"
+    "open": "Open",
+    "back": "Back"
   },
   "find": {
     "title": "Search",

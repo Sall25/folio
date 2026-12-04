@@ -47,6 +47,7 @@ export function EditorLayoutProvider({ children }: EditorLayoutProviderProps) {
     useState<CommentDisplayMode | null>(null);
 
   const [customizeSidebarOpen, setCustomizeSidebarOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
 
   const commentDisplayMode: CommentDisplayMode =
     mode === "mobile" || mode === "tablet"
@@ -176,6 +177,7 @@ export function EditorLayoutProvider({ children }: EditorLayoutProviderProps) {
       onDiscussionOpenChanged,
       onPinsOpenChanged,
       setCustomizeSidebarOpen,
+      setInboxOpen,
       editorWrapperRef,
       translateX: TRANSLATE_X,
     }),
@@ -192,6 +194,7 @@ export function EditorLayoutProvider({ children }: EditorLayoutProviderProps) {
       onDiscussionOpenChanged,
       onPinsOpenChanged,
       setCustomizeSidebarOpen,
+      setInboxOpen,
       editorWrapperRef,
     ],
   );
@@ -205,6 +208,7 @@ export function EditorLayoutProvider({ children }: EditorLayoutProviderProps) {
       pinsOpen,
       commentDisplayMode,
       customizeSidebarOpen,
+      inboxOpen,
     }),
     [
       collapsed,
@@ -213,6 +217,7 @@ export function EditorLayoutProvider({ children }: EditorLayoutProviderProps) {
       pinsOpen,
       commentDisplayMode,
       customizeSidebarOpen,
+      inboxOpen,
     ],
   );
 

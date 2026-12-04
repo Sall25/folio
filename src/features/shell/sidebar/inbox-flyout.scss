@@ -1,0 +1,43 @@
+.inbox-flyout {
+  position: fixed;
+  top: 0;
+  height: var(--app-vh, 100vh);
+  width: min(440px, calc(100vw - 48px));
+  // Above the page toolbar (600); below menus and dropdowns.
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 4px 4px;
+  border-radius: 0;
+  border-top-right-radius: var(--tt-radius-xl);
+  border-bottom-right-radius: var(--tt-radius-xl);
+  background: var(--tt-bg-color);
+  border-right: 1px solid var(--sidebar-border-color, var(--tt-border-color));
+  box-shadow: 8px 0 24px -12px rgba(0, 0, 0, 0.18);
+  animation: inbox-flyout-in 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+
+  &--mobile {
+    width: min(300px, 89vw);
+    height: var(--app-vh, 100dvh);
+    z-index: 960;
+    border-radius: 0;
+  }
+}
+
+@keyframes inbox-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inbox-flyout {
+    animation: none;
+  }
+}

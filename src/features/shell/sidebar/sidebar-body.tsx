@@ -52,7 +52,6 @@ import {
 import { FindInPagesPanel } from "./find-in-pages-panel";
 import { setPendingScrollTarget } from "../../inbox/inbox-panel/pending-scroll-target";
 import type { FindMatch, FindOptions } from "src/lib/find-in-pages";
-import { InboxPanel } from "../../inbox/inbox-panel";
 import { ChatsPanel } from "../../chat/chats-panel";
 import { CreateRoomModal, NewDmModal } from "../../chat/chat-modals";
 import { TeamspacesPanel } from "../../workspace/teamspaces/teamspaces-panel/teamspaces-panel";
@@ -386,12 +385,6 @@ export const SidebarBody = memo(() => {
       case "search":
         return (
           <FindInPagesPanel onClose={closeFind} onOpenMatch={openFindMatch} />
-        );
-      case "inbox":
-        return (
-          <div className="sb-tab-panel">
-            <InboxPanel onOpened={closeDrawerOnMobile} />
-          </div>
         );
       case "chats":
         return (

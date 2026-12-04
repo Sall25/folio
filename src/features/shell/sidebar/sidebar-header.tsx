@@ -16,7 +16,6 @@ import { useMyWorkspaceInvites } from "src/hooks/use-workspace-members";
 import { useMyInvites } from "src/hooks/use-teamspace-members";
 import { isDesktopApp } from "src/lib/desktop";
 import {
-  useEditorLayout,
   useEditorLayoutActions,
   useEditorLayoutState,
 } from "../context/editor-layout-context";
@@ -29,7 +28,8 @@ export const SidebarHeader = memo(() => {
   const { t } = useTranslation();
   const { onCollapsedChange, collapseWithFloat } = useEditorLayoutActions();
   const { collapsed } = useEditorLayoutState();
-  const { sidebarView, setSidebarView } = useEditorLayout();
+  const { setInboxOpen } = useEditorLayoutActions();
+  const { inboxOpen } = useEditorLayoutState();
 
   const { unreadCount } = useNotificationState();
   const { data: invites = [] } = useMyWorkspaceInvites();
@@ -80,10 +80,11 @@ export const SidebarHeader = memo(() => {
             variant="ghost"
             size="large"
             className="sb-top__icon-btn"
-            data-active-state={sidebarView === "inbox" ? "on" : "off"}
+            data-active-state={inboxOpen ? "on" : "off"}
             aria-label={inboxCount > 0 ? `${inboxLabel} (${inboxCount})` : inboxLabel}
             tooltip={inboxLabel}
-            onClick={() => setSidebarView("inbox")}
+            data-inbox-toggle=""
+            onClick={() => setInboxOpen(!inboxOpen)}
           >
             <span className="sb-top__inbox">
               <SbInboxIcon size={18} className="tiptap-button-icon" />

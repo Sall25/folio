@@ -15,6 +15,7 @@ import "./sidebar.scss";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 import { useSpaceAccent } from "../space-accent/space-accent";
 import { ThemeSheet } from "../appearance/theme-sheet";
+import { InboxFlyout } from "./inbox-flyout";
 
 export const Sidebar = memo(() => {
   const {
@@ -168,11 +169,13 @@ export const Sidebar = memo(() => {
         document.body,
       )}
       {sheet}
+      <InboxFlyout />
     </>
   ) : (
     <>
       {sidebarCard}
       {sheet}
+      <InboxFlyout />
     </>
   );
 });

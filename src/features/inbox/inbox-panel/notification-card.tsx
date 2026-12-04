@@ -6,7 +6,6 @@ import {
   MessagesSquare,
   X,
 } from "src/components/icons";
-import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { useNotifications } from "src/features/inbox/notification/notification-context";
@@ -16,8 +15,8 @@ import type { ReactNode } from "react";
 import "./notification-card.scss";
 
 /**
- * A notification in full, on the side card that opens when it's hovered in
- * the inbox (the list only shows a preview): what kind it is, when, the
+ * A notification in full, on the inbox panel, opened from a row in the list
+ * (the list only shows a preview): what kind it is, when, the
  * whole message, where it comes from, and what to do with it.
  */
 export function NotificationCard({
@@ -38,8 +37,8 @@ export function NotificationCard({
   const isChat = n.type === "chat-mention";
 
   return (
-    <Card className="notification-card">
-      <CardBody>
+    <div className="notification-card notification-card--panel">
+      <div className="tiptap-card-body">
         <div className="notification-card__head">
           <span className="notification-card__icon">{icon}</span>
           <span className="notification-card__kind">
@@ -110,7 +109,7 @@ export function NotificationCard({
             </span>
           </Button>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 }

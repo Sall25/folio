@@ -70,8 +70,13 @@ export function DesktopHome() {
   const { setActivePageId } = useActivePageActions();
   const { newPage } = useHomeActions();
   const { onOpenChange: openTemplates } = useTemplates();
-  const { collapsed, expandedWidth, setSidebarView, onCollapsedChange } =
-    useEditorLayout();
+  const {
+    collapsed,
+    expandedWidth,
+    setSidebarView,
+    setInboxOpen,
+    onCollapsedChange,
+  } = useEditorLayout();
   const { shortcut: captureShortcut } = useCaptureShortcut();
 
   const [query, setQuery] = useState("");
@@ -151,7 +156,7 @@ export function DesktopHome() {
   }, []);
 
   const openInbox = () => {
-    setSidebarView("inbox");
+    setInboxOpen(true);
     if (collapsed) onCollapsedChange(false);
   };
   const openChats = () => {

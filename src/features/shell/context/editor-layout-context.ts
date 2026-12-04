@@ -26,6 +26,8 @@ export interface EditorLayoutActions {
    *  side: opening one closes the other. */
   onPinsOpenChanged: (open: boolean) => void;
   setCustomizeSidebarOpen: (open: boolean) => void;
+  /** The inbox flyout beside the sidebar (inbox-flyout.tsx). */
+  setInboxOpen: (open: boolean) => void;
   editorWrapperRef: React.RefObject<HTMLDivElement | null>;
   translateX: number;
 }
@@ -37,6 +39,7 @@ export interface EditorLayoutState {
   pinsOpen: boolean;
   commentDisplayMode: CommentDisplayMode;
   customizeSidebarOpen: boolean;
+  inboxOpen: boolean;
 }
 
 export interface EditorLayoutTransient {
