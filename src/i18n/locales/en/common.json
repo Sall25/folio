@@ -1336,6 +1336,10 @@
         "title": "Emoji",
         "description": "Search and insert an emoji."
       },
+      "diagram": {
+        "title": "Diagram",
+        "description": "Draw a flowchart, sequence or other diagram from text."
+      },
       "mathBlock": {
         "title": "Block equation",
         "description": "Display a standalone equation."
@@ -2264,6 +2268,7 @@
       "audio": "Audio",
       "file": "File",
       "bookmark": "Bookmark",
+      "diagram": "Diagram",
       "mathBlock": "Equation",
       "pageLink": "Page",
       "tableWrapper": "Table"

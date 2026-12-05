@@ -1336,6 +1336,10 @@
         "title": "Emoji",
         "description": "Rechercher et insérer un emoji."
       },
+      "diagram": {
+        "title": "Diagramme",
+        "description": "Dessiner un organigramme, une séquence ou un autre diagramme à partir de texte."
+      },
       "mathBlock": {
         "title": "Équation en bloc",
         "description": "Afficher une équation autonome."
@@ -2264,6 +2268,7 @@
       "audio": "Audio",
       "file": "Fichier",
       "bookmark": "Signet",
+      "diagram": "Diagramme",
       "mathBlock": "Équation",
       "pageLink": "Page",
       "tableWrapper": "Tableau"

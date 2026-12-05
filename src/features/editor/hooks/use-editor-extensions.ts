@@ -74,6 +74,7 @@ import { BookmarkNode } from "src/components/tiptap-node/bookmark-node/bookmark-
 import { RecordPropertyPanelNode } from "../../database/record-property-panel/record-property-panel-node";
 import { MathInlineNode } from "src/components/tiptap-node/math-inline-node";
 import { MathBlockNode } from "src/components/tiptap-node/math-block-node";
+import { DiagramNode } from "src/components/tiptap-node/diagram-node";
 import { FileNode } from "src/components/tiptap-node/file-node";
 import { BreadcrumbNode } from "src/components/tiptap-node/breadcrumb-node";
 import { Tab, Tabs } from "src/components/tiptap-node/tabs-node";
@@ -284,6 +285,7 @@ export function useEditorExtensions(
       RecordPropertyPanelNode,
       MathInlineNode,
       MathBlockNode,
+      DiagramNode,
       BreadcrumbNode,
       Tabs,
       Tab,

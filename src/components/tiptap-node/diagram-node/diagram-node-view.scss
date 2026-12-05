@@ -1,0 +1,161 @@
+// The diagram block: a Mermaid source (the node's text) beside its picture.
+
+.diagram-node {
+  margin: 8px 0;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-lg, 12px);
+  background: color-mix(in srgb, var(--tt-text-color) 3%, transparent);
+  overflow: hidden;
+}
+
+.diagram-node__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--tt-border-color);
+  font-size: 12px;
+  user-select: none;
+}
+
+.diagram-node__tag {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--tt-text-color) 8%, transparent);
+}
+
+.diagram-node__spacer {
+  flex: 1;
+}
+
+.diagram-node__seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tt-text-color) 6%, transparent);
+
+  button {
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    opacity: 0.65;
+    cursor: pointer;
+
+    &.is-on {
+      opacity: 1;
+      background: var(--tt-bg-color, #fff);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+  }
+}
+
+.diagram-node__copy {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--tt-text-color) 8%, transparent);
+  }
+}
+
+.diagram-node__body {
+  display: flex;
+  min-height: 160px;
+}
+
+.diagram-node__source {
+  flex: 0.8 1 0;
+  min-width: 0;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--tt-text-color) 3%, transparent);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.diagram-node--split .diagram-node__source {
+  border-right: 1px solid var(--tt-border-color);
+}
+
+.diagram-node__code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  tab-size: 2;
+  outline: none;
+}
+
+.diagram-node__preview {
+  flex: 1.5 1 0;
+  min-width: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+// Drawn at natural size (mermaid's own width), the preview scrolls sideways
+// when the picture is wider than its pane. Shrinking it to fit made a wide
+// diagram, a sequence especially, too small to read.
+.diagram-node__svg {
+  min-width: min-content;
+  margin: 0 auto;
+
+  svg {
+    display: block;
+    max-width: none !important;
+  }
+
+  &.is-stale {
+    opacity: 0.45;
+  }
+}
+
+.diagram-node__hint {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.55;
+}
+
+.diagram-node__error {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #b42318;
+  background: color-mix(in srgb, #f04438 14%, transparent);
+
+  .dark & {
+    color: #fda29b;
+  }
+}
+
+@media (max-width: 640px) {
+  .diagram-node--split .diagram-node__body {
+    flex-direction: column;
+  }
+
+  .diagram-node--split .diagram-node__source {
+    border-right: 0;
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+}

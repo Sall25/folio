@@ -32,6 +32,8 @@ const KEYWORDS: Record<string, string> = {
   emoji: "emoji smiley icon emoticone smiley icone",
   mathBlock:
     "math equation latex formula katex block maths equation formule bloc",
+  diagram:
+    "diagram mermaid flowchart sequence chart graph schema diagramme organigramme graphique",
   mathInline: "math equation latex formula katex inline maths formule en ligne",
   image: "image picture photo upload img illustration importer",
   file: "file attachment upload pdf document fichier piece jointe importer",

@@ -70,6 +70,7 @@ export {
   Table,
   SlidersHorizontal,
   Sigma,
+  Workflow,
   Settings,
   Undo2 as RotateCcw,
   Paperclip,

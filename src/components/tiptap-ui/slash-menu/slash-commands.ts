@@ -34,6 +34,7 @@ import {
   Play,
   Quote,
   Sigma,
+  Workflow,
   Smile,
   Table,
   Timer,
@@ -299,6 +300,14 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
       description: t("slash.items.mathBlock.description"),
       icon: Sigma,
       run: (e) => e.chain().focus().insertMathBlock().run(),
+    },
+    {
+      id: "diagram",
+      type: "command",
+      title: t("slash.items.diagram.title"),
+      description: t("slash.items.diagram.description"),
+      icon: Workflow,
+      run: (e) => e.chain().focus().insertDiagram().run(),
     },
     {
       id: "mathInline",

@@ -151,6 +151,12 @@ function block(n: Node): string {
         `![${a.alt ?? ""}](${a.src ?? ""})` +
         (a.caption ? `\n_${esc(String(a.caption))}_` : "")
       );
+    case "diagram":
+      return (
+        "```mermaid\n" +
+        (n.content ?? []).map((c) => c.text ?? "").join("") +
+        "\n```"
+      );
     case "mathBlock":
       return `$$\n${a.latex ?? ""}\n$$`;
     case "tableWrapper":
