@@ -148,3 +148,43 @@
     flex: none;
   }
 }
+
+// The provider's mark, bottom-left of the thumbnail. It never takes the
+// pointer, and goes while the pointer is over the player.
+.video-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.video-frame:hover .video-badge {
+  opacity: 0;
+}
+
+// Drive: big, in the middle of the thumbnail.
+.video-badge--center {
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  height: 76px;
+  min-width: 76px;
+  padding: 0 16px;
+  border-radius: 18px;
+  transform: translate(-50%, -50%);
+
+  svg {
+    width: 44px;
+    height: 39px;
+  }
+}
