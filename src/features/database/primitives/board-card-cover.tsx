@@ -8,6 +8,9 @@ interface BoardCardCoverProps {
   page: Page | null;
   recordId: string;
   height?: number;
+  /** A ratio (e.g. "16 / 9") in place of a fixed height: the cover then
+   *  grows with the card's width, like a gallery card in other workspace apps. */
+  aspectRatio?: string;
   fit?: "cover" | "contain";
   /** Drag-to-reposition mode — only meaningful for image covers. */
   repositioning?: boolean;
@@ -31,6 +34,7 @@ function BoardCardCoverImpl({
   page,
   recordId,
   height = 130,
+  aspectRatio,
   fit = "cover",
   repositioning = false,
   onPositionChange,
@@ -67,7 +71,8 @@ function BoardCardCoverImpl({
     const drag = dragRef.current;
     if (!drag) return;
     e.stopPropagation(); // ← keep the move from reaching dnd-kit too
-    const delta = ((e.clientY - drag.startY) / height) * 100;
+    const coverHeight = e.currentTarget.clientHeight || height;
+    const delta = ((e.clientY - drag.startY) / coverHeight) * 100;
     const next = Math.min(100, Math.max(0, drag.startPos + delta));
     setDragY(next);
     onPositionChange?.(next);
@@ -94,7 +99,7 @@ function BoardCardCoverImpl({
         data-repositioning={repositioning || undefined}
         data-fit={fit}
         style={{
-          height,
+          ...(aspectRatio ? { aspectRatio, height: "auto" } : { height }),
           position: "relative",
           width: "100%",
           overflow: "hidden",
@@ -155,7 +160,11 @@ function BoardCardCoverImpl({
     return (
       <div
         className="db-board-card__cover"
-        style={{ background: gradient, height, width: "100%" }}
+        style={{
+          background: gradient,
+          ...(aspectRatio ? { aspectRatio, height: "auto" } : { height }),
+          width: "100%",
+        }}
       />
     );
   }
@@ -165,7 +174,7 @@ function BoardCardCoverImpl({
       className="db-board-card__placeholder"
       style={{
         background: getPlaceholderGradient(recordId),
-        height,
+        ...(aspectRatio ? { aspectRatio, height: "auto" } : { height }),
         width: "100%",
       }}
     />

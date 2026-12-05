@@ -19,10 +19,6 @@ import "./board-card-body.scss";
 import { useCardActions } from "../context";
 import { useAssignToMe } from "../hooks/use-assign-to-me";
 
-// Gallery cover height per card size. A fitted image is as tall as the cover,
-// so a taller cover is also a wider image.
-const GALLERY_COVER_HEIGHT = { small: 120, medium: 155, large: 190 } as const;
-
 export function BoardCardBody({
   record,
   properties,
@@ -161,11 +157,8 @@ export function BoardCardBody({
             page={record}
             recordId={recordId}
             files={filesCover}
-            height={
-              view.type === "gallery"
-                ? GALLERY_COVER_HEIGHT[view.cardSize ?? "medium"]
-                : 120
-            }
+            height={120}
+            aspectRatio={view.type === "gallery" ? "16 / 9" : undefined}
             fit={fit}
             repositioning={repositioning}
             onPositionChange={(y) => {
