@@ -162,7 +162,8 @@
   min-width: 28px;
   padding: 0 5px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.92);
+  // Opaque: the thumbnail behind must not show through the chip.
+  background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   transition: opacity 0.15s;
@@ -182,6 +183,8 @@
   padding: 0 16px;
   border-radius: 18px;
   transform: translate(-50%, -50%);
+  // No dark halo around the big chip, over a dark thumbnail.
+  box-shadow: none;
 
   svg {
     width: 44px;
