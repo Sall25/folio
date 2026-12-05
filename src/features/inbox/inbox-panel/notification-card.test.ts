@@ -44,8 +44,10 @@ describe("the notification card holds its content", () => {
     expect(resolve(rules, [card, body], "min-width")?.value).toBe("0");
   });
 
-  it("keeps the card to one width", () => {
-    expect(resolve(rules, [card], "width")?.value).toBe("340px");
+  it("takes the panel's width, whatever it is", () => {
+    // Was a fixed 340px in the flyout; in the panel it is the panel's width,
+    // so the cards never come out narrower or wider than the column.
+    expect(resolve(rules, [card], "width")?.value).toBe("100%");
   });
 
   it("ellipsizes the source title instead of widening the card", () => {
