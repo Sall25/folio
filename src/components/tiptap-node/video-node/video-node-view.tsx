@@ -78,26 +78,28 @@ export function VideoNodeView({
 
   if (!attrs.src) {
     return (
-      <NodeViewWrapper className="video-node" contentEditable={false}>
-        {editable ? (
-          <MediaUploadCard
-            options={options}
-            noun="video"
-            icon={Video}
-            mimePrefix="video/"
-            formats={FORMATS}
-            alternative={`put it on ${PROVIDERS} and paste the link`}
-            linkLabel="Video link"
-            linkPlaceholder="https://www.youtube.com/watch?v=…"
-            linkHint={`${PROVIDERS}, or a link to an ${FORMATS} file`}
-            linkInvalid={`That link isn't a video we can play. Use a ${PROVIDERS} link, or a direct link to an ${FORMATS} file.`}
-            checkLink={(url) => {
-              const parsed = parseVideoUrl(url);
-              return parsed ? PROVIDER_LABEL[parsed.provider] : null;
-            }}
-            onDone={onDone}
-          />
-        ) : null}
+      <NodeViewWrapper className="video-node">
+        <div contentEditable={false}>
+          {editable ? (
+            <MediaUploadCard
+              options={options}
+              noun="video"
+              icon={Video}
+              mimePrefix="video/"
+              formats={FORMATS}
+              alternative={`put it on ${PROVIDERS} and paste the link`}
+              linkLabel="Video link"
+              linkPlaceholder="https://www.youtube.com/watch?v=…"
+              linkHint={`${PROVIDERS}, or a link to an ${FORMATS} file`}
+              linkInvalid={`That link isn't a video we can play. Use a ${PROVIDERS} link, or a direct link to an ${FORMATS} file.`}
+              checkLink={(url) => {
+                const parsed = parseVideoUrl(url);
+                return parsed ? PROVIDER_LABEL[parsed.provider] : null;
+              }}
+              onDone={onDone}
+            />
+          ) : null}
+        </div>
       </NodeViewWrapper>
     );
   }
@@ -105,58 +107,67 @@ export function VideoNodeView({
   const source = videoSourceOf(attrs.src);
 
   return (
-    <NodeViewWrapper className="video-node" contentEditable={false}>
-      <div className="video-frame">
-        {source.provider === "file" ? (
-          <VideoFile src={attrs.src} poster={attrs.poster} />
-        ) : (
-          <div className="video-embed">
-            <iframe
-              src={source.src}
-              title={attrs.caption || `${source.provider} video`}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              loading="lazy"
-            />
-          </div>
-        )}
-
-        {(editable || source.provider === "file") && (
-          <div className="video-actions">
-            {source.provider === "file" && (
-              <MediaSaveButton
-                url={attrs.src}
-                className="video-actions__btn"
+    <NodeViewWrapper className="video-node">
+      {/* contentEditable off on an inner div, not the wrapper (as the audio
+          block): a non-editable wrapper made the editor resolve a pointer
+          over the video to no block, so the drag handle never found it. */}
+      <div contentEditable={false}>
+        <div className="video-frame">
+          {source.provider === "file" ? (
+            <VideoFile src={attrs.src} poster={attrs.poster} />
+          ) : (
+            <div className="video-embed">
+              <iframe
+                src={source.src}
+                title={attrs.caption || `${source.provider} video`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                loading="lazy"
               />
-            )}
-            {editable && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="small"
-                className="video-actions__btn"
-                onClick={() =>
-                  updateAttributes({ src: null, fileName: null, poster: null })
-                }
-              >
-                <span className="tiptap-button-text">Replace</span>
-              </Button>
-            )}
-          </div>
+            </div>
+          )}
+
+          {(editable || source.provider === "file") && (
+            <div className="video-actions">
+              {source.provider === "file" && (
+                <MediaSaveButton
+                  url={attrs.src}
+                  className="video-actions__btn"
+                />
+              )}
+              {editable && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="small"
+                  className="video-actions__btn"
+                  onClick={() =>
+                    updateAttributes({
+                      src: null,
+                      fileName: null,
+                      poster: null,
+                    })
+                  }
+                >
+                  <span className="tiptap-button-text">Replace</span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {(editable || attrs.caption) && (
+          <input
+            className="video-caption"
+            placeholder="Add a caption…"
+            value={attrs.caption}
+            readOnly={!editable}
+            onChange={(e) => updateAttributes({ caption: e.target.value })}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
         )}
       </div>
-
-      {(editable || attrs.caption) && (
-        <input
-          className="video-caption"
-          placeholder="Add a caption…"
-          value={attrs.caption}
-          readOnly={!editable}
-          onChange={(e) => updateAttributes({ caption: e.target.value })}
-          onKeyDown={(e) => e.stopPropagation()}
-        />
-      )}
     </NodeViewWrapper>
   );
 }

@@ -30,8 +30,8 @@
 // Only the callout's OWN blocks, `>` all the way (NodeViewContent renders two
 // wrappers: [data-node-view-content] > [data-node-view-content-react]), so a
 // paragraph in a column keeps its place.
-.callout-content > [data-node-view-content] > [data-node-view-content-react] > :is(p, h1, h2, h3, h4, h5, h6,
-    ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix) {
+.callout-root .callout-content > [data-node-view-content] > [data-node-view-content-react] > :is(p, h1, h2, h3, h4, h5, h6,
+    ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix, .node-video, .node-audio, .node-file, .node-youtube) {
   margin-left: calc(-1 * var(--callout-inset));
   border-left: var(--callout-inset) solid transparent;
 }
@@ -39,7 +39,7 @@
 // The first column's blocks reach back too (columns in a callout): the grip
 // sits beside them, and the pointer walking to it must stay on them, not fall
 // out onto the callout's padding, where the handle would jump to the callout.
-.callout-content
+.callout-root .callout-content
   > [data-node-view-content]
   > [data-node-view-content-react]
   > .node-columnBlock
@@ -50,6 +50,22 @@
   > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix) {
   margin-left: calc(-1 * var(--callout-inset));
   border-left: var(--callout-inset) solid transparent;
+}
+
+// A node view (video…) reaches back with a border like the text blocks, but a
+// point on that border resolves to the callout, not the block. The block's own
+// wrapper takes over the reached-back strip, so a pointer there is on the block.
+// +6px: the handle's probe sits 5px inside the callout's left edge.
+.callout-root .callout-content
+  > [data-node-view-content]
+  > [data-node-view-content-react]
+  > .node-video {
+  margin-left: calc(-1 * (var(--callout-inset) + 6px));
+  border-left-width: calc(var(--callout-inset) + 6px);
+}
+.callout-content .node-video > .video-node {
+  margin-left: calc(-1 * (var(--callout-inset) + 6px));
+  padding-left: calc(var(--callout-inset) + 6px);
 }
 
 // ── Icon ──────────────────────────────────────────────────────────────────────

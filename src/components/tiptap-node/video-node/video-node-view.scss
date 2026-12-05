@@ -112,3 +112,22 @@
     color: var(--tt-theme-muted, rgba(0, 0, 0, 0.4));
   }
 }
+
+// The player is an iframe, and a page inside an iframe takes every pointer
+// event over it. The drag handle probes the editor at a point that is often
+// over the video (it clamps the pointer into the content column), and a probe
+// that lands on the iframe resolves to no block: the handle never found a
+// video, and a dragged block could not be dropped beside one. So the iframe
+// only takes the pointer while the pointer really is over the frame (hover),
+// and never while a block is being dragged.
+.video-embed iframe {
+  pointer-events: none;
+}
+
+.video-frame:hover .video-embed iframe {
+  pointer-events: auto;
+}
+
+.ProseMirror.is-dragging .video-frame:hover .video-embed iframe {
+  pointer-events: none;
+}

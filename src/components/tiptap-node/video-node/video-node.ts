@@ -24,9 +24,14 @@ declare module "@tiptap/core" {
 export const VideoExtension = Node.create<VideoOptions>({
   name: "video",
   group: "block",
-  atom: true,
+  // Not an atom, with an (always empty) content hole, like the file block: the
+  // drag handle finds a block by the position under the pointer, and over a
+  // leaf that position is outside it — in a callout or a column the handle
+  // could only ever pick the container. With a content hole the position is
+  // inside the video, so it gets a handle of its own.
   selectable: true,
   draggable: true,
+  content: "block*",
 
   addOptions() {
     return {
