@@ -38,7 +38,7 @@ export function PersonFilterBar() {
 
   if (
     !peopleCounts ||
-    db.activeView?.hidePeopleBar ||
+    !db.activeView?.showPeopleBar ||
     db.activeView?.type === "form" ||
     entries.length === 0
   ) {

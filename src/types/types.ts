@@ -442,8 +442,9 @@ interface BaseView {
   /** Conditional color: rows (or, in a table, cells) painted by rules. The
    *  first matching rule wins. */
   colorRules?: ColorRule[];
-  /** Hide the people bar (quick filter by assignee) above this view. */
-  hidePeopleBar?: boolean;
+  /** Show the people bar (quick filter by assignee) above this view. Off
+   *  unless turned on: the view's filters already cover it. */
+  showPeopleBar?: boolean;
   /** How this view shows sub-items (when the database has them). */
   subItems?: SubItemsSettings;
   /** How this view shows dependencies (when the database has them). */

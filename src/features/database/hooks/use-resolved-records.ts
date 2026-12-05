@@ -83,7 +83,7 @@ export function useResolvedRecords(
     const peopleCounts = assignee
       ? countAssignees(searched.map((r) => r.values?.[assignee.id]))
       : null;
-    const picked = assignee && !activeView?.hidePeopleBar ? db.personFilter : [];
+    const picked = assignee && activeView?.showPeopleBar ? db.personFilter : [];
     const peopled = picked.length
       ? searched.filter((r) =>
           matchesPeopleFilter(r.values?.[assignee!.id], picked),

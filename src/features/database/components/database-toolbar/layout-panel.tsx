@@ -138,10 +138,10 @@ export function LayoutPanel({ view, db, bare = false }: LayoutPanelProps) {
           <MenuRow
             label={t("database.assign.showPeopleBar")}
             toggle
-            checked={!view.hidePeopleBar}
+            checked={!!view.showPeopleBar}
             onToggle={() =>
               db.updateView(view.id, {
-                hidePeopleBar: !view.hidePeopleBar,
+                showPeopleBar: !view.showPeopleBar,
               } as Partial<DatabaseView>)
             }
           />
