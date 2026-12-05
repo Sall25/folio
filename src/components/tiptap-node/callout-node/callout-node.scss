@@ -27,8 +27,27 @@
 
 // Blocks in a callout reach back to its left edge, so the drag handle's hit
 // test lands on them, not on the callout. The text doesn't move.
-.callout-content [data-node-view-content-react] > :is(p, h1, h2, h3, h4, h5, h6,
+// Only the callout's OWN blocks, `>` all the way (NodeViewContent renders two
+// wrappers: [data-node-view-content] > [data-node-view-content-react]), so a
+// paragraph in a column keeps its place.
+.callout-content > [data-node-view-content] > [data-node-view-content-react] > :is(p, h1, h2, h3, h4, h5, h6,
     ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix) {
+  margin-left: calc(-1 * var(--callout-inset));
+  border-left: var(--callout-inset) solid transparent;
+}
+
+// The first column's blocks reach back too (columns in a callout): the grip
+// sits beside them, and the pointer walking to it must stay on them, not fall
+// out onto the callout's padding, where the handle would jump to the callout.
+.callout-content
+  > [data-node-view-content]
+  > [data-node-view-content-react]
+  > .node-columnBlock
+  .column-block-columns
+  > [data-node-view-content-react]
+  > .node-column:first-child
+  [data-node-view-content-react]
+  > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix) {
   margin-left: calc(-1 * var(--callout-inset));
   border-left: var(--callout-inset) solid transparent;
 }

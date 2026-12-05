@@ -261,6 +261,36 @@ describe("drag handle: which block gets the handle", () => {
     expect(targetAt(doc, posOf(doc, "Title"))?.name).toBe("callout");
   });
 
+  it("callout with columns: a paragraph in a column keeps its own handle", () => {
+    const doc = n(
+      "doc",
+      n(
+        "callout",
+        n("columnBlock", n("column", p("left")), n("column", p("right"))),
+      ),
+    );
+    expect(targetAt(doc, posOf(doc, "right"))).toMatchObject({
+      name: "paragraph",
+      text: "right",
+    });
+  });
+
+  it("callout with columns: the pointer on a column (or between two) never picks the callout", () => {
+    const doc = n(
+      "doc",
+      n(
+        "callout",
+        n("columnBlock", n("column", p("left")), n("column", p("right"))),
+      ),
+    );
+    let columnStart = -1;
+    doc.descendants((node, pos) => {
+      if (node.type.name === "column" && columnStart < 0) columnStart = pos + 1;
+      return true;
+    });
+    expect(targetAt(doc, columnStart)).toBeNull();
+  });
+
   it("list: an item's first line is the item, never the whole list", () => {
     const doc = n(
       "doc",
@@ -308,6 +338,18 @@ describe("drag handle: component pieces still in place", () => {
 
   it("33f3d2ce: handle placed again after an upward box selection", () => {
     expect(src).toMatch(/addEventListener\("mouseup", onUp/);
+  });
+
+  it("callout: the reach-back and grip nudge apply to the callout's own blocks only, not a column's", () => {
+    const scss = readFileSync(
+      resolve(__dirname, "../../tiptap-node/callout-node/callout-node.scss"),
+      "utf8",
+    );
+    expect(scss).toContain(
+      ".callout-content > [data-node-view-content] > [data-node-view-content-react] > :is(p,",
+    );
+    expect(src).toContain('closest(".callout-content")');
+    expect(src).toContain("block.parentElement?.parentElement?.parentElement");
   });
 
   it("d4cf1c90: callout icon picker host is mounted", () => {

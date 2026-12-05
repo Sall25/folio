@@ -241,7 +241,11 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
         // border, so fall back to the container's known inset.
         else if (
           block.parentElement?.closest(".appendix-content") ||
-          block.parentElement?.closest(".callout-content")
+          // The callout's own blocks only: one in a column inside it
+          // (the column's content element sits between) keeps the default.
+          // (NodeViewContent: two wrappers between a block and the content.)
+          (block.parentElement?.closest(".callout-content") ?? null) ===
+            block.parentElement?.parentElement?.parentElement
         )
           next.x = x + 16;
 

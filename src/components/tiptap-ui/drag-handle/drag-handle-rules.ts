@@ -128,6 +128,18 @@ export const makeNestedOptions = (editor: Editor | null) => ({
         const penalty = basePenalty(editor, node, parent, isFirst);
         if (penalty >= 1000) return penalty; // never a target: unchanged
 
+        // The pointer is on a column (or the gap between two): the callout
+        // around the columns is not what it points at. Without this the
+        // handle jumped to the callout whenever the pointer crossed the
+        // padding between columns; with every column candidate refused
+        // (1000) it now stays where it was, as it does outside a callout.
+        if (node.type.name === "callout") {
+          for (let d = depth + 1; d <= $pos.depth; d++) {
+            const inner = $pos.node(d).type.name;
+            if (inner === "column" || inner === "columnBlock") return 1000;
+          }
+        }
+
         // Inside a toggle's content, at any depth: beat the edge rule, which
         // takes 500 × depth once the pointer moves left onto the handle.
         // Deeper blocks get a bigger bonus, so the innermost one still wins,
