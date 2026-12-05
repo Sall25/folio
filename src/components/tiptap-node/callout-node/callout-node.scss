@@ -52,6 +52,20 @@
   border-left: var(--callout-inset) solid transparent;
 }
 
+// A node view in the first column keeps the column's width: its renderer is
+// `width: 100%` there, and the reach-back border would come out of it.
+.callout-root .callout-content
+  > [data-node-view-content]
+  > [data-node-view-content-react]
+  > .node-columnBlock
+  .column-block-columns
+  > [data-node-view-content-react]
+  > .node-column:first-child
+  [data-node-view-content-react]
+  > .node-video {
+  width: auto;
+}
+
 // A node view (video…) reaches back with a border like the text blocks, but a
 // point on that border resolves to the callout, not the block. The block's own
 // wrapper takes over the reached-back strip, so a pointer there is on the block.
@@ -63,7 +77,11 @@
   margin-left: calc(-1 * (var(--callout-inset) + 6px));
   border-left-width: calc(var(--callout-inset) + 6px);
 }
-.callout-content .node-video > .video-node {
+.callout-root .callout-content
+  > [data-node-view-content]
+  > [data-node-view-content-react]
+  > .node-video
+  > .video-node {
   margin-left: calc(-1 * (var(--callout-inset) + 6px));
   padding-left: calc(var(--callout-inset) + 6px);
 }

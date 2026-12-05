@@ -131,3 +131,20 @@
 .ProseMirror.is-dragging .video-frame:hover .video-embed iframe {
   pointer-events: none;
 }
+
+// In a column. The column styles reach every node view inside it: they make
+// the block's wrapper a flex row (frame and caption side by side, shrunk to
+// share the width) and pad its renderer 12px a side (meant for the columns
+// themselves). A video takes the column's full width, one block above the
+// other.
+.column-block-columns {
+  .react-renderer.node-video {
+    padding: 0;
+  }
+
+  .video-node[data-node-view-wrapper] {
+    display: block;
+    width: auto;
+    flex: none;
+  }
+}
