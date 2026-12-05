@@ -72,12 +72,15 @@ function VideoFile({ src, poster }: { src: string; poster: string | null }) {
 // as YouTube's play button does; the others show theirs, and get the corner.
 function ProviderBadge({
   provider,
+  onPoster = false,
 }: {
   provider: Exclude<VideoProvider, "file">;
+  /** Over a thumbnail the author set: stays while the pointer is over it. */
+  onPoster?: boolean;
 }) {
   return (
     <span
-      className={`video-badge${provider === "drive" ? " video-badge--center" : ""}`}
+      className={`video-badge${provider === "drive" ? " video-badge--center" : ""}${onPoster ? " video-badge--on-poster" : ""}`}
       title={PROVIDER_LABEL[provider]}
       aria-hidden="true"
     >
@@ -199,6 +202,38 @@ export function VideoNodeView({
     [updateAttributes],
   );
 
+  // A Drive link has no thumbnail of its own to show (its preview is Drive's
+  // player), so the author can set one: an image shown in place of the player
+  // until it's clicked.
+  const [posterBusy, setPosterBusy] = useState(false);
+  const [activated, setActivated] = useState(false);
+  const posterInput = useRef<HTMLInputElement>(null);
+
+  const setPoster = useCallback(
+    async (file: File) => {
+      if (!options.upload) return;
+      if (!file.type.startsWith("image/")) {
+        options.onError?.(new Error(`${file.name} isn't an image`));
+        return;
+      }
+      if (options.maxSize > 0 && file.size > options.maxSize) {
+        options.onError?.(new Error(`${file.name} is too big`));
+        return;
+      }
+      setPosterBusy(true);
+      try {
+        const url = await options.upload(file);
+        updateAttributes({ poster: url });
+        setActivated(false);
+      } catch (err) {
+        options.onError?.(err instanceof Error ? err : new Error(String(err)));
+      } finally {
+        setPosterBusy(false);
+      }
+    },
+    [options, updateAttributes],
+  );
+
   if (!attrs.src) {
     return (
       <NodeViewWrapper className="video-node">
@@ -240,16 +275,74 @@ export function VideoNodeView({
             <VideoFile src={attrs.src} poster={attrs.poster} />
           ) : (
             <>
-              <VideoEmbed
-                src={source.src}
-                title={attrs.caption || `${source.provider} video`}
+              {source.provider === "drive" && attrs.poster && !activated ? (
+                <button
+                  type="button"
+                  className="video-poster"
+                  aria-label="Play video"
+                  onClick={() => setActivated(true)}
+                >
+                  <img src={attrs.poster} alt="" draggable={false} />
+                </button>
+              ) : (
+                <VideoEmbed
+                  src={source.src}
+                  title={attrs.caption || `${source.provider} video`}
+                />
+              )}
+              <ProviderBadge
+                provider={source.provider}
+                onPoster={!!attrs.poster && !activated}
               />
-              <ProviderBadge provider={source.provider} />
             </>
           )}
 
           {(editable || source.provider === "file") && (
             <div className="video-actions">
+              {editable && source.provider === "drive" && options.upload && (
+                <>
+                  <input
+                    ref={posterInput}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void setPoster(file);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="small"
+                    className="video-actions__btn"
+                    disabled={posterBusy}
+                    onClick={() => posterInput.current?.click()}
+                  >
+                    <span className="tiptap-button-text">
+                      {posterBusy
+                        ? "Uploading…"
+                        : attrs.poster
+                          ? "Change thumbnail"
+                          : "Set thumbnail"}
+                    </span>
+                  </Button>
+                  {attrs.poster && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="small"
+                      className="video-actions__btn"
+                      onClick={() => updateAttributes({ poster: null })}
+                    >
+                      <span className="tiptap-button-text">
+                        Remove thumbnail
+                      </span>
+                    </Button>
+                  )}
+                </>
+              )}
               {source.provider === "file" && (
                 <MediaSaveButton
                   url={attrs.src}

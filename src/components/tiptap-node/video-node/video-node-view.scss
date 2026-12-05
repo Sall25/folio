@@ -169,7 +169,7 @@
   transition: opacity 0.15s;
 }
 
-.video-frame:hover .video-badge {
+.video-frame:hover .video-badge:not(.video-badge--on-poster) {
   opacity: 0;
 }
 
@@ -190,4 +190,33 @@
     width: 44px;
     height: 39px;
   }
+}
+
+// A thumbnail the author set for a Drive link, in place of the player until
+// it is clicked: 16:9, the image covering the frame.
+.video-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+
+// Absolute, not height: 100%: inside a button, a percentage height does not
+// resolve against an aspect-ratio box, the image kept its own ratio, and the
+// black frame showed above and below it. And margin 0, under the editor's own
+// image rule (.tiptap.ProseMirror img: 0.5em top and bottom), which pushed the
+// picture down and left the black frame showing above it.
+.tiptap.ProseMirror .video-poster img {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
