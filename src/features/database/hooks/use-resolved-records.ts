@@ -58,7 +58,10 @@ export function useResolvedRecords(
   // set the timeline draws.
   const set = useWorkingSet(databaseId);
 
-  return useMemo(() => {
+  // Two steps, so opening or closing a sub-item row (db.openRows) only redoes
+  // the second: the filters, the search, the people bar and both sorts don't
+  // depend on it, and on a big table they are the expensive part.
+  const base = useMemo(() => {
     const props = source?.properties ?? [];
 
     const chosen = set
@@ -111,20 +114,12 @@ export function useResolvedRecords(
       return [...sorted.slice(0, idx), ...sorted.slice(idx + 1), sorted[idx]];
     })();
 
-    // Sub-items: nested, flat or the top level (utils/sub-items.ts).
+    // Sub-items need every row of the database in the view's order (not only
+    // the ones shown): worked out here, once, for the layout step below.
     const pair = subItemPair(props, source?.id);
-    if (!pair || !countsSubItems(activeView)) {
-      return { records: pinned, peopleCounts, subItems: null, parentPropertyId: pair?.parent.id ?? null };
-    }
-    const { rows, info } = layoutSubItems(
-      order(resolvedRecords),
-      pinned,
-      pair.parent.id,
-      activeView?.subItems,
-      db.openRows,
-      nestsRows(activeView),
-    );
-    return { records: rows, peopleCounts, subItems: info, parentPropertyId: pair.parent.id };
+    const nestable = !!pair && countsSubItems(activeView);
+    const all = nestable ? order(resolvedRecords) : null;
+    return { pinned, peopleCounts, pair, all };
   }, [
     editingRecordId,
     meId,
@@ -134,8 +129,34 @@ export function useResolvedRecords(
     source?.properties,
     db.searchQuery,
     db.personFilter,
-    db.openRows,
     source?.id,
     set,
   ]);
+
+  // Sub-items: nested, flat or the top level (utils/sub-items.ts).
+  return useMemo(() => {
+    const { pinned, peopleCounts, pair, all } = base;
+    if (!pair || !all) {
+      return {
+        records: pinned,
+        peopleCounts,
+        subItems: null,
+        parentPropertyId: pair?.parent.id ?? null,
+      };
+    }
+    const { rows, info } = layoutSubItems(
+      all,
+      pinned,
+      pair.parent.id,
+      activeView?.subItems,
+      db.openRows,
+      nestsRows(activeView),
+    );
+    return {
+      records: rows,
+      peopleCounts,
+      subItems: info,
+      parentPropertyId: pair.parent.id,
+    };
+  }, [base, activeView, db.openRows]);
 }

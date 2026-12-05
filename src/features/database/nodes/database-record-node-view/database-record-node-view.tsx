@@ -2,7 +2,10 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import { NodeViewWrapper, NodeViewContent } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/core";
 import { createPortal } from "react-dom";
-import { useDatabaseBridgeData } from "../../hooks/use-database-bridge-data";
+import {
+  sortedIndexOf,
+  useDatabaseBridgeSlice,
+} from "../../hooks/use-database-bridge-data";
 import { useRecordRowState } from "../../utils/record-selection-store";
 import { recordSelection } from "../../utils/record-selection-store";
 import { beginRowDragSelect } from "../../utils/row-drag-select";
@@ -23,6 +26,14 @@ import { CalendarEventBar } from "../database-calendar-node-view/calendar-event-
 const EMPTY_BLOCKING: Record<string, string[]> = {};
 /** Stable, so the pick handler is not rebuilt on every render. */
 const EMPTY_ORDER: string[] = [];
+/** The slice before the database has published. */
+const NOTHING = {
+  ready: false as const,
+  viewType: undefined,
+  index: -1,
+  rowColor: undefined,
+  full: null,
+};
 
 function resetBoxOverrides(box: HTMLElement) {
   box.style.removeProperty("display");
@@ -50,7 +61,28 @@ export default function DatabaseRecordNodeView({
   const recordId = node.attrs.recordId as string | null;
   const databaseId = node.attrs.databaseId as string | null;
 
-  const data = useDatabaseBridgeData(editor, databaseId);
+  // What this record needs, so a table row re-renders when ITS part changes
+  // and not on every publish (opening one sub-item row re-rendered every row
+  // of the table). The other views draw a record from far more of the bridge
+  // (placements, bars, cards), so they still take all of it, as before.
+  const s = useDatabaseBridgeSlice(
+    editor,
+    databaseId,
+    (d) => {
+      if (!d || !recordId) return NOTHING;
+      const viewType = d.view?.type;
+      const rowish = viewType === "table" || viewType === "list";
+      return {
+        ready: true,
+        viewType,
+        index: sortedIndexOf(d.sortedRecordIds, recordId),
+        rowColor: d.recordColors?.[recordId]?.row,
+        full: rowish ? null : d,
+      };
+    },
+    [recordId],
+  );
+  const data = s.full;
   const { isSelected, isHovered, isAdjusting, isDimmed } = useRecordRowState(
     databaseId,
     recordId,
@@ -72,21 +104,21 @@ export default function DatabaseRecordNodeView({
   const record = recordId ? (data?.recordsById.get(recordId) ?? null) : null;
 
   const { isFilteredOut, boardPlace } = useMemo(() => {
-    if (!data || !recordId) {
+    if (!s.ready || !recordId) {
       return { isFilteredOut: false, boardPlace: undefined, order: undefined };
     }
     if (isGallery || isCalendar || isTimeline) {
       return { isFilteredOut: false, boardPlace: undefined, order: undefined };
     }
-    const bp = data.boardPlacement?.[recordId];
+    const bp = data?.boardPlacement?.[recordId];
     if (bp) return { isFilteredOut: false, boardPlace: bp, order: undefined };
-    const index = data.sortedRecordIds?.indexOf(recordId) ?? -1;
+    const index = s.index;
     return {
       isFilteredOut: index === -1,
       boardPlace: undefined,
       order: index === -1 ? undefined : index,
     };
-  }, [data, recordId, isGallery, isCalendar, isTimeline]);
+  }, [s, data, recordId, isGallery, isCalendar, isTimeline]);
 
   useLayoutEffect(() => {
     const box = wrapperEl?.closest<HTMLElement>(
@@ -102,9 +134,7 @@ export default function DatabaseRecordNodeView({
       // The row is an ordinary table row now: it flows in the panel beside
       // the grid, and its bar is portalled onto the same line from
       // timeline-bar.tsx.
-      const index = recordId
-        ? (data?.sortedRecordIds?.indexOf(recordId) ?? -1)
-        : -1;
+      const index = s.index;
       if (index === -1) {
         box.style.setProperty("display", "none", "important");
         box.setAttribute("data-filtered", "true");
@@ -166,19 +196,17 @@ export default function DatabaseRecordNodeView({
       return;
     }
 
-    const index = recordId
-      ? (data?.sortedRecordIds?.indexOf(recordId) ?? -1)
-      : -1;
+    const index = s.index;
     if (index === -1) {
       box.style.setProperty("display", "none", "important");
     } else {
       box.style.gridRow = String(index + 1);
     }
-  }, [wrapperEl, isBoard, isGallery, isCalendar, isTimeline, recordId, data]);
+  }, [wrapperEl, isBoard, isGallery, isCalendar, isTimeline, recordId, s, data]);
 
   // Conditional color: the row's colour, on the record's box (table and list
   // rows, board and gallery cards, timeline bars); calendar bars get it below.
-  const rowColor = recordId ? data?.recordColors?.[recordId]?.row : undefined;
+  const rowColor = s.rowColor;
   useLayoutEffect(() => {
     const box = wrapperEl?.closest<HTMLElement>(
       ".react-renderer.node-databaseRecord",
@@ -201,11 +229,10 @@ export default function DatabaseRecordNodeView({
     isCalendar,
     isTimeline,
     recordId,
-    data,
     rowColor,
   ]);
 
-  const isTableView = data?.view?.type === "table";
+  const isTableView = s.viewType === "table";
   const [pointerOnCheckbox, setPointerOnCheckbox] = useState(false);
   const showCheckbox =
     isTableView &&
@@ -224,7 +251,7 @@ export default function DatabaseRecordNodeView({
   // is near renders the empty placeholder for good, which is why the panel
   // beside the grid showed rows with no name in them: the cells were
   // mounted and waiting for a signal nothing was sending.
-  const isRowView = showsRecordsAsRows(data?.view?.type);
+  const isRowView = showsRecordsAsRows(s.viewType);
   useLayoutEffect(() => {
     if (!isRowView || !wrapperEl || !databaseId || !recordId) return;
     const box =
@@ -235,7 +262,7 @@ export default function DatabaseRecordNodeView({
   // ── TIMELINE: an ordinary row here, a bar over in the gantt ────────────
   if (isTimeline && record && data && recordId) {
     const view = data.view as TimelineView;
-    const index = data.sortedRecordIds?.indexOf(recordId) ?? -1;
+    const index = s.index;
     if (index === -1) return null;
     const tp = data.timelinePlacement?.[recordId];
 

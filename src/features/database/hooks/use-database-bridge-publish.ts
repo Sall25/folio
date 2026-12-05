@@ -126,7 +126,12 @@ export function useDatabaseBridgePublish({
 
   const columnValuesByProp = useMemo(() => {
     const out: Record<string, unknown[]> = {};
+    // Only a number column's cells read its values (the bar's scale). The
+    // rest would just hand every cell of the table a fresh array each time
+    // the row set changes, which stops the memoized Cell from skipping
+    // them: opening a sub-item row re-rendered every cell on the page.
     properties.forEach((p) => {
+      if (p.config.type !== "number") return;
       out[p.id] = sortedRecords.map((r) => r.values?.[p.id] ?? null);
     });
     return out;

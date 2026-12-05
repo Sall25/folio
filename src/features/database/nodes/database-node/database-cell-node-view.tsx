@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/core";
-import { useDatabaseBridgeData } from "../../hooks/use-database-bridge-data";
+import { useDatabaseBridgeSlice } from "../../hooks/use-database-bridge-data";
 import { Cell } from "../../components/cells/cell";
 import type { CellValue, DatabaseProperty, ID } from "src/types";
 import { CellOverlay } from "../../components/cell-overlay";
@@ -25,37 +25,92 @@ import { useWorkspacePeople } from "../../hooks/use-workspace-people";
 
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 const EMPTY_COLUMN_VALUES: CellValue[] = [];
+/** The slice before the database has published (or for a cell with no ids). */
+const NOTHING = {
+  ready: false as const,
+  properties: undefined,
+  view: undefined,
+  hidden: false,
+  sticky: undefined,
+  setCellValue: undefined,
+  record: null,
+  locked: false,
+  templateCover: null,
+  columnValues: undefined,
+  subDepth: null,
+  subChildCount: 0,
+  subOpen: false,
+  cellColor: undefined,
+  addSubItem: undefined,
+  setRowOpen: undefined,
+};
 
 export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
   const recordId = node.attrs.recordId as ID | null;
   const propertyId = node.attrs.propertyId as ID | null;
   const databaseId = node.attrs.databaseId as string | null;
 
-  const data = useDatabaseBridgeData(editor, databaseId);
+  // Only what this cell reads, so it re-renders when that changes and not on
+  // every publish (opening a sub-item row re-rendered every cell of the table).
+  const s = useDatabaseBridgeSlice(
+    editor,
+    databaseId,
+    (data) => {
+      if (!data || !recordId || !propertyId) return NOTHING;
+      const property = data.properties.find((p) => p.id === propertyId);
+      const isTitle = property?.config.type === "title";
+      const info =
+        isTitle &&
+        data.subItems &&
+        (data.view?.subItems?.display ?? "nested") === "nested"
+          ? data.subItems[recordId]
+          : undefined;
+      return {
+        ready: true,
+        properties: data.properties,
+        view: data.view,
+        hidden: !!data.view?.hiddenProperties?.includes(propertyId),
+        sticky: data.stickyByProp?.[propertyId],
+        setCellValue: data.setCellValue,
+        record: data.recordsById.get(recordId) ?? null,
+        locked: data.locked,
+        templateCover: data.templateCover ?? null,
+        columnValues:
+          property?.config.type === "number"
+            ? data.columnValuesByProp[propertyId]
+            : undefined,
+        subDepth: info ? info.depth : null,
+        subChildCount: info ? info.childCount : 0,
+        subOpen: info ? info.open : false,
+        cellColor: data.recordColors?.[recordId]?.cells?.[propertyId],
+        addSubItem: data.addSubItem,
+        setRowOpen: data.setRowOpen,
+      };
+    },
+    [recordId, propertyId],
+  );
   const nearScreen = useRecordNearScreen(databaseId, recordId);
 
-  const properties = data?.properties ?? EMPTY_PROPERTIES;
+  const properties = s.properties ?? EMPTY_PROPERTIES;
   const property = useMemo(
     () => properties?.find((p) => p.id === propertyId) ?? null,
     [properties, propertyId],
   );
 
-  const isHidden = !!(
-    propertyId && data?.view?.hiddenProperties?.includes(propertyId)
-  );
-  const sticky = propertyId ? data?.stickyByProp?.[propertyId] : undefined;
+  const isHidden = s.hidden;
+  const sticky = s.sticky;
 
   // Where the cell goes when a phone shows the table's rows as a list: the
   // title, then the first three other visible properties under it.
   const phoneSlot = useMemo(() => {
-    if (!property || data?.view?.type !== "table") return undefined;
+    if (!property || s.view?.type !== "table") return undefined;
     if (property.config.type === "title") return "title";
-    const hidden = data.view.hiddenProperties ?? [];
+    const hidden = s.view.hiddenProperties ?? [];
     const meta = properties
       .filter((p) => p.config.type !== "title" && !hidden.includes(p.id))
       .slice(0, 3);
     return meta.some((p) => p.id === property.id) ? "meta" : undefined;
-  }, [property, properties, data?.view]);
+  }, [property, properties, s.view]);
 
   const viewStyle = useMemo(() => {
     const style: React.CSSProperties = {};
@@ -74,11 +129,11 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
 
   const unwrapped = !!(
     propertyId &&
-    data?.view?.type === "table" &&
-    data?.view?.unwrappedProperties?.includes(propertyId)
+    s.view?.type === "table" &&
+    s.view?.unwrappedProperties?.includes(propertyId)
   );
 
-  const setCellValue = data?.setCellValue;
+  const setCellValue = s.setCellValue;
   const isTitle = property?.config.type === "title";
 
   const handleChange = useCallback(
@@ -90,7 +145,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
   );
 
   // ── List-view title: inline editing + open/edit overlay toggle ─────────────
-  const isListView = data?.view?.type === "list";
+  const isListView = s.view?.type === "list";
   const isListTitle = isTitle && isListView;
 
   // `editing`: the title has focus (the button shows Open).
@@ -104,7 +159,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
     if (!next) setEditRequested(false);
   }, []);
 
-  const view = data?.view;
+  const view = s.view;
   const openRecord = useOpenRecord(view);
 
   const handleOpen = () => {
@@ -117,13 +172,11 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
   // and never mount the cells' DOM, so rendering a Cell there is pure waste.
   // A timeline's rows ARE table rows — same cells, same columns — and its
   // bars are drawn from the row, not instead of it.
-  const shownAsCells = showsRecordsAsRows(data?.view?.type);
+  const shownAsCells = showsRecordsAsRows(s.view?.type);
 
   const people = useWorkspacePeople();
   const clipboardValue =
-    (recordId && propertyId
-      ? data?.recordsById.get(recordId)?.values?.[propertyId]
-      : null) ?? null;
+    (recordId && propertyId ? s.record?.values?.[propertyId] : null) ?? null;
   // The cell's comments popover (the overlay's Comment button, or its count).
   const [commentsOpen, setCommentsOpen] = useState(false);
 
@@ -162,7 +215,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
   // An empty, row-height cell: no data yet, a view that doesn't show cells,
   // or a row that hasn't come near the screen (utils/record-visibility.ts).
   if (
-    !data ||
+    !s.ready ||
     !property ||
     !recordId ||
     !propertyId ||
@@ -174,28 +227,27 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
         as="div"
         data-type="database-cell"
         data-slot={phoneSlot}
-        className={`db-node-cell${data && property ? " db-node-cell--pending" : ""}`}
+        className={`db-node-cell${s.ready && property ? " db-node-cell--pending" : ""}`}
         style={viewStyle}
         contentEditable={false}
       />
     );
   }
 
-  const record = data.recordsById.get(recordId) ?? null;
+  const record = s.record;
   const value = record?.values?.[propertyId] ?? null;
 
   // Sub-items: the title cell of a nested view indents by depth and shows
   // the row's open / close toggle (utils/sub-items.ts).
-  const nested =
-    isTitle &&
-    !!data.subItems &&
-    (data.view?.subItems?.display ?? "nested") === "nested";
-  const sub = nested ? data.subItems?.[recordId] : undefined;
+  const sub =
+    s.subDepth == null
+      ? undefined
+      : { depth: s.subDepth, childCount: s.subChildCount, open: s.subOpen };
   const subStyle = sub
     ? ({ "--db-sub-indent": `${22 + sub.depth * 18}px` } as React.CSSProperties)
     : undefined;
   // Conditional color on this cell alone (a table's "cell only" rule).
-  const cellColor = data.recordColors?.[recordId]?.cells?.[propertyId];
+  const cellColor = s.cellColor;
 
   return (
     <NodeViewWrapper
@@ -239,8 +291,8 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
               e.stopPropagation();
               // A row with nothing under it has nothing to open: the chevron
               // starts its first sub-item (which opens it).
-              if (sub.childCount === 0) data.addSubItem?.(recordId);
-              else data.setRowOpen?.(recordId, !sub.open);
+              if (sub.childCount === 0) s.addSubItem?.(recordId);
+              else s.setRowOpen?.(recordId, !sub.open);
             }}
           >
             <CaretRight size={18} aria-hidden />
@@ -253,12 +305,10 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
           properties={properties}
           value={value}
           record={record}
-          view={data.view}
-          columnValues={
-            data.columnValuesByProp[propertyId] ?? EMPTY_COLUMN_VALUES
-          }
-          templateCover={data.templateCover ?? null}
-          readonly={data.locked}
+          view={s.view}
+          columnValues={s.columnValues ?? EMPTY_COLUMN_VALUES}
+          templateCover={s.templateCover}
+          readonly={s.locked}
           onChange={handleChange}
           unwrapped={unwrapped}
           {...(isListTitle
@@ -270,9 +320,9 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
         />
       )}
 
-      {!data.locked && (
+      {!s.locked && (
         <CellOverlay
-          viewType={data.view?.type}
+          viewType={s.view?.type}
           copiable={!isTitle && isCopiableType(property.config.type)}
           getCopyText={() =>
             property.config.type === "unique_id"
@@ -295,7 +345,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
         />
       )}
 
-      {record && !isTitle && data.view?.type === "table" && (
+      {record && !isTitle && s.view?.type === "table" && (
         <CellComments
           recordId={recordId}
           propertyId={propertyId}
