@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { AlertCircle, Loader2, Video } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -61,6 +61,54 @@ function VideoFile({ src, poster }: { src: string; poster: string | null }) {
   );
 }
 
+// ── Filled block: a provider's player ──────────────────────────────────────
+
+// The provider picks its poster by the player's size when it loads. In a
+// column the first layout can be narrower than the final one, and the
+// thumbnail then stayed the small, blurry one. The player is mounted once the
+// frame has a width, and again (after the width settles) if the frame ends up
+// much wider than the one it loaded at.
+function VideoEmbed({ src, title }: { src: string; title: string }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    let timer: number | undefined;
+    const settle = () => {
+      const width = Math.round(frame.getBoundingClientRect().width);
+      if (width > 0) setLoadedAt((was) => (width > was * 1.3 ? width : was));
+    };
+    settle();
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, 300);
+    });
+    observer.observe(frame);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="video-embed" ref={frameRef}>
+      {loadedAt > 0 && (
+        <iframe
+          key={loadedAt}
+          src={src}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          loading="lazy"
+        />
+      )}
+    </div>
+  );
+}
+
 export function VideoNodeView({
   node,
   updateAttributes,
@@ -116,16 +164,10 @@ export function VideoNodeView({
           {source.provider === "file" ? (
             <VideoFile src={attrs.src} poster={attrs.poster} />
           ) : (
-            <div className="video-embed">
-              <iframe
-                src={source.src}
-                title={attrs.caption || `${source.provider} video`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-                loading="lazy"
-              />
-            </div>
+            <VideoEmbed
+              src={source.src}
+              title={attrs.caption || `${source.provider} video`}
+            />
           )}
 
           {(editable || source.provider === "file") && (
