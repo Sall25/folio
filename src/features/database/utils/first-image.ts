@@ -1,7 +1,10 @@
 import type { JSONContent } from "@tiptap/core";
+import { videoThumbnailSrc } from "src/components/tiptap-node/video-node/video-embed";
 
-/** The first image in a page's content, for a card with no cover of its own
- *  (gallery and board, like other workspace apps do). Skips images still uploading
+/** The first image — or video thumbnail, whichever comes first — in a page's
+ *  content, for a card with no cover of its own (gallery and board, like other
+ *  workspace apps do). A video counts when it has a still (the thumbnail its
+ *  author set, or YouTube's); one without is passed over. Skips images still uploading
  *  (blob: addresses only exist on the device that dropped them). Walks
  *  into columns, callouts, toggles… in document order. */
 export function firstImageSrc(
@@ -16,6 +19,13 @@ export function firstImageSrc(
       if (typeof src === "string" && src && !src.startsWith("blob:")) {
         return src;
       }
+    }
+    if (node.type === "video") {
+      const still = videoThumbnailSrc(
+        node.attrs?.src as string | null | undefined,
+        node.attrs?.poster as string | null | undefined,
+      );
+      if (still) return still;
     }
     if (node.content?.length) stack.unshift(...node.content);
   }

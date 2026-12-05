@@ -113,3 +113,21 @@ export function parseVideoUrl(raw: string): VideoSource | null {
 export function videoSourceOf(src: string): VideoSource {
   return parseVideoUrl(src) ?? { provider: "file", src };
 }
+
+/**
+ * A still for a video block, for places that show a card instead of a player
+ * (the cover of a board or gallery card with none of its own): the thumbnail
+ * the author set, else YouTube's own. Other providers give no still without
+ * their API, and a video file none without decoding it → null.
+ */
+export function videoThumbnailSrc(
+  src: string | null | undefined,
+  poster?: string | null,
+): string | null {
+  if (poster && !poster.startsWith("blob:")) return poster;
+  if (!src) return null;
+  const source = parseVideoUrl(src);
+  if (source?.provider !== "youtube") return null;
+  const id = source.src.match(/\/embed\/([\w-]+)/)?.[1];
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}

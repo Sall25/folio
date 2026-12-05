@@ -39,7 +39,51 @@ describe("a card's cover from its page", () => {
         content: [img("blob:http://localhost/1"), img("https://x/c.png")],
       }),
     ).toBe("https://x/c.png");
-    expect(firstImageSrc({ type: "doc", content: [p("text only")] })).toBeNull();
+    expect(
+      firstImageSrc({ type: "doc", content: [p("text only")] }),
+    ).toBeNull();
     expect(firstImageSrc(null)).toBeNull();
+  });
+
+  const video = (src: string, poster: string | null = null) => ({
+    type: "video",
+    attrs: { src, poster },
+  });
+
+  it("is a video's thumbnail when no image comes first", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        p("intro"),
+        video(
+          "https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view",
+          "https://x/poster.png",
+        ),
+        img("https://x/later.png"),
+      ],
+    };
+    expect(firstImageSrc(doc)).toBe("https://x/poster.png");
+  });
+
+  it("is whichever of an image and a video comes first", () => {
+    const yt = video("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(
+      firstImageSrc({ type: "doc", content: [img("https://x/a.png"), yt] }),
+    ).toBe("https://x/a.png");
+    expect(
+      firstImageSrc({ type: "doc", content: [yt, img("https://x/a.png")] }),
+    ).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+  });
+
+  it("passes over a video with no still", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        video("https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view"),
+        video("https://x/clip.mp4"),
+        img("https://x/after.png"),
+      ],
+    };
+    expect(firstImageSrc(doc)).toBe("https://x/after.png");
   });
 });
