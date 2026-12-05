@@ -6,7 +6,7 @@ import { Cell } from "../../components/cells/cell";
 import type { CellValue, DatabaseProperty, ID } from "src/types";
 import { CellOverlay } from "../../components/cell-overlay";
 import { CellComments } from "../../components/cell-comments";
-import { ChevronRight } from "src/components/icons";
+import { CaretRight } from "src/components/icons";
 import "./sub-items.scss";
 import { isCopiableType } from "../database-board-node-view/utils";
 import { useOpenRecord } from "../../hooks/use-open-record";
@@ -243,7 +243,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
               else data.setRowOpen?.(recordId, !sub.open);
             }}
           >
-            <ChevronRight size={14} aria-hidden />
+            <CaretRight size={18} aria-hidden />
           </button>
         </span>
       )}

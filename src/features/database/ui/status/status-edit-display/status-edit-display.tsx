@@ -209,8 +209,8 @@ export function StatusEditDisplay({
   };
 
   return (
-    <Card className="sp-card">
-      <CardBody className="sp-groups" style={{ width: "100%", minWidth: 260 }}>
+    <Card>
+      <CardBody className="sp-groups" style={{ width: "100%", minWidth: 300 }}>
         {groups.map((group, gi) => (
           <CardItemGroup key={group.id} style={{ width: "100%", gap: 8 }}>
             <CardItemGroup orientation="horizontal">
