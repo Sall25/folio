@@ -24,3 +24,21 @@ describe("date filters", () => {
     );
   });
 });
+
+describe("a new select-like rule", () => {
+  // The panel adds select, multi-select and status rules as [""] ("Any").
+  it("matches every row until an option is picked", () => {
+    const record = { values: { tag: "Homework" } } as unknown as Page;
+    for (const propertyType of ["select", "multi_select", "status"]) {
+      const rule = {
+        id: "r",
+        propertyId: "tag",
+        propertyType,
+        operator: "is",
+        value: [""],
+        labels: ["Any"],
+      } as unknown as FilterRule;
+      expect(recordMatchesRule(record, rule)).toBe(true);
+    }
+  });
+});

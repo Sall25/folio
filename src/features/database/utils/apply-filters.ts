@@ -88,7 +88,9 @@ function matchesRule(
   const hasNoValue =
     ruleValue == null ||
     ruleValue === "" ||
-    (Array.isArray(ruleValue) && ruleValue.length === 0);
+    // A new select / status / multi-select rule holds [""] ("Any"): nothing
+    // picked yet, so every row matches.
+    (Array.isArray(ruleValue) && ruleValue.every((v) => v == null || v === ""));
 
   if (
     (rule.propertyType === "select" ||
