@@ -4,6 +4,7 @@ import { usePageView } from "../../pages/context/page-view-context";
 import { PagePeekView } from "../../pages/page-peek-view";
 import { PageCenterView } from "../../pages/page-center-view";
 import { useOpenRowFromUrl } from "../../database/hooks/use-row-links";
+import { OverlayErrorBoundary } from "./overlay-error-boundary";
 
 function triggerMainEditorSync(mainEditor: Editor | null) {
   if (!mainEditor) return;
@@ -26,11 +27,21 @@ function PageOverlaysImpl() {
   return (
     <>
       {target && target.view === "Peek" && (
-        <PagePeekView onClose={onClosePeekView} />
+        <OverlayErrorBoundary
+          onClose={onClosePeekView}
+          resetKey={target.pageId}
+        >
+          <PagePeekView onClose={onClosePeekView} />
+        </OverlayErrorBoundary>
       )}
 
       {target && target.view === "Center" && (
-        <PageCenterView onClose={onCloseCenterView} />
+        <OverlayErrorBoundary
+          onClose={onCloseCenterView}
+          resetKey={target.pageId}
+        >
+          <PageCenterView onClose={onCloseCenterView} />
+        </OverlayErrorBoundary>
       )}
     </>
   );

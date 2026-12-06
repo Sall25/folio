@@ -8,6 +8,27 @@ const TITLE = 'h1[data-type="title"]';
 const BAND_ABOVE = 56;
 const GAP = 4;
 
+// An editor that has not been mounted yet has no view: reading `view.dom` or
+// `isEditable` throws ("The editor view is not available") instead of
+// returning nothing. This runs on the first render, before the editor is in
+// the page (a page full of node views takes longer to mount), so every read
+// goes through these.
+function viewDom(editor: Editor | null): HTMLElement | null {
+  try {
+    return editor && !editor.isDestroyed ? editor.view.dom : null;
+  } catch {
+    return null;
+  }
+}
+
+function canEdit(editor: Editor | null): boolean {
+  try {
+    return !!editor && !editor.isDestroyed && editor.isEditable;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Holds the "Add icon / Add cover / Comment" row just above the page title.
  * It shows while the pointer is over the title or the band above it, while
@@ -33,7 +54,13 @@ export function TitleActionsAnchor({
 }) {
   const focused = useEditorState({
     editor,
-    selector: ({ editor: e }) => !!e?.isFocused && !!e.isActive("title"),
+    selector: ({ editor: e }) => {
+      try {
+        return !!e?.isFocused && !!e.isActive("title");
+      } catch {
+        return false;
+      }
+    },
   });
   const [hovered, setHovered] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -46,35 +73,48 @@ export function TitleActionsAnchor({
   // remove a portal's children from a node it doesn't own ("removeChild:
   // not a child of this node" when switching pages).
   useEffect(() => {
-    const parent = editor?.view.dom.parentElement ?? null;
-    if (!parent) return;
-    const before = parent.style.position;
-    if (getComputedStyle(parent).position === "static") {
-      parent.style.setProperty("position", "relative");
-    }
-    const mount = document.createElement("div");
-    mount.style.cssText =
-      "position:absolute;top:0;left:0;width:0;height:0;pointer-events:none";
-    parent.appendChild(mount);
-    // Set from a frame callback, not the effect body: the portal mounts one
-    // frame later, which no one sees (the row starts hidden).
-    const frame = requestAnimationFrame(() => setHost(mount));
+    let frame = 0;
+    let undo: (() => void) | undefined;
+    const mountIn = (parent: HTMLElement) => {
+      const before = parent.style.position;
+      if (getComputedStyle(parent).position === "static") {
+        parent.style.setProperty("position", "relative");
+      }
+      const mount = document.createElement("div");
+      mount.style.cssText =
+        "position:absolute;top:0;left:0;width:0;height:0;pointer-events:none";
+      parent.appendChild(mount);
+      setHost(mount);
+      return () => {
+        setHost(null);
+        mount.remove();
+        parent.style.setProperty("position", before);
+      };
+    };
+    // The editor may not be in the page yet: look again each frame (a couple
+    // of seconds at most) until its container is there. Always from a frame
+    // callback, never the effect body.
+    const attach = (tries: number) => {
+      const parent = viewDom(editor)?.parentElement ?? null;
+      if (parent) undo = mountIn(parent);
+      else if (tries > 0)
+        frame = requestAnimationFrame(() => attach(tries - 1));
+    };
+    frame = requestAnimationFrame(() => attach(120));
     return () => {
       cancelAnimationFrame(frame);
-      setHost(null);
-      mount.remove();
-      parent.style.setProperty("position", before);
+      undo?.();
     };
   }, [editor]);
 
   // Follow the title while the row is up (a cover loads, a panel animates in,
   // the title wraps…). One frame, two rects, no state.
   useEffect(() => {
-    if (!visible || !host || !editor || editor.isDestroyed) return;
+    if (!visible || !host || !editor) return;
     let frame = 0;
     const place = () => {
       const row = rowRef.current;
-      const title = editor.view.dom.querySelector<HTMLElement>(TITLE);
+      const title = viewDom(editor)?.querySelector<HTMLElement>(TITLE);
       if (row && title) {
         const t = title.getBoundingClientRect();
         const h = host.getBoundingClientRect();
@@ -89,9 +129,9 @@ export function TitleActionsAnchor({
 
   // Pointer over the title, or the band above it, or the row itself.
   useEffect(() => {
-    if (!editor || editor.isDestroyed) return;
+    if (!editor) return;
     const onMove = (e: PointerEvent) => {
-      const title = editor.view.dom.querySelector<HTMLElement>(TITLE);
+      const title = viewDom(editor)?.querySelector<HTMLElement>(TITLE);
       if (!title) return setHovered(false);
       const r = title.getBoundingClientRect();
       const onRow = !!rowRef.current?.contains(e.target as Node);
@@ -106,7 +146,7 @@ export function TitleActionsAnchor({
     return () => document.removeEventListener("pointermove", onMove);
   }, [editor]);
 
-  if (!editor || !editor.isEditable || !host) return null;
+  if (!host || !canEdit(editor)) return null;
 
   return createPortal(
     <div
