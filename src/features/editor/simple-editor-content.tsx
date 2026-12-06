@@ -10,7 +10,7 @@ import { DragHandle } from "src/components/tiptap-ui/drag-handle/drag-handle";
 import { BlockMarquee } from "src/components/tiptap-ui/block-marquee";
 import { ImageBubble } from "src/components/tiptap-ui/image-bubble";
 import { CoverHeader } from "src/features/pages/cover";
-import { FloatingMenu } from "@tiptap/react/menus";
+import { TitleActionsAnchor } from "src/features/shell/title-actions-anchor";
 
 import { useCoverActions } from "../pages/cover/use-cover-actions";
 import { FloatingActions } from "../shell/floating-actions";
@@ -222,21 +222,7 @@ const FloatingMenuMemo = React.memo(function FloatingMenuMemo({
 }) {
   const { editor } = useCurrentEditor();
   return (
-    <FloatingMenu
-      editor={editor}
-      shouldShow={() => !!editor?.isActive("title")}
-      options={{
-        placement: "top",
-        onShow() {
-          floatingRef.current?.classList.remove("floating-hide");
-          floatingRef.current?.classList.add("floating-show");
-        },
-        onHide() {
-          floatingRef.current?.classList.remove("floating-show");
-          floatingRef.current?.classList.add("floating-hide");
-        },
-      }}
-    >
+    <TitleActionsAnchor editor={editor} pinned={open}>
       <div ref={floatingRef}>
         <FloatingActions
           open={open}
@@ -247,7 +233,7 @@ const FloatingMenuMemo = React.memo(function FloatingMenuMemo({
           onAddCoverAsync={onAddCoverAsync}
         />
       </div>
-    </FloatingMenu>
+    </TitleActionsAnchor>
   );
 });
 

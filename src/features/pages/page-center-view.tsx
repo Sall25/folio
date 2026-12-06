@@ -15,7 +15,7 @@ import React, {
   type ReactNode,
 } from "react";
 import type { Target } from "src/features/pages/cover/types";
-import { FloatingMenu } from "@tiptap/react/menus";
+import { TitleActionsAnchor } from "src/features/shell/title-actions-anchor";
 import { FloatingActions } from "../shell/floating-actions";
 import { CoverHeader } from "src/features/pages/cover";
 import { usePageView } from "./context/page-view-context";
@@ -79,21 +79,7 @@ const FloatingMenuMemo = React.memo(function FloatingMenuMemo({
   page?: Page;
 }) {
   return (
-    <FloatingMenu
-      editor={editor}
-      shouldShow={() => !!editor?.isActive("title")}
-      options={{
-        placement: "top",
-        onShow() {
-          floatingRef.current?.classList.remove("floating-hide");
-          floatingRef.current?.classList.add("floating-show");
-        },
-        onHide() {
-          floatingRef.current?.classList.remove("floating-show");
-          floatingRef.current?.classList.add("floating-hide");
-        },
-      }}
-    >
+    <TitleActionsAnchor editor={editor} pinned={open}>
       <div ref={floatingRef}>
         <FloatingActions
           open={open}
@@ -105,7 +91,7 @@ const FloatingMenuMemo = React.memo(function FloatingMenuMemo({
           providedPage={page}
         />
       </div>
-    </FloatingMenu>
+    </TitleActionsAnchor>
   );
 });
 

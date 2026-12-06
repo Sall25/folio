@@ -68,9 +68,17 @@ export const SidebarHeader = memo(() => {
             }}
           >
             {collapsed ? (
-              <SbExpandIcon size={16} strokeWidth={1.6} className="tiptap-button-icon sb-top__chevrons" />
+              <SbExpandIcon
+                size={20}
+                strokeWidth={1.6}
+                className="tiptap-button-icon sb-top__chevrons"
+              />
             ) : (
-              <SbCollapseIcon size={16} strokeWidth={1.6} className="tiptap-button-icon sb-top__chevrons" />
+              <SbCollapseIcon
+                size={20}
+                strokeWidth={1.6}
+                className="tiptap-button-icon sb-top__chevrons"
+              />
             )}
           </Button>
 
@@ -81,7 +89,9 @@ export const SidebarHeader = memo(() => {
             size="large"
             className="sb-top__icon-btn"
             data-active-state={inboxOpen ? "on" : "off"}
-            aria-label={inboxCount > 0 ? `${inboxLabel} (${inboxCount})` : inboxLabel}
+            aria-label={
+              inboxCount > 0 ? `${inboxLabel} (${inboxCount})` : inboxLabel
+            }
             tooltip={inboxLabel}
             data-inbox-toggle=""
             onClick={() => setInboxOpen(!inboxOpen)}

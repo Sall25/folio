@@ -35,12 +35,7 @@ export const NewPageButton = memo(
         }}
         variant="ghost"
       >
-        <SquarePen
-          stroke={"var(--tt-text-primary)"}
-          size={14}
-          strokeWidth={1.6}
-          className="tiptap-button-icon"
-        />
+        <SquarePen size={14} strokeWidth={1.6} className="tiptap-button-icon" />
 
         {label && (
           <span className="tiptap-button-text">{t("page.newPage")}</span>

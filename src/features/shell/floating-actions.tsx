@@ -43,10 +43,7 @@ export function FloatingActions({
   const { t } = useTranslation();
 
   return (
-    <div
-      className="floating-actions"
-      style={{ paddingTop: hasIcon ? 8 : hasCover ? 8 : 48 }}
-    >
+    <div className="floating-actions">
       {!hasIcon && (
         <Popover open={open} onOpenChange={onOpenChange}>
           <PopoverTrigger asChild>

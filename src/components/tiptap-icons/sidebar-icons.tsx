@@ -8,8 +8,8 @@ import { sized } from "src/components/icons/sized";
 import {
   ChevronDown,
   ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
+  PanelRight,
+  PanelLeft,
   FileText,
   House,
   Inbox,
@@ -29,8 +29,8 @@ export const SbSearchIcon = at(Search);
 export const SbTeamsIcon = at(UsersRound);
 export const SbPageIcon = at(FileText);
 export const SbChevronDownIcon = at(ChevronDown);
-export const SbCollapseIcon = at(ChevronsLeft);
-export const SbExpandIcon = at(ChevronsRight);
+export const SbCollapseIcon = at(PanelLeft);
+export const SbExpandIcon = at(PanelRight);
 export const SbComposeIcon = at(SquarePen);
 export const SbPlusIcon = at(Plus);
 export const SbChevronRightIcon = at(ChevronRight);
