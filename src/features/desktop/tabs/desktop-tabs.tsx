@@ -11,6 +11,7 @@ import { SyncStatus } from "src/features/shell/offline/sync-status";
 import { TITLE_BAR_SLOT_ID } from "../title-bar/desktop-title-bar";
 import { QuickSwitcher } from "../quick-switcher/quick-switcher";
 import { SplitDropZone } from "../split/split-drop-zone";
+import { WindowDropZone } from "../split/window-drop-zone";
 import {
   droppedOutside,
   moveTabToWindow,
@@ -124,7 +125,20 @@ function TabStrip() {
       </div>
 
       {dragging && (
-        <SplitDropZone path={dragging.path} onDone={() => setDragging(null)} />
+        <>
+          <SplitDropZone
+            path={dragging.path}
+            onDone={() => setDragging(null)}
+          />
+          <WindowDropZone
+            tab={dragging}
+            onDrop={(at) => {
+              // The drag ends in this window, so onDragEnd won't open it.
+              moveTabToWindow(dragging, at);
+              setDragging(null);
+            }}
+          />
+        </>
       )}
 
       {menu && (

@@ -47,3 +47,23 @@
     pointer-events: none;
   }
 }
+
+// The left half: "Open in new window" (or the whole page when "Open
+// beside" isn't possible).
+.split-drop-zone--window {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 2px dashed
+    color-mix(
+      in srgb,
+      var(--accent, var(--tt-brand-color-500)) 50%,
+      transparent
+    );
+
+  &[data-full] {
+    right: 0;
+    width: auto;
+    border-right: 0;
+  }
+}
