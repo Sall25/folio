@@ -83,7 +83,7 @@ export default function CoverControlsGroup({
       style={{
         position: "fixed",
         top: btnPosition.top,
-        right: "20px",
+        right: btnPosition.right,
         display: "flex",
         gap: 10,
         zIndex: 99999,

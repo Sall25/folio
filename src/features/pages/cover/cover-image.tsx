@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef, memo } from "react";
 import { autoSaveMedia, useMediaSrc } from "src/lib/media-cache";
 import type { Page } from "src/types";
 import CoverControlsGroup from "./cover-controls";
+import { useCoverControlsPosition } from "./use-cover-controls-position";
 import { usePatchPage } from "src/hooks/use-patch-page";
 import { patchPage } from "src/api/pages";
 import { Bone } from "src/components/tiptap-ui-primitive/bone";
@@ -17,7 +18,6 @@ export const CoverImage = memo(function CoverImage({
 }) {
   const { mutateAsync } = usePatchPage(({ id, patch }) => patchPage(id, patch));
   const mutateAsyncRef = useRef(mutateAsync);
-  const [btnPosition, setBtnPosition] = useState({ top: 0, right: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const [hovering, setHovering] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -75,17 +75,9 @@ export const CoverImage = memo(function CoverImage({
 
   const { canEditContent, isLoading } = usePageCapabilities(page.id);
 
-  useEffect(() => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      setBtnPosition({
-        top: 60,
-        right: window.innerWidth - rect.right + 24,
-      });
-    }
-  }, []);
 
   const showControls = hovering || popoverOpen;
+  const btnPosition = useCoverControlsPosition(containerRef, showControls);
 
   return (
     <div

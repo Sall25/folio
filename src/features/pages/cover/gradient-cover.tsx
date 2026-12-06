@@ -1,6 +1,7 @@
-import { useState, useRef, useCallback, useEffect, memo } from "react";
+import { useState, useRef, useCallback, memo } from "react";
 import { useActivePageState } from "src/features/pages/context/active-page-context";
 import CoverControlsGroup from "./cover-controls";
+import { useCoverControlsPosition } from "./use-cover-controls-position";
 import type { Page } from "src/types";
 import { useEditorLayout } from "src/features/shell/context/editor-layout-context";
 
@@ -13,7 +14,6 @@ export const GradientCover = memo(function GradientCover({
   gradient: string;
   onRemoveCoverAsync: () => Promise<void>;
 }) {
-  const [btnPosition, setBtnPosition] = useState({ top: 0, right: 0 });
   const [hovering, setHovering] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -24,18 +24,10 @@ export const GradientCover = memo(function GradientCover({
     [],
   );
 
-  useEffect(() => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      setBtnPosition({
-        top: 60,
-        right: window.innerWidth - rect.right + 24,
-      });
-    }
-  }, []);
   const { activePage } = useActivePageState();
 
   const showControls = hovering || popoverOpen;
+  const btnPosition = useCoverControlsPosition(containerRef, showControls);
 
   if (!activePage) return null;
 
