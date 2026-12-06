@@ -40,7 +40,11 @@ export function TitleActionsAnchor({
   const rowRef = useRef<HTMLDivElement>(null);
   const visible = hovered || focused || pinned;
 
-  // The editor's container: the row's positioning context.
+  // The editor's container is the row's positioning context. The row mounts
+  // into a node of its OWN inside it, never into the container itself: the
+  // editor moves its DOM in and out of that container, and React could not
+  // remove a portal's children from a node it doesn't own ("removeChild:
+  // not a child of this node" when switching pages).
   useEffect(() => {
     const parent = editor?.view.dom.parentElement ?? null;
     if (!parent) return;
@@ -48,13 +52,18 @@ export function TitleActionsAnchor({
     if (getComputedStyle(parent).position === "static") {
       parent.style.setProperty("position", "relative");
     }
+    const mount = document.createElement("div");
+    mount.style.cssText =
+      "position:absolute;top:0;left:0;width:0;height:0;pointer-events:none";
+    parent.appendChild(mount);
     // Set from a frame callback, not the effect body: the portal mounts one
     // frame later, which no one sees (the row starts hidden).
-    const frame = requestAnimationFrame(() => setHost(parent));
+    const frame = requestAnimationFrame(() => setHost(mount));
     return () => {
       cancelAnimationFrame(frame);
-      parent.style.setProperty("position", before);
       setHost(null);
+      mount.remove();
+      parent.style.setProperty("position", before);
     };
   }, [editor]);
 
@@ -69,8 +78,8 @@ export function TitleActionsAnchor({
       if (row && title) {
         const t = title.getBoundingClientRect();
         const h = host.getBoundingClientRect();
-        row.style.left = `${t.left - h.left + host.scrollLeft}px`;
-        row.style.top = `${t.top - h.top + host.scrollTop}px`;
+        row.style.left = `${t.left - h.left}px`;
+        row.style.top = `${t.top - h.top}px`;
       }
       frame = requestAnimationFrame(place);
     };
