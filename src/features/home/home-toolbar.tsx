@@ -22,7 +22,6 @@ import { DynamicIcon } from "../pages/cover/dynamic-icon";
 import { PageItemIcon } from "../pages/page-item/page-item-icon";
 import { useHomeActions } from "./use-home-actions";
 import { useSpaceAccent } from "../shell/space-accent/space-accent";
-import { isDesktopApp } from "src/lib/desktop";
 import "./home-toolbar.scss";
 
 // The app toolbar on the home view: Home / teamspace / today's date on the
@@ -30,8 +29,6 @@ import "./home-toolbar.scss";
 // sidebar's search bar.
 //   • `leading`: what the shell puts first (the sidebar toggle when collapsed).
 //   • tablet / mobile: no date, icon-only buttons.
-//   • the desktop app: just "Home" (and the teamspace): its Home shows the
-//     date and the actions itself (desktop-home.tsx).
 export function HomeToolbar({
   leading,
   size = "desktop",
@@ -40,15 +37,13 @@ export function HomeToolbar({
   size?: "desktop" | "tablet" | "mobile";
 }) {
   const compact = size !== "desktop";
-  // The desktop app's own Home (not on a phone-sized window).
-  const desktopHome = isDesktopApp && size !== "mobile";
   // Inside a teamspace, New page wears its colour.
   const accent = useSpaceAccent();
   return (
     <>
       <ToolbarGroup className="home-toolbar__side">
         {leading}
-        <HomeCrumbs showDate={!compact && !desktopHome} />
+        <HomeCrumbs showDate={!compact} />
       </ToolbarGroup>
       <Spacer />
       <ToolbarGroup
@@ -56,7 +51,7 @@ export function HomeToolbar({
         style={accent?.style}
       >
         <HomePresence />
-        {!desktopHome && <HomeActions compact={compact} />}
+        <HomeActions compact={compact} />
       </ToolbarGroup>
     </>
   );
