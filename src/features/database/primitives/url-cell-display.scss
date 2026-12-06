@@ -5,10 +5,13 @@
   width: 100%;
   min-width: 0;
 }
-.db-cell-link{
-  text-decoration: underline;
-  text-decoration-color: var(--tt-text-secondary) !important;
-  color:var(--tt-text-secondary) !important;
+// A link reads like text with a hairline under it: the domain in the primary
+// colour, the path dimmer, and one faint rule under the whole thing (a
+// border, not text-decoration, so the rule is thin and sits tight and is one
+// line across the domain and the path).
+.db-cell-link {
+  text-decoration: none;
+  color: var(--tt-text-secondary);
 }
 
 .db-cell-link--url {
@@ -25,25 +28,31 @@
   min-width: 0;
   font-size: inherit;
   line-height: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--tt-text-secondary);
-  text-underline-offset: 2px;
-  color:var(--tt-text-secondary);
+  text-decoration: none;
+  color: var(--tt-text-secondary);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--tt-text-secondary) 45%, transparent);
+  transition: border-color 100ms ease;
 
   &:hover {
-    text-decoration-color: var(--tt-text-primary);
+    border-bottom-color: var(--tt-text-secondary);
   }
 
   .db-cell-link__domain {
     flex: 0 0 auto;
     white-space: nowrap;
-    color: var(--tt-text-primary);
+    // Softer than the page's text: halfway between primary and secondary.
+    color: color-mix(
+      in srgb,
+      var(--tt-text-primary) 50%,
+      var(--tt-text-secondary)
+    );
   }
 
   .db-cell-link__sep {
     flex: 0 0 auto;
     white-space: nowrap;
-    color: var(--tt-text-secondary);
+    color: color-mix(in srgb, var(--tt-text-secondary) 70%, transparent);
   }
 
   .db-cell-link__path-head {
@@ -52,13 +61,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--tt-text-secondary);
+    color: color-mix(in srgb, var(--tt-text-secondary) 70%, transparent);
   }
 
   .db-cell-link__path-tail {
     flex: 0 0 auto;
     white-space: nowrap;
-    color: var(--tt-text-secondary);
+    color: color-mix(in srgb, var(--tt-text-secondary) 70%, transparent);
   }
 }
 
@@ -90,10 +99,3 @@
 .db-node-cell:hover .db-cell-edit-hint {
   opacity: 1;
 }
-
-
-.db-cell-link__sep {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    color: var(--tt-text-secondary);
-  }
