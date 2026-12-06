@@ -35,7 +35,8 @@ const VIEW_TYPE_KEYS: DatabaseView["type"][] = [
 // visible tab doesn't collide with them.
 const MORE_BUTTON_WIDTH = 84;
 const ADD_BUTTON_WIDTH = 36;
-const TAB_GAP = 8;
+// The gap between tabs (CSS: .db-view-tabs gap).
+const TAB_GAP = 4;
 // How far (px) the pointer travels before a press on a tab becomes a drag.
 const DRAG_THRESHOLD = 4;
 
@@ -67,6 +68,8 @@ export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(db.views.length);
+  // Too little room for even the active tab with its name: icon only.
+  const [compact, setCompact] = useState(false);
 
   const views = db.views;
   const activeId = db.activeView.id;
@@ -161,6 +164,10 @@ export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
       const available = parent.offsetWidth - controlsW - addReserve;
 
       const tabEls = Array.from(measure.children) as HTMLElement[];
+      const activeEl = tabEls.find(
+        (el) => el.dataset.activeState === "on",
+      );
+      setCompact(!!activeEl && available < activeEl.offsetWidth);
       const total = tabEls.reduce((s, el) => s + el.offsetWidth + TAB_GAP, 0);
 
       if (total <= available) {
@@ -327,16 +334,34 @@ export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
         e.stopPropagation();
       }}
       data-reordering={drop ? "" : undefined}
+      data-compact={compact ? "" : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       {/* Hidden measurement copy — all tabs at natural width, off-layout. */}
       <div ref={measureRef} className="db-view-tabs__measure" aria-hidden>
         {views.map((v) => (
-          <span key={v.id} className="db-view-tab db-view-tab--measure">
-            <ViewIcon view={v} />
+          // A real button, so it measures with the tab's own padding, gap
+          // and weight (the active tab is bold, and keeps its name on a
+          // phone where the others show just an icon).
+          <button
+            key={v.id}
+            type="button"
+            tabIndex={-1}
+            className="db-view-tab db-view-tab--measure"
+            data-active-state={v.id === activeId ? "on" : undefined}
+          >
+            {v.iconName ? (
+              <DynamicIcon
+                className="tiptap-button-icon"
+                name={v.iconName}
+                size={20}
+              />
+            ) : (
+              <ViewIcon view={v} />
+            )}
             <span className="tiptap-button-text">{v.name}</span>
-          </span>
+          </button>
         ))}
       </div>
 

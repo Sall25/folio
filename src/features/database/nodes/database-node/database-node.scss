@@ -603,7 +603,12 @@ body.db-row-dragselect {
   transition:
     margin-left 0.15s ease,
     width 0.15s ease;
-  padding-right: 250px;
+  // Room to scroll past the last column, on a database wide enough to spare
+  // it. It comes out of the visible width (the title bar, toolbar and the
+  // database's size follow that), so on a narrow one a flat 250px left the
+  // toolbar ~100px to live in on a phone: the view tab sat on the buttons.
+  // Zero up to 900px wide (DB_NARROW_MAX), growing to 250px from 1150px.
+  padding-right: clamp(0px, calc(100% - 900px), 250px);
 }
 
 .db-container {

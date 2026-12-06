@@ -165,3 +165,20 @@
     right: -3px;
   }
 }
+
+// ── Not enough room ──────────────────────────────────────────────────────────
+// The tabs never draw over the controls beside them: they clip at their own
+// edge, and when even the active tab with its name doesn't fit it shows just
+// its icon (data-compact, set from the measured widths).
+.db-view-tabs {
+  min-width: 36px;
+  overflow: hidden;
+  // Room for the drop bar (-3px) the clip would otherwise cut off; the
+  // negative margin keeps the tabs where they were.
+  padding-inline: 3px;
+  margin-inline: -3px;
+}
+
+.db-view-tabs[data-compact] .db-view-tab[data-active-state="on"] .tiptap-button-text {
+  display: none;
+}

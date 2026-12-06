@@ -241,6 +241,9 @@ body.db-row-dragging {
   .db-node-cell[data-slot="title"] {
     flex: 1 0 100%;
     font-weight: 500;
+    // The sub-item chevron is absolutely placed in this cell: without its own
+    // box to anchor to it centred on the whole row (title + meta lines).
+    position: relative !important;
   }
 
   .db-node-cell[data-slot="meta"] {

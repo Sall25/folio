@@ -103,8 +103,10 @@
     }
   }
 
-  .db-view-tabs .db-view-tab:not([data-active-state="on"]) .tiptap-button-text,
-  .db-view-tabs__measure .tiptap-button-text {
+  .db-view-tabs
+    .db-view-tab:not([data-active-state="on"], .db-view-tab--more)
+    .tiptap-button-text,
+  .db-view-tabs__measure .db-view-tab:not([data-active-state="on"]) .tiptap-button-text {
     display: none;
   }
 
