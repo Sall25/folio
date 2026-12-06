@@ -1048,3 +1048,16 @@ body.db-row-dragselect {
 .react-renderer.node-databaseRecord:has(> .db-record[data-dimmed])::after {
   opacity: 0.35;
 }
+
+// ── Phone: a gutter at the top of a page ────────────────────────────────────
+// A database at the top of a page spans the editor edge to edge, so its title
+// and toolbar touched the screen. 12px, like the table rows' own padding (the
+// gallery, board and list take the same inset in their own files). Nested in
+// a block (callout, column) the block already insets it.
+.db-node[data-db-size="phone"] .db-sticky-left {
+  padding-left: 12px;
+}
+
+[data-contained-in] .db-node[data-db-size="phone"] .db-sticky-left {
+  padding-left: 0;
+}

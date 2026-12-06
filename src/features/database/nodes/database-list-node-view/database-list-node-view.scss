@@ -114,3 +114,15 @@
     flex: 0 1 auto;
   }
 }
+// Phone, top of a page: a 12px gutter on both sides (nested, the block's own
+// padding does it).
+.db-node[data-db-size="phone"] .db-list {
+  width: calc(var(--db-visible-width, 100%) - 24px);
+  max-width: none;
+  margin-inline: 12px;
+}
+
+[data-contained-in] .db-node[data-db-size="phone"] .db-list {
+  width: 100%;
+  margin-inline: 0;
+}

@@ -224,3 +224,16 @@
     }
   }
 }
+
+// Phone, top of a page: the same 12px gutter as the title and toolbar. The
+// first column starts inside it and every snap stop keeps it.
+.db-board-grid[data-size="phone"] {
+  box-sizing: border-box;
+  padding-inline: 12px;
+  scroll-padding-inline: 12px;
+}
+
+[data-contained-in] .db-board-grid[data-size="phone"] {
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
