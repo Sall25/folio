@@ -173,3 +173,82 @@ describe("desktop tabs: coming back after a restart", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("preview tabs", () => {
+  const tabsNow = () => store.tabs.get().tabs;
+  const previews = () => tabsNow().filter((t) => t.preview);
+
+  it("opens in the active tab while it is a preview", () => {
+    store.tabs.init("/");
+    store.tabs.open(); // a blank preview tab
+    expect(active().preview).toBe(true);
+    expect(store.tabs.openedElsewhere("/page/a")).toBe(false);
+  });
+
+  it("a kept tab is never replaced: the page opens in a new preview tab", () => {
+    store.tabs.init("/page/a"); // kept
+    expect(store.tabs.openedElsewhere("/page/b")).toBe(true);
+    expect(paths()).toEqual(["/", "/page/a", "/page/b"]);
+    expect(active().path).toBe("/page/b");
+    expect(active().preview).toBe(true);
+    expect(went.at(-1)).toBe("/page/b");
+  });
+
+  it("the next page replaces the preview tab instead of adding one", () => {
+    store.tabs.init("/page/a");
+    store.tabs.openedElsewhere("/page/b");
+    // Back on the kept tab, then open another page.
+    store.tabs.activate(tabsNow()[1].id);
+    expect(store.tabs.openedElsewhere("/page/c")).toBe(true);
+    expect(paths()).toEqual(["/", "/page/a", "/page/c"]);
+    expect(previews()).toHaveLength(1);
+    expect(active().path).toBe("/page/c");
+  });
+
+  it("the pinned Home tab is not navigated away from", () => {
+    store.tabs.init("/");
+    expect(store.tabs.openedElsewhere("/page/a")).toBe(true);
+    expect(tabsNow()[0].path).toBe("/");
+    expect(active().path).toBe("/page/a");
+  });
+
+  it("the same page (a view or filter change) stays in the tab", () => {
+    store.tabs.init("/page/a");
+    expect(store.tabs.openedElsewhere("/page/a?view=2")).toBe(false);
+    expect(store.tabs.openedElsewhere("/page/a#heading")).toBe(false);
+    expect(paths()).toEqual(["/", "/page/a"]);
+  });
+
+  it("keep, pin and move turn a preview into a kept tab", () => {
+    store.tabs.init("/page/a");
+    store.tabs.openedElsewhere("/page/b");
+    store.tabs.keepActive();
+    expect(previews()).toHaveLength(0);
+
+    store.tabs.activate(tabsNow()[1].id);
+    store.tabs.openedElsewhere("/page/c");
+    const id = active().id;
+    store.tabs.togglePin(id);
+    expect(tabsNow().find((t) => t.id === id)!.preview).toBeUndefined();
+
+    store.tabs.activate(tabsNow().find((t) => !t.pinned)!.id);
+    store.tabs.openedElsewhere("/page/d");
+    const d = active().id;
+    store.tabs.move(d, 0);
+    expect(tabsNow().find((t) => t.id === d)!.preview).toBeUndefined();
+  });
+
+  it("a tab opened to an address (Ctrl+click) is kept", () => {
+    store.tabs.init("/page/a");
+    store.tabs.open("/page/b", { background: true });
+    expect(previews()).toHaveLength(0);
+  });
+
+  it("with the setting off every tab is kept and nothing is redirected", () => {
+    store.tabs.init("/page/a");
+    store.setPreviewTabs(false);
+    expect(store.tabs.openedElsewhere("/page/b")).toBe(false);
+    store.tabs.open();
+    expect(previews()).toHaveLength(0);
+  });
+});

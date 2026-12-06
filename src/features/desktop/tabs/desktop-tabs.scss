@@ -234,3 +234,8 @@
     background: var(--tt-border-color);
   }
 }
+
+// A preview tab (not kept yet): its title in italics, as in a code editor.
+.desktop-tab[data-preview] .desktop-tab__title {
+  font-style: italic;
+}

@@ -9,6 +9,8 @@ import { setTabNavigator, tabs } from "./tabs-store";
 //     recorded in the active tab; switching tabs moves the router;
 //   - Ctrl (Cmd) + click or middle click on a link or a page in the sidebar
 //     opens it in a new tab instead;
+//   - preview tabs (tabs-store.ts): what you open while the active tab is
+//     kept goes to the preview tab; typing in a page keeps its tab;
 //   - Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+Tab, Ctrl+1…9, Alt+← / Alt+→ and
 //     the mouse's back / forward buttons.
 // Mounted once, inside the router, only in the desktop app.
@@ -19,6 +21,9 @@ const addressOf = (l: { pathname: string; search: string; hash: string }) =>
 /** How long after a Ctrl+click or middle click a navigation still counts as
  *  coming from it (the app navigates in its own click handlers). */
 const NEW_TAB_WINDOW_MS = 400;
+/** A navigation this soon after a click or a key press is the user's. Ones
+ *  that come from nothing (a redirect, a restored address) stay in the tab. */
+const USER_WINDOW_MS = 1500;
 
 export function DesktopTabsSync() {
   useEffect(() => {
@@ -45,7 +50,19 @@ export function DesktopTabsSync() {
     const mod = (e: MouseEvent | KeyboardEvent) =>
       isMac ? e.metaKey : e.ctrlKey;
 
+    let lastInput = 0;
+    const onInput = () => {
+      lastInput = Date.now();
+    };
+    // Typing in a page keeps its tab (a preview no longer).
+    const onBeforeInput = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.(".simple-editor")) {
+        tabs.keepActive();
+      }
+    };
+
     const onPointerDown = (e: MouseEvent) => {
+      lastInput = Date.now();
       newTabUntil =
         (e.button === 0 && mod(e)) || e.button === 1
           ? Date.now() + NEW_TAB_WINDOW_MS
@@ -75,11 +92,19 @@ export function DesktopTabsSync() {
         tabs.open(next.href, { background: true });
         return;
       }
+      if (
+        !replace &&
+        Date.now() - lastInput < USER_WINDOW_MS &&
+        tabs.openedElsewhere(next.href)
+      ) {
+        return;
+      }
       navigate(next, replace);
     };
 
     // ── Keyboard and mouse buttons ───────────────────────────────────────
     const onKeyDown = (e: KeyboardEvent) => {
+      onInput();
       const key = e.key.toLowerCase();
       if (e.ctrlKey && key === "tab") {
         e.preventDefault();
@@ -141,7 +166,9 @@ export function DesktopTabsSync() {
     document.addEventListener("auxclick", onLinkClick, true);
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("mouseup", onMouseUp, true);
+    document.addEventListener("beforeinput", onBeforeInput, true);
     return () => {
+      document.removeEventListener("beforeinput", onBeforeInput, true);
       unlisten();
       location.navigate = navigate;
       setTabNavigator(() => {});

@@ -1047,6 +1047,8 @@
       "backupNowButton": "Back up now",
       "backupRunning": "Backing up…",
       "capture": "Quick capture shortcut",
+      "previewTabs": "Smart tabs",
+      "previewTabsDesc": "Opening a page replaces the tab you only glanced at (shown in italics) instead of piling up tabs. A tab stays once you type in it, double-click it or pin it.",
       "captureDesc": "Opens a box to write a note into Folio, from any app.",
       "captureTaken": "Another app already uses this shortcut. Pick another one.",
       "captureOff": "Off",

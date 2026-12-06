@@ -37,8 +37,10 @@ import {
 import {
   CAPTURE_SHORTCUTS,
   setCaptureShortcut,
+  setPreviewTabs,
   shortcutLabel,
   useCaptureShortcut,
+  usePreviewTabs,
   useRunBackup,
 } from "src/features/desktop";
 import type { Page } from "src/types";
@@ -175,6 +177,7 @@ export function MySettingsContent() {
       {isDesktopApp && <OfflineWorkspaceRow />}
       {isDesktopApp && <OfflineMediaRows />}
       {isDesktopApp && <BackupRows />}
+      {isDesktopApp && <PreviewTabsRow />}
       {isDesktopApp && <CaptureShortcutRow />}
       <OfflineStorageRow />
     </div>
@@ -264,7 +267,9 @@ function OfflineWorkspaceRow() {
     >
       <Toggle
         checked={kept}
-        onChangeAsync={async (on) => setWorkspaceKept(personId, workspaceId, on)}
+        onChangeAsync={async (on) =>
+          setWorkspaceKept(personId, workspaceId, on)
+        }
       />
     </SettingRow>
   );
@@ -422,7 +427,10 @@ function BackupRows() {
             : t("settings.mySettings.backupChoose")}
         </Button>
       </SettingRow>
-      <SettingRow label={t("settings.mySettings.backupEvery")} description={status}>
+      <SettingRow
+        label={t("settings.mySettings.backupEvery")}
+        description={status}
+      >
         <Select<BackupEvery>
           value={settings.every}
           onChange={(every) => updateBackupSettings(personId, { every })}
@@ -460,6 +468,23 @@ function BackupRows() {
         </Button>
       </SettingRow>
     </>
+  );
+}
+
+// Desktop app: preview tabs (src/features/desktop/tabs/tabs-store.ts).
+function PreviewTabsRow() {
+  const { t } = useTranslation();
+  const on = usePreviewTabs();
+  return (
+    <SettingRow
+      label={t("settings.mySettings.previewTabs")}
+      description={t("settings.mySettings.previewTabsDesc")}
+    >
+      <Toggle
+        checked={on}
+        onChangeAsync={async (next) => setPreviewTabs(next)}
+      />
+    </SettingRow>
   );
 }
 

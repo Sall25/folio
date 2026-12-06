@@ -62,7 +62,7 @@ function TabStrip() {
           disabled={!active?.back.length}
           onClick={() => tabs.back()}
         >
-          <ArrowLeft  size={18} />
+          <ArrowLeft size={18} />
         </button>
         <button
           type="button"
@@ -72,7 +72,7 @@ function TabStrip() {
           disabled={!active?.forward.length}
           onClick={() => tabs.forward()}
         >
-          <ArrowRight  size={18} />
+          <ArrowRight size={18} />
         </button>
       </div>
 
@@ -114,7 +114,7 @@ function TabStrip() {
           title={`${t("desktop.newTab")} (Ctrl+T)`}
           onClick={() => tabs.open()}
         >
-          <Plus  size={18} />
+          <Plus size={18} />
         </button>
         <div className="desktop-tabs__fill" data-tauri-drag-region />
       </div>
@@ -163,6 +163,7 @@ function TabButton({
       className="desktop-tab"
       data-active={active || undefined}
       data-pinned={tab.pinned || undefined}
+      data-preview={tab.preview || undefined}
       data-over={over || undefined}
       draggable
       onDragStart={(e) => {
@@ -201,6 +202,8 @@ function TabButton({
         aria-selected={active}
         className="desktop-tab__main"
         onClick={() => tabs.activate(tab.id)}
+        // Double-click keeps a preview tab.
+        onDoubleClick={() => tabs.keep(tab.id)}
       >
         <span className="desktop-tab__icon">{icon}</span>
         <span className="desktop-tab__title">{title}</span>
@@ -213,7 +216,7 @@ function TabButton({
           title={`${t("desktop.closeTab")} (Ctrl+W)`}
           onClick={() => tabs.close(tab.id)}
         >
-          <X  size={14} />
+          <X size={14} />
         </button>
       )}
     </div>
