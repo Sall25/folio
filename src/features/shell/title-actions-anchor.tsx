@@ -156,6 +156,10 @@ export function TitleActionsAnchor({
         position: "absolute",
         left: 0,
         top: 0,
+        // Its containing block (the mount node) is 0 wide: without this the
+        // row shrinks to nothing and its labels wrap and clip.
+        width: "max-content",
+        whiteSpace: "nowrap",
         // Its own bottom edge sits GAP above the title's top: no height to
         // measure.
         translate: `0 calc(-100% - ${GAP}px)`,
