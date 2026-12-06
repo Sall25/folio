@@ -6,6 +6,7 @@ import React, {
   useMemo,
 } from "react";
 import type { TocItem } from "./toc-context";
+import { normalizeDepths } from "./toc-depths";
 import {
   TocActionsContext,
   TocContentContext,
@@ -18,18 +19,6 @@ import {
   saveScrollPosition,
   savedScrollPosition,
 } from "./scroll-restore";
-
-function normalizeDepths(items: TocItem[]): number[] {
-  if (!items.length) return [];
-  return items.map((item, idx) => {
-    const prevItems = items.slice(0, idx);
-    const parent = [...prevItems].reverse().find((p) => p.level < item.level);
-    if (!parent) return 1;
-    const parentIdx = prevItems.indexOf(parent);
-    const parentDepths = normalizeDepths(prevItems);
-    return parentDepths[parentIdx] + 1;
-  });
-}
 
 const ACTIVE_HEADING_KEY = "editor-active-heading";
 

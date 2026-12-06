@@ -4,6 +4,7 @@ import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type { Page } from "src/types";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
+import { useTocActions } from "src/components/tiptap-node/toc-node/toc-context";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { colorForPersonId } from "src/lib/person-color";
 import type { EditorExtensionRefs } from "../context/editor-extension-refs";
@@ -22,13 +23,17 @@ export function usePeekCollab(page: Page) {
   const { setActivePageId } = useActivePageActions();
   const { person } = useCurrentPerson();
 
+  // The side/centre view's own table of contents (LocalTocProvider).
+  const { setTocContent } = useTocActions();
+
   const refsRef = useRef<EditorExtensionRefs>({
-    setTocContent: () => {},
+    setTocContent,
     setActivePageId,
   });
   useEffect(() => {
     refsRef.current.setActivePageId = setActivePageId;
-  }, [setActivePageId]);
+    refsRef.current.setTocContent = setTocContent;
+  }, [setActivePageId, setTocContent]);
 
   const { extensions: base } = useEditorExtensions(refsRef);
   const { ydoc, provider, isSynced, unavailableOffline } = useCollabDoc(page);

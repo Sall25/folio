@@ -4,6 +4,7 @@ import { usePageView } from "../../pages/context/page-view-context";
 import { PagePeekView } from "../../pages/page-peek-view";
 import { PageCenterView } from "../../pages/page-center-view";
 import { useOpenRowFromUrl } from "../../database/hooks/use-row-links";
+import { LocalTocProvider } from "src/components/tiptap-node/toc-node/local-toc-provider";
 import { OverlayErrorBoundary } from "./overlay-error-boundary";
 
 function triggerMainEditorSync(mainEditor: Editor | null) {
@@ -31,7 +32,9 @@ function PageOverlaysImpl() {
           onClose={onClosePeekView}
           resetKey={target.pageId}
         >
-          <PagePeekView onClose={onClosePeekView} />
+          <LocalTocProvider>
+            <PagePeekView onClose={onClosePeekView} />
+          </LocalTocProvider>
         </OverlayErrorBoundary>
       )}
 
@@ -40,7 +43,9 @@ function PageOverlaysImpl() {
           onClose={onCloseCenterView}
           resetKey={target.pageId}
         >
-          <PageCenterView onClose={onCloseCenterView} />
+          <LocalTocProvider>
+            <PageCenterView onClose={onCloseCenterView} />
+          </LocalTocProvider>
         </OverlayErrorBoundary>
       )}
     </>
