@@ -54,7 +54,9 @@ html.is-desktop .tiptap-toolbar .sync-status {
   z-index: 2000;
   display: flex;
   align-items: stretch;
-  background: color-mix(in srgb, var(--tt-text-primary) 5%, var(--tt-bg-color));
+  // The sidebar's own surface (themes included), so the bar and the sidebar
+  // read as one frame around the page.
+  background: var(--sidebar-surface, var(--sidebar-bg-color));
   color: var(--tt-text-secondary);
   user-select: none;
   -webkit-user-select: none;
