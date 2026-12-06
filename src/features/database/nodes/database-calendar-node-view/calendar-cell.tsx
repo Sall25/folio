@@ -5,12 +5,19 @@ import { memo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { useCalendarViewActions } from "../../context/calendar-view-context";
 
+/** One lane of a day: nothing, or a record's mark (dot + connecting line). */
+export type DayLane = { before: boolean; after: boolean } | null;
+
 interface CalendarCellProps {
   dayNum: number;
   isCurrentMonth: boolean;
   isToday: boolean;
   date?: string; // ISO "YYYY-MM-DD" — set for current-month cells, used as the drop target
   style: CSSProperties;
+  /** Phone: the day's records as marks in lanes (a record keeps its lane
+   *  from day to day, so its line runs on), whether it is the picked day,
+   *  and how to pick it. */
+  phone?: { lanes: DayLane[]; selected: boolean; onSelect: () => void };
 }
 
 function CalendarCellImpl({
@@ -19,6 +26,7 @@ function CalendarCellImpl({
   isToday,
   date,
   style,
+  phone,
 }: CalendarCellProps) {
   const { addOnDay: onAdd } = useCalendarViewActions();
 
@@ -64,6 +72,8 @@ function CalendarCellImpl({
         .join(" ")}
       style={cellStyle}
       data-date={isCurrentMonth ? date : undefined}
+      data-selected={phone?.selected || undefined}
+      onClick={isCurrentMonth ? phone?.onSelect : undefined}
       {...dragHandlers}
     >
       {isCurrentMonth && (
@@ -78,6 +88,22 @@ function CalendarCellImpl({
           >
             <Plus className="tiptap-button-icon" />
           </Button>
+        </div>
+      )}
+
+      {phone && isCurrentMonth && phone.lanes.length > 0 && (
+        <div className="db-calendar__lanes" aria-hidden>
+          {phone.lanes.map((lane, i) => (
+            <span key={i} className="db-calendar__lane-row">
+              {lane && (
+                <span
+                  className="db-calendar__mark"
+                  data-before={lane.before || undefined}
+                  data-after={lane.after || undefined}
+                />
+              )}
+            </span>
+          ))}
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { NodeViewContent } from "@tiptap/react";
-import { CalendarCell } from "./calendar-cell";
+import { CalendarCell, type DayLane } from "./calendar-cell";
 import { CalendarLanes } from "./calendar-lanes";
 import { memo } from "react";
 import { useCalendarViewState } from "../../context/calendar-view-context";
@@ -12,7 +12,18 @@ function toISODate(year: number, month: number, day: number): string {
   return `${year}-${mm}-${dd}`;
 }
 
-function CalendarGridImpl({ weekHeights }: { weekHeights: number[] }) {
+function CalendarGridImpl({
+  weekHeights,
+  phone,
+}: {
+  weekHeights: number[];
+  /** Phone: the picked day and each day's lanes of marks. */
+  phone?: {
+    selected: string;
+    lanes: Map<string, DayLane[]>;
+    onSelect: (iso: string) => void;
+  };
+}) {
   const { firstDow, daysInMonth, totalCells, today, year, month } =
     useCalendarViewState();
   const { attrs } = useDatabaseContext();
@@ -45,13 +56,24 @@ function CalendarGridImpl({ weekHeights }: { weekHeights: number[] }) {
           month === today.getMonth() &&
           year === today.getFullYear();
 
+        const iso = isCurrentMonth ? toISODate(year, month, dayNum) : undefined;
+
         return (
           <CalendarCell
             key={index}
             dayNum={dayNum}
             isCurrentMonth={isCurrentMonth}
             isToday={isToday}
-            date={isCurrentMonth ? toISODate(year, month, dayNum) : undefined}
+            date={iso}
+            phone={
+              phone && iso
+                ? {
+                    lanes: phone.lanes.get(iso) ?? [],
+                    selected: phone.selected === iso,
+                    onSelect: () => phone.onSelect(iso),
+                  }
+                : undefined
+            }
             style={{
               gridColumn: column + 1,
               gridRow: row + 1,

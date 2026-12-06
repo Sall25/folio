@@ -299,3 +299,215 @@
     color: var(--tt-text-secondary);
   }
 }
+
+// ── Phone ────────────────────────────────────────────────────────────────────
+// A day is ~50px wide, too narrow for event bars: the month shows a dot per
+// record, the day you tap is listed under it (calendar-day-agenda.tsx), and
+// that list is where a record is opened. Keyed on the view's own
+// data-phone (not the database's size), so the month opened over the page
+// (view-stage) is the full calendar again.
+.db-calendar[data-phone] {
+  box-sizing: border-box;
+  padding-inline: 12px; // the gutter of a database at the top of a page
+
+  .db-calendar__nav,
+  .db-calendar__weekdays,
+  .db-calendar__grid {
+    width: 100%;
+  }
+
+  .db-calendar__weekday {
+    padding: 6px 0;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  // Event bars are replaced by the dots.
+  .db-cal-bar,
+  .db-calendar__cell-add {
+    display: none !important;
+  }
+
+  // Row heights come from the bars' stacking on a wide month; here they
+  // are all one size (the grid's inline template is overridden).
+  .db-calendar__grid {
+    grid-template-rows: none !important;
+    grid-auto-rows: 58px;
+  }
+
+  .db-calendar__cell {
+    align-items: center;
+    padding: 4px 0 2px;
+    cursor: pointer;
+  }
+
+  .db-calendar__cell-header {
+    justify-content: center;
+    margin-bottom: 0;
+  }
+
+  .db-calendar__day-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+
+  .db-calendar__cell--today .db-calendar__day-num {
+    width: 26px;
+    height: 26px;
+  }
+
+  // The picked day: a ring (and a faint fill when it isn't today).
+  .db-calendar__cell[data-selected] .db-calendar__day-num {
+    box-shadow: 0 0 0 1.5px var(--tt-brand-color-400);
+    color: var(--tt-text-primary);
+  }
+  .db-calendar__cell--today[data-selected] .db-calendar__day-num {
+    color: var(--black);
+  }
+
+  // The day's records: up to three lanes, one per record, in the lane the
+  // layout gave it so a multi-day record's line runs straight across days.
+  // A dot on each day, and a faint line between the days it covers (to the
+  // cell's edge where it carries on, to the dot where it starts or ends).
+  .db-calendar__lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    margin-top: 3px;
+  }
+
+  .db-calendar__lane-row {
+    position: relative;
+    display: block;
+    height: 5px;
+  }
+
+  .db-calendar__mark {
+    position: absolute;
+    inset: 0;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      border-radius: 50%;
+      background: var(--tt-brand-color-400);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      height: 2px;
+      left: 50%;
+      right: 50%;
+      background: color-mix(in srgb, var(--tt-brand-color-400) 40%, transparent);
+    }
+
+    &[data-before]::after {
+      left: 0;
+    }
+    &[data-after]::after {
+      right: -1px; // across the cell's own border
+    }
+  }
+
+  .db-cal-unscheduled__item {
+    max-width: 100%;
+  }
+}
+
+// Nested (callout, column): the block already insets the view.
+[data-contained-in] .db-calendar[data-phone] {
+  padding-inline: 0;
+}
+
+// The picked day's records.
+.db-cal-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0 4px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tt-text-secondary);
+    text-transform: capitalize;
+  }
+
+  &__add.tiptap-button {
+    width: auto;
+    height: 28px;
+    padding: 0 8px;
+    gap: 4px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__empty {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 4px;
+    border: none;
+    border-bottom: 1px solid var(--tt-border-color);
+    border-radius: 0;
+    background: transparent;
+    color: var(--tt-text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  li:last-child &__item {
+    border-bottom: none;
+  }
+
+  &__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--tt-text-secondary);
+  }
+
+  &__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
