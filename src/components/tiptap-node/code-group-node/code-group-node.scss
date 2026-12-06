@@ -63,6 +63,13 @@
 // Inside a group, the tabs pick the language and the header copies, so the
 // inner code block keeps only its line-number and wrap toggles.
 .code-group .code-block-wrapper .code-block-lang-pill,
-.code-group .code-block-wrapper .code-block-copy-pill {
+.code-group .code-block-wrapper .code-block-copy-pill,
+.code-group .code-block-wrapper .code-block-lang-trigger,
+.code-group .code-block-wrapper .code-block-copy-tool {
   display: none;
+}
+
+// Flush inside the group's card.
+.code-group .code-block-wrapper {
+  border-radius: 0;
 }

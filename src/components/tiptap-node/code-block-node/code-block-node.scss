@@ -1,30 +1,38 @@
 @import "highlight.js/styles/github.css";
 
 .dark {
+  // Notion's dark code colours: pink tags and keywords, lime attributes,
+  // blue strings, warm grey for the rest.
   .hljs {
     background: transparent;
-    color: #d4d4d4;
+    color: #e6e6e6;
   }
-  .hljs-keyword { color: #c792ea; }
-  .hljs-string { color: #c3e88d; }
-  .hljs-number { color: #f78c6c; }
-  .hljs-comment { color: #546e7a; font-style: italic; }
-  .hljs-function { color: #82aaff; }
-  .hljs-title { color: #82aaff; }
-  .hljs-params { color: #d4d4d4; }
-  .hljs-built_in { color: #89ddff; }
-  .hljs-literal { color: #ff5874; }
-  .hljs-type { color: #ffcb6b; }
-  .hljs-attr { color: #89ddff; }
-  .hljs-variable { color: #d4d4d4; }
-  .hljs-tag { color: #f07178; }
-  .hljs-name { color: #c792ea; }
-  .hljs-selector-class { color: #ffcb6b; }
-  .hljs-selector-id { color: #82aaff; }
-  .hljs-property { color: #89ddff; }
-  .hljs-punctuation { color: #89ddff; }
-  .hljs-operator { color: #89ddff; }
-  .hljs-meta { color: #ffcb6b; }
+  // Tags first: lowlight gives a tag's name, attributes and strings the
+  // hljs-tag class too, and the later rules (same weight) must win.
+  .hljs-tag { color: #d9697a; }
+  .hljs-keyword { color: #e5788a; }
+  .hljs-string { color: #5aa7ec; }
+  .hljs-number { color: #f0a05a; }
+  .hljs-comment { color: #7d7d7d; font-style: italic; }
+  .hljs-function { color: #e2c36b; }
+  .hljs-title { color: #e2c36b; }
+  .hljs-params { color: #e6e6e6; }
+  .hljs-built_in { color: #5aa7ec; }
+  .hljs-literal { color: #e5788a; }
+  .hljs-type { color: #e2c36b; }
+  .hljs-attr { color: #a6d84a; }
+  .hljs-attribute { color: #a6d84a; }
+  .hljs-variable { color: #e6e6e6; }
+  .hljs-name { color: #e5788a; }
+  .hljs-selector-class { color: #a6d84a; }
+  .hljs-selector-id { color: #e2c36b; }
+  .hljs-selector-tag { color: #e5788a; }
+  .hljs-property { color: #a6d84a; }
+  .hljs-punctuation { color: #a8a8a8; }
+  .hljs-operator { color: #a8a8a8; }
+  .hljs-meta { color: #9a8878; }
+  .hljs-addition { color: #a6d84a; }
+  .hljs-deletion { color: #e5788a; }
 }
 
 .tiptap.ProseMirror {
@@ -64,47 +72,113 @@
 // code-block-node.scss
 .code-block-wrapper {
   position: relative;
-  background: var(--tt-code-bg, rgba(135, 131, 120, 0.08));
-  border-radius: 4px;
+  background: var(--tt-code-bg, rgba(135, 131, 120, 0.12));
+  border-radius: 8px;
+
+  .dark & {
+    background: var(--tt-code-bg, rgba(255, 255, 255, 0.055));
+  }
+
   code{
     display: contents;
   }
-  
-  // &:hover .code-block-toolbar {
-  //   opacity: 1;
-  //   pointer-events: all;
-  // }
 }
 
-.code-block-filename {
-  display: block;
-  width: calc(100% - 32px);
+// The file name sits in the top padding, top left, level with the toolbar
+// (under .tiptap.ProseMirror to outrank the editor's own input styles).
+.tiptap.ProseMirror .code-block-filename {
+  position: absolute;
+  top: 6px;
+  left: 28px;
+  width: calc(100% - 300px);
+  height: 28px;
   margin: 0;
-  padding: 8px 16px 0;
+  padding: 0 4px;
   border: 0;
+  border-radius: 4px;
   outline: none;
   background: transparent;
+  box-shadow: none;
   font: inherit;
-  font-size: 14px;
-  color: var(--tt-gray-light-a-400);
+  font-size: 13px;
+  color: var(--tt-text-secondary);
 
   &::placeholder {
-    opacity: 0.4;
+    opacity: 0.6;
+  }
+
+  &:focus {
+    background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
+    color: var(--tt-text-primary);
   }
 }
 
+// Top right, inside the block, as one bordered group (language, copy, wrap,
+// more) that shows while the pointer is over the block.
 .code-block-toolbar {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  opacity: 1;
-  pointer-events: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--tt-border-color);
+  background: var(--tt-bg-color);
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06);
   transition: opacity 0.15s ease;
-  z-index: 1;
+  z-index: 2;
+}
 
+.code-block-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--tt-text-secondary, var(--tt-gray-light-600));
+  font-size: 12px;
+  font-family: var(--tt-font-sans);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.1s,
+    color 0.1s;
+
+  &:hover {
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    color: var(--tt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent, var(--tt-brand-color-500));
+    outline-offset: -1px;
+  }
+
+  &[data-active="on"] {
+    color: var(--accent, var(--tt-brand-color-500));
+  }
+
+  &.is-static {
+    cursor: default;
+    padding: 0 8px;
+
+    &:hover {
+      background: transparent;
+      color: var(--tt-text-secondary, var(--tt-gray-light-600));
+    }
+  }
+}
+
+.code-block-lang-trigger {
+  padding: 0 6px;
 }
 
 .code-block-lang-wrap {
@@ -177,7 +251,7 @@
 
 pre {
   margin: 0;
-  padding: 16px;
+  padding: 34px 16px 34px 32px;
   overflow-x: auto;
 }
 
@@ -186,58 +260,117 @@ pre {
 }
 // ── Language picker ────────────────────────────────────────────────────────
 
+// Notion's card: rounder, a little air around everything, a deeper shadow.
+.code-block-lang-card,
+.code-block-more-card {
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tt-text-primary) 4%, transparent),
+    0 8px 24px rgba(15, 15, 15, 0.16),
+    0 2px 6px rgba(15, 15, 15, 0.1);
+}
+
 .code-block-lang-card {
-  width: 240px;
+  width: 300px;
+}
+
+// The card centres its children: the body takes the whole card.
+.code-block-lang-body.tiptap-card-body,
+.code-block-more-body.tiptap-card-body {
+  width: 100%;
 }
 
 .code-block-lang-body.tiptap-card-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: 6px;
+  overflow: hidden;
 }
 
-.code-block-lang-search {
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--tt-border-color);
-  border-radius: 6px;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  color: var(--tt-text-color);
-
-  &:focus {
-    border-color: var(--tt-brand-color-500);
-  }
+// The search is the Input primitive; only its height and spacing are set here.
+.code-block-lang-search.tiptap-input {
+  flex: none;
+  width: 100%;
+  height: 36px;
+  font-size: 14px;
 }
 
 .code-block-lang-list {
+  --fog: 30px;
   display: flex;
   flex-direction: column;
-  max-height: 260px;
+  width: 100%;
+  max-height: 380px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  // Slim pill like the app's other scroll areas (menu.scss). Only the
+  // ::-webkit rules: scrollbar-width / scrollbar-color make Chrome ignore them.
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    min-height: 24px;
+    border: 0;
+    border-radius: 9999px;
+    background-color: var(--app-scrollbar-thumb);
+
+    &:hover {
+      background-color: var(--app-scrollbar-thumb-hover);
+    }
+  }
+  // Firefox has no ::-webkit-scrollbar.
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
+  }
 }
 
 .code-block-lang-option.tiptap-button {
   width: 100%;
   justify-content: space-between;
   flex-shrink: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
 
   &.is-active {
-    background: var(--tt-gray-light-a-100);
-
-    .dark & {
-      background: var(--tt-gray-dark-a-100);
-    }
+    background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
   }
 }
 
 .code-block-lang-empty {
-  padding: 8px;
-  font-size: 13px;
-  color: var(--tt-theme-muted, rgba(0, 0, 0, 0.45));
+  padding: 8px 10px;
+  font-size: 14px;
+  color: var(--tt-text-secondary);
+}
+
+// ── More menu ──────────────────────────────────────────────────────────────
+
+.code-block-more-card {
+  width: 200px;
+}
+
+.code-block-more-body.tiptap-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+.code-block-more-row.tiptap-button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+
+  .tiptap-button-text {
+    flex: 1;
+    text-align: left;
+  }
 }
 
 // ── Toolbar toggles ────────────────────────────────────────────────────────
@@ -260,9 +393,10 @@ pre {
 // ── Line numbers and wrap ──────────────────────────────────────────────────
 // Under .tiptap to outrank the editor's own `.tiptap.ProseMirror pre` rule.
 
-.tiptap .code-block-wrapper {
+.tiptap.ProseMirror .code-block-wrapper {
   pre {
     position: relative;
+    padding: 34px 16px 34px 32px;
   }
 
   // Lines stay on one line and the block scrolls sideways... (!important:

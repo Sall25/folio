@@ -9,6 +9,8 @@ import {
   ChevronDown,
   Copy,
   ListOrdered,
+  MoreHorizontal,
+  FileText,
   WrapText,
 } from "src/components/icons";
 import "./code-block-node.scss";
@@ -19,6 +21,8 @@ import {
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
+import { Input } from "src/components/tiptap-ui-primitive/input";
+import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
 import { languageLabel, searchLanguages } from "./languages";
 
 // ── Language picker: search, arrow keys, Enter ─────────────────────────────
@@ -38,7 +42,16 @@ function LanguagePicker({
       results.findIndex((l) => l.id === current),
     ),
   );
-  const listRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // The list fades into the card at an edge while there is more that way.
+  const fogRef = useScrollFogMask();
+  const setList = useCallback(
+    (el: HTMLDivElement | null) => {
+      listRef.current = el;
+      fogRef(el);
+    },
+    [fogRef],
+  );
 
   // Keep the highlighted language in view while moving with the arrows.
   useEffect(() => {
@@ -50,12 +63,12 @@ function LanguagePicker({
   return (
     <Card className="code-block-lang-card">
       <CardBody className="code-block-lang-body">
-        <input
+        <Input
           className="code-block-lang-search"
-          placeholder="Search languages…"
+          placeholder="Search for a language…"
           value={query}
           autoFocus
-          aria-label="Search languages"
+          aria-label="Search for a language"
           aria-controls="code-block-lang-list"
           aria-activedescendant={
             results[active] ? `code-lang-${results[active].id}` : undefined
@@ -78,10 +91,10 @@ function LanguagePicker({
           }}
         />
         <div
-          ref={listRef}
+          ref={setList}
           id="code-block-lang-list"
           role="listbox"
-          className="code-block-lang-list"
+          className="code-block-lang-list scroll-fog-mask"
         >
           {results.length === 0 && (
             <div className="code-block-lang-empty">No language found</div>
@@ -120,6 +133,7 @@ export const CodeBlockView = memo(function CodeBlockView({
   const { filename, language, lineNumbers, wrap } = node.attrs;
   const [copied, setCopied] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const editable = editor.isEditable;
 
@@ -133,7 +147,7 @@ export const CodeBlockView = memo(function CodeBlockView({
   }, [node.textContent]);
 
   const lineCount = node.textContent.split("\n").length;
-  const showToolbar = langOpen || hovered;
+  const showToolbar = langOpen || moreOpen || hovered;
 
   return (
     <NodeViewWrapper
@@ -163,6 +177,7 @@ export const CodeBlockView = memo(function CodeBlockView({
           placeholder="Untitled"
           spellCheck={false}
           readOnly={!editable}
+          autoFocus={filename === ""}
           onChange={(e) => updateAttributes({ filename: e.target.value })}
           onBlur={(e) => {
             if (!e.target.value.trim()) updateAttributes({ filename: null });
@@ -180,18 +195,18 @@ export const CodeBlockView = memo(function CodeBlockView({
         style={{
           opacity: showToolbar ? 1 : 0,
           pointerEvents: showToolbar ? "all" : "none",
-          transition: "opacity 0.2s ease",
         }}
       >
         {editable ? (
           <Popover open={langOpen} onOpenChange={setLangOpen}>
             <PopoverTrigger asChild>
               <button
-                className="code-block-pill code-block-lang-pill"
+                type="button"
+                className="code-block-tool code-block-lang-trigger"
                 aria-label={`Language: ${languageLabel(currentLang)}. Change`}
               >
                 <span>{languageLabel(currentLang)}</span>
-                <ChevronDown size={11} />
+                <ChevronDown size={12} />
               </button>
             </PopoverTrigger>
             <PopoverContent align="end">
@@ -207,43 +222,85 @@ export const CodeBlockView = memo(function CodeBlockView({
             </PopoverContent>
           </Popover>
         ) : (
-          <span className="code-block-pill code-block-lang-pill is-static">
+          <span className="code-block-tool code-block-lang-trigger is-static">
             {languageLabel(currentLang)}
           </span>
         )}
 
+        <button
+          type="button"
+          className="code-block-tool code-block-icon-tool code-block-copy-tool"
+          aria-label={copied ? "Copied" : "Copy code"}
+          title={copied ? "Copied" : "Copy"}
+          onClick={handleCopy}
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+        </button>
+
         {editable && (
           <>
             <button
-              className="code-block-pill code-block-icon-pill"
-              data-active={lineNumbers ? "on" : "off"}
-              aria-pressed={!!lineNumbers}
-              aria-label="Line numbers"
-              title="Line numbers"
-              onClick={() => updateAttributes({ lineNumbers: !lineNumbers })}
-            >
-              <ListOrdered size={13} />
-            </button>
-            <button
-              className="code-block-pill code-block-icon-pill"
+              type="button"
+              className="code-block-tool code-block-icon-tool"
               data-active={wrap ? "on" : "off"}
               aria-pressed={!!wrap}
               aria-label="Wrap long lines"
               title="Wrap long lines"
               onClick={() => updateAttributes({ wrap: !wrap })}
             >
-              <WrapText size={13} />
+              <WrapText size={14} />
             </button>
+
+            <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="code-block-tool code-block-icon-tool"
+                  aria-label="More"
+                  title="More"
+                >
+                  <MoreHorizontal size={14} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end">
+                <Card className="code-block-more-card">
+                  <CardBody className="code-block-more-body">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="code-block-more-row"
+                      onClick={() => {
+                        updateAttributes({ lineNumbers: !lineNumbers });
+                        setMoreOpen(false);
+                      }}
+                    >
+                      <ListOrdered className="tiptap-button-icon" />
+                      <span className="tiptap-button-text">Line numbers</span>
+                      {lineNumbers && <Check className="tiptap-button-icon" />}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="code-block-more-row"
+                      onClick={() => {
+                        updateAttributes({
+                          filename: filename === null ? "" : null,
+                        });
+                        setMoreOpen(false);
+                      }}
+                    >
+                      <FileText className="tiptap-button-icon" />
+                      <span className="tiptap-button-text">File name</span>
+                      {filename !== null && (
+                        <Check className="tiptap-button-icon" />
+                      )}
+                    </Button>
+                  </CardBody>
+                </Card>
+              </PopoverContent>
+            </Popover>
           </>
         )}
-
-        <button
-          className="code-block-pill code-block-copy-pill"
-          onClick={handleCopy}
-        >
-          {copied ? <Check size={13} /> : <Copy size={13} />}
-          <span>{copied ? "Copied!" : "Copy"}</span>
-        </button>
       </div>
 
       <pre>
