@@ -122,10 +122,19 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     tokenRef.current = token;
   }, [token]);
 
-  const [doc, setDoc] = useState<{
+  const [stored, setDoc] = useState<{
     ydoc: Y.Doc | null;
     provider: HocuspocusProvider | null;
-  }>({ ydoc: null, provider: null });
+    /** The page this doc belongs to. */
+    pageId: string | null;
+  }>({ ydoc: null, provider: null, pageId: null });
+  // The render that follows a page change still holds the previous page's
+  // doc (the effect below swaps it afterwards). Handing that out made the
+  // editor mount for the new page on the old page's document, then tear down
+  // and mount again: the page switch paid for its heaviest step twice. Only a
+  // doc made for this page is shown.
+  const doc =
+    stored.pageId === pageId ? stored : { ydoc: null, provider: null };
 
   // Which provider's doc is ready, and from where. Keyed by provider so a
   // stale page's state never leaks into the next one (derived below).
@@ -149,8 +158,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
   // one (see git history for the full story).
   useEffect(() => {
     if (!pageId || !signedIn || !personId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDoc({ ydoc: null, provider: null });
+      setDoc({ ydoc: null, provider: null, pageId: null });
       setReady(null);
       setUnavailableFor(null);
       setStalledFor(null);
@@ -172,7 +180,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     // The sync status pill follows this connection.
     const untrack = trackProvider(provider);
 
-    setDoc({ ydoc, provider });
+    setDoc({ ydoc, provider, pageId });
     if (!HOCUSPOCUS_URL) {
       console.error("[collab] VITE_HOCUSPOCUS_URL is not set in this build.");
       setIssueFor({ provider, issue: { kind: "config" } });
