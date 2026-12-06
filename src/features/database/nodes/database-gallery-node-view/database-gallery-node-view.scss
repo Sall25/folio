@@ -17,10 +17,24 @@
   margin-top: 5px;
 }
 
-// On a phone every card size makes two columns.
+// On a phone the cards are smaller than any card size, and as many columns
+// as keep a card at least 150px wide: two on a phone's full width, one in a
+// narrow block (a callout on a phone), where a fixed two made each card
+// ~100px of squeezed text.
 .db-node[data-db-size="phone"] .db-gallery {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
   gap: 10px;
+  // At the top of a page the database spans the editor edge to edge, so the
+  // cards touched the screen. Same 12px inset the table rows have.
+  width: calc(var(--db-visible-width, 100%) - 24px);
+  max-width: none;
+  margin-inline: 12px;
+}
+
+// Nested (callout, column, list item) the block already insets it.
+[data-contained-in] .db-node[data-db-size="phone"] .db-gallery {
+  width: 100%;
+  margin-inline: 0;
 }
 
 // Room above the title and under the last property. Left and right come
