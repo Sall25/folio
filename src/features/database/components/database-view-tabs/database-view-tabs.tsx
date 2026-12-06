@@ -33,7 +33,8 @@ const VIEW_TYPE_KEYS: DatabaseView["type"][] = [
 
 // Reserved trailing space (px) for the "N more" + "add" controls, so the last
 // visible tab doesn't collide with them.
-const MORE_BUTTON_WIDTH = 84;
+// ("4 more…" measures ~93px with desktop padding; 84 let the strip overflow.)
+const MORE_BUTTON_WIDTH = 100;
 const ADD_BUTTON_WIDTH = 36;
 // The gap between tabs (CSS: .db-view-tabs gap).
 const TAB_GAP = 4;
@@ -167,8 +168,11 @@ export function DatabaseViewTabs({ onRename }: DatabaseViewTabsProps) {
       const activeEl = tabEls.find(
         (el) => el.dataset.activeState === "on",
       );
-      setCompact(!!activeEl && available < activeEl.offsetWidth);
       const total = tabEls.reduce((s, el) => s + el.offsetWidth + TAB_GAP, 0);
+      // The active tab keeps the room that is left once "N more" is reserved
+      // (when some tabs don't fit); if even that is short, it shows its icon.
+      const activeRoom = total <= available ? available : available - MORE_BUTTON_WIDTH;
+      setCompact(!!activeEl && activeRoom < activeEl.offsetWidth);
 
       if (total <= available) {
         setVisibleCount(tabEls.length);

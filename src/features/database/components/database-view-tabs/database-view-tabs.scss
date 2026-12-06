@@ -173,6 +173,10 @@
 .db-view-tabs {
   min-width: 36px;
   overflow: hidden;
+  // `clip` can't be scrolled at all: with `hidden`, focus returning to a
+  // popover trigger ("N more", "+") scrolled the strip and pushed the active
+  // tab out at the left edge.
+  overflow: clip;
   // Room for the drop bar (-3px) the clip would otherwise cut off; the
   // negative margin keeps the tabs where they were.
   padding-inline: 3px;
