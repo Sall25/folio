@@ -1,6 +1,7 @@
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   ChevronsRight,
   Ellipsis,
@@ -116,6 +117,18 @@ export function PeekToolbar({
             <ChevronsRight className="tiptap-button-icon" />
           </Button>
         )}
+        {mode === "Center" && (
+          // Phone only (peek-toolbar.scss): the center view fills the screen
+          // there, so there is no backdrop to click away.
+          <Button
+            variant="ghost"
+            className="peek-toolbar__btn peek-toolbar__back"
+            tooltip={t("peek.close")}
+            onClick={onClose}
+          >
+            <ChevronLeft className="tiptap-button-icon" />
+          </Button>
+        )}
         <Button
           variant="ghost"
           className="peek-toolbar__btn"
@@ -130,7 +143,7 @@ export function PeekToolbar({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="peek-toolbar__btn"
+              className="peek-toolbar__btn peek-toolbar__modes"
               tooltip={t("peek.switchMode")}
               disabled={!pageId}
             >

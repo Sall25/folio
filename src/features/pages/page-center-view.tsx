@@ -174,7 +174,12 @@ function CenterFrame({
       <ModalBackdrop onClose={onClose} />
 
       <Card className="page-create-modal">
-        <PeekToolbar mode="Center" pageId={pageId} page={page} />
+        <PeekToolbar
+          mode="Center"
+          pageId={pageId}
+          page={page}
+          onClose={onClose}
+        />
 
         <CardBody style={{ width: "100%" }}>{children}</CardBody>
       </Card>

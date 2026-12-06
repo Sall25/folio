@@ -154,3 +154,77 @@ body:has(.page-peek) .simple-editor-main {
     padding: 0 var(--peek-gutter) 64px;
   }
 }
+
+// ── Phone ──────────────────────────────────────────────────────────────────
+// No room for a floating window or a side panel: the page opens as a sheet
+// over the whole screen, with a back button where the backdrop was. The bar
+// keeps icons only (the open-as menu and the Share label give way).
+.peek-toolbar__back {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .peek-toolbar {
+    padding: 0 6px;
+
+    &__back {
+      display: inline-flex !important;
+    }
+
+    // "Open as" is moot on a phone; the expand button still opens the page.
+    &__sep,
+    &__modes,
+    &__group .tiptap-button-text {
+      display: none;
+    }
+  }
+
+  .page-create-backdrop {
+    display: none;
+  }
+
+  .page-create-modal.page-create-modal {
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none;
+    animation: sheet-in 160ms ease;
+    --peek-gutter: 20px;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+  }
+
+  // The open side view fills the screen too.
+  .page-peek.page-peek {
+    width: 100% !important;
+    max-width: 100% !important;
+    --peek-gutter: 20px;
+  }
+  .page-peek__resize {
+    display: none;
+  }
+  body:has(.page-peek) .simple-editor-main {
+    margin-right: 0;
+  }
+
+  .page-create-modal .cover-image-root,
+  .page-peek .cover-image-root {
+    height: 140px !important;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
