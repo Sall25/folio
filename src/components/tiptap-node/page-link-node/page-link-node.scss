@@ -21,8 +21,8 @@
   width: fit-content;
   max-width: 100%;
   align-items: center;
-  gap: 8px;
-  font-size: 16px !important;
+  gap: 7px;
+  font-size: 15px !important;
   line-height: 1.4;
   cursor: pointer;
   transition: background 100ms ease;
@@ -34,11 +34,10 @@
   box-sizing: border-box;
   font-weight: 600;
 
-  // The icon is as tall as the text's line and a little over: 18px (the
-  // sidebar's size) looked small next to semibold 16px text.
+  // The sidebar's icon size; the icon fills its box.
   .page-icon {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 
     > svg {
       width: 100%;
@@ -47,7 +46,7 @@
   }
 
   .page-icon--emoji {
-    font-size: 19px !important;
+    font-size: 15.5px !important;
   }
 
   &:hover {

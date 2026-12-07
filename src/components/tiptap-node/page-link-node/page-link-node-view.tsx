@@ -322,10 +322,9 @@ export function PageLinkNodeView({ node, editor, getPos }: NodeViewProps) {
         }}
       >
         <PageItemIcon cover={page!.cover} />
-        <span
-          className="page-link-node__title"
-          style={{ color: page!.cover?.color ?? undefined }}
-        >
+        {/* The title is the paragraph's colour; only the icon takes the
+            page's. */}
+        <span className="page-link-node__title">
           {page!.title || t("page.newPage")}
         </span>
       </div>
