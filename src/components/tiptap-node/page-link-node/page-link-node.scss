@@ -27,9 +27,7 @@
   cursor: pointer;
   transition: background 100ms ease;
   user-select: none;
-  // The hairline sits close under the text.
-  border-bottom: 1px solid var(--tt-border-color);
-  padding: 3px 0 2px;
+  padding: 3px 0;
   color: inherit;
   box-sizing: border-box;
   font-weight: 600;
@@ -52,9 +50,17 @@
   &:hover {
     background-color: var(--page-link-node-hover-bg-color);
     width: 100%;
-    border: none;
-    // The border (1px) goes with the underline; keep the row's height.
-    padding-bottom: 3px;
+  }
+
+  // The hairline runs under the text only, not the icon.
+  &__title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--tt-border-color);
+    text-underline-offset: 3px;
+  }
+  &:hover &__title {
+    text-decoration: none;
   }
 }
 
@@ -185,7 +191,6 @@
 .page-link-node {
   &.is-loading {
     cursor: default;
-    border-bottom-color: transparent;
     &:hover {
       background: none;
     }
@@ -213,9 +218,9 @@
     &:hover {
       background: none;
       width: auto;
-      border-bottom: 1px solid var(--tt-border-color);
     }
-    .page-link-node__title {
+    .page-link-node__title,
+    &:hover .page-link-node__title {
       text-decoration: line-through;
       opacity: 0.55;
     }
