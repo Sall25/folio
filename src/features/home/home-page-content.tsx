@@ -52,16 +52,23 @@ export function HomePageContent({ userName }: { userName?: string }) {
   const allPages = useMemo(() => data ?? [], [data]);
 
   // Home follows the current space: inside a teamspace, only its pages (not
-  // the root page itself); in your workspace, everything.
+  // the root page itself); in your workspace, only the workspace's own pages
+  // (no teamspace's, none from another workspace).
+  const workspaceId = space.kind === "workspace" ? space.id : null;
   const pages = useMemo(
     () =>
-      allPages.filter(
-        (p) =>
-          p.category !== "Template" &&
-          (teamspaceId == null ||
-            (p.teamspaceId === teamspaceId && p.id !== teamspaceId)),
-      ),
-    [allPages, teamspaceId],
+      allPages.filter((p) => {
+        if (p.category === "Template") return false;
+        if (teamspaceId != null) {
+          return p.teamspaceId === teamspaceId && p.id !== teamspaceId;
+        }
+        return (
+          p.teamspaceId == null &&
+          p.category !== "Teamspaces" &&
+          (workspaceId == null || p.workspaceId === workspaceId)
+        );
+      }),
+    [allPages, teamspaceId, workspaceId],
   );
 
   // Teamspace: the space's shared pins. Workspace: your favourites.
