@@ -145,9 +145,9 @@ export function RelationCell({
           openPeek(id);
         }}
       >
-        {cover && (
-          <PageItemIcon cover={cover} styles={{ width: 14, height: 14 }} />
-        )}
+        {/* Always the page's own icon — a page without one shows the plain
+            page icon, the way its page link does. */}
+        <PageItemIcon cover={cover} styles={{ width: 14, height: 14 }} />
         <span className="db-relation-chip__label">{labelOf(id)}</span>
         {!effectiveReadonly && (
           <button
@@ -168,7 +168,7 @@ export function RelationCell({
 
   const trigger = (
     <div
-      className={className}
+      className={["db-relation-cell", className].filter(Boolean).join(" ")}
       data-wrap={unwrapped ? "false" : "true"}
       style={{
         display: "flex",
@@ -269,12 +269,10 @@ export function RelationCell({
                       borderRadius: "var(--tt-radius-sm)",
                     }}
                   >
-                    {cover && (
-                      <PageItemIcon
-                        cover={cover}
-                        styles={{ width: 16, height: 16 }}
-                      />
-                    )}
+                    <PageItemIcon
+                      cover={cover}
+                      styles={{ width: 16, height: 16 }}
+                    />
                     {rowIdText(row, targetSource) && (
                       <span className="db-relation-cell__id">
                         {rowIdText(row, targetSource)}

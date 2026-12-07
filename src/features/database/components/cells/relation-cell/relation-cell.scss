@@ -19,6 +19,13 @@
   cursor: pointer;
   margin: auto 5px;
 
+  // The plain page icon (no icon set) takes no inline size: keep it in step.
+  .page-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
   &__label {
     min-width: 0;
     overflow: hidden;
@@ -71,4 +78,28 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
   color: var(--tt-text-secondary);
+}
+
+// In a card (gallery, board): a linked page reads as a line of the card, the
+// way a page link does in the editor — flush with the other properties, the
+// page's icon at 16px, the title semibold and not underlined.
+.db-board-card .db-relation-cell {
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 2px 8px !important;
+  align-items: center !important;
+}
+.db-board-card .db-relation-chip {
+  margin: 0;
+  height: 24px;
+  // Only the right is reserved, for the remove button.
+  padding: 0 18px 0 0;
+  gap: 7px;
+  font-weight: 600;
+
+  .page-icon {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0;
+  }
 }
