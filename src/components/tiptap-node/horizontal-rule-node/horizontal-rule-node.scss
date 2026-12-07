@@ -18,8 +18,17 @@
 
   }
 
+  // The rule itself is half a pixel tall, so the block around it was too: the
+  // spacing was margin, and a margin is not part of the block, so the pointer
+  // (and with it the drag handle) never landed on a separator, and a selected
+  // one had nothing to show. The same space as padding is part of the block:
+  // the layout is unchanged, and there is something to hover and to select.
   [data-type="horizontalRule"] {
-    margin: .5rem 0;
-    padding: 0;
+    margin: 0;
+    padding: .5rem 0;
+
+    hr {
+      margin: 0;
+    }
   }
 }
