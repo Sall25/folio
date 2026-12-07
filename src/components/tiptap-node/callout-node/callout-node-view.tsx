@@ -9,6 +9,7 @@ import type { CalloutAttrs } from "./types";
 import "./callout-node.scss";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
+import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { IconPickerPopover } from "src/features/pages/cover";
 
 export function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
@@ -62,17 +63,7 @@ export function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
                 />
               )}
               {attrs.target === "Upload" && attrs.iconName && (
-                <img
-                  src={attrs.iconName}
-                  alt="icon"
-                  style={{
-                    width: 20,
-                    height: 20,
-                    objectFit: "contain",
-                    borderRadius: 4,
-                    display: "block",
-                  }}
-                />
+                <UploadedIcon src={attrs.iconName} size={22} />
               )}
             </Button>
           </IconPickerPopover>

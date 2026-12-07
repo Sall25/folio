@@ -93,6 +93,12 @@
   margin-top: 1px;
 }
 
+// An uploaded icon is a circle everywhere; the editor's own `img` rule
+// (rounded corners) would otherwise win inside the page.
+.callout-root .callout-icon-btn img.uploaded-icon {
+  border-radius: 50%;
+}
+
 .callout-icon-btn {
   width: 26px;
   height: 26px;
