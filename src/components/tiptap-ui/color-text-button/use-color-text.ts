@@ -391,7 +391,7 @@ export function useColorText(config: UseColorTextConfig) {
   }, [actualColor, editor, label, onApplied, mode]);
 
   const handleRemovetext = useCallback(() => {
-    const success = removeText(editor);
+    const success = removeText(editor, mode);
     if (success) {
       onApplied?.({ color: "", label: "Remove text", mode });
     }
