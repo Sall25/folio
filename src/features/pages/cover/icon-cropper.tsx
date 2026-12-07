@@ -11,6 +11,9 @@ const CIRCLE = 200;
 const OUTPUT = 256;
 const MAX_ZOOM = 4;
 
+/** "circle": framed and cut to a circle. "original": the whole picture. */
+export type IconShape = "circle" | "original";
+
 interface Size {
   w: number;
   h: number;
@@ -32,11 +35,12 @@ export function IconCropper({
   src: string;
   busy?: boolean;
   onCancel: () => void;
-  onConfirm: (blob: Blob) => void;
+  onConfirm: (blob: Blob, shape: IconShape) => void;
 }) {
   const { t } = useTranslation();
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [natural, setNatural] = useState<Size | null>(null);
+  const [shape, setShape] = useState<IconShape>("circle");
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(
@@ -71,7 +75,7 @@ export function IconCropper({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (busy) return;
+    if (busy || shape === "original") return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
   };
@@ -87,12 +91,13 @@ export function IconCropper({
   };
 
   const onWheel = (e: React.WheelEvent) => {
-    if (busy) return;
+    if (busy || shape === "original") return;
     applyZoom(zoom - e.deltaY * 0.002);
   };
 
   // Arrow keys move the picture, + and - zoom: the same as the mouse.
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (shape === "original") return;
     const step = e.shiftKey ? 20 : 5;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [step, 0],
@@ -111,9 +116,34 @@ export function IconCropper({
     }
   };
 
+  const toBlob = (canvas: HTMLCanvasElement, as: IconShape) => {
+    // WebP where the browser can write it (small, keeps transparency),
+    // otherwise PNG.
+    canvas.toBlob(
+      (webp) => {
+        if (webp && webp.type === "image/webp") return onConfirm(webp, as);
+        canvas.toBlob((png) => png && onConfirm(png, as), "image/png");
+      },
+      "image/webp",
+      0.9,
+    );
+  };
+
   const confirm = () => {
     const img = imgRef.current;
     if (!img || !natural) return;
+    if (shape === "original") {
+      // The whole picture, its longest side at OUTPUT, transparency kept.
+      const k = OUTPUT / Math.max(natural.w, natural.h);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(natural.w * k));
+      canvas.height = Math.max(1, Math.round(natural.h * k));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return toBlob(canvas, "original");
+    }
     // The circle's square, in the image's own pixels.
     const scale = base * zoom;
     const side = CIRCLE / scale;
@@ -136,22 +166,38 @@ export function IconCropper({
       OUTPUT,
       OUTPUT,
     );
-    // WebP where the browser can write it (small, keeps transparency),
-    // otherwise PNG.
-    canvas.toBlob(
-      (webp) => {
-        if (webp && webp.type === "image/webp") return onConfirm(webp);
-        canvas.toBlob((png) => png && onConfirm(png), "image/png");
-      },
-      "image/webp",
-      0.9,
-    );
+    toBlob(canvas, "circle");
   };
+
+  const original = shape === "original";
+  // As it is: the whole picture, fitted into the frame, nothing to move.
+  const fit = natural ? CIRCLE / Math.max(natural.w, natural.h) : 1;
+  const imgSize: Size = original
+    ? { w: (natural?.w ?? CIRCLE) * fit, h: (natural?.h ?? CIRCLE) * fit }
+    : shown;
 
   return (
     <div className="icon-cropper">
+      <div className="icon-cropper__shapes" role="group">
+        {(["circle", "original"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            className="icon-cropper__shape"
+            data-active={shape === value}
+            aria-pressed={shape === value}
+            disabled={busy}
+            onClick={() => setShape(value)}
+          >
+            {value === "circle"
+              ? t("iconCropper.circle", "Circle")
+              : t("iconCropper.original", "As it is")}
+          </button>
+        ))}
+      </div>
       <div
         className="icon-cropper__view"
+        data-original={original || undefined}
         style={{ width: VIEW, height: VIEW }}
         tabIndex={0}
         role="group"
@@ -179,39 +225,52 @@ export function IconCropper({
             })
           }
           style={{
-            width: shown.w,
-            height: shown.h,
-            transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+            width: imgSize.w,
+            height: imgSize.h,
+            transform: original
+              ? "translate(-50%, -50%)"
+              : `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
           }}
         />
-        <div
-          className="icon-cropper__mask"
-          style={{ ["--circle" as string]: `${CIRCLE / 2}px` }}
-          aria-hidden="true"
-        />
-        <div
-          className="icon-cropper__ring"
-          style={{ width: CIRCLE, height: CIRCLE }}
-          aria-hidden="true"
-        />
+        {!original && (
+          <>
+            <div
+              className="icon-cropper__mask"
+              style={{ ["--circle" as string]: `${CIRCLE / 2}px` }}
+              aria-hidden="true"
+            />
+            <div
+              className="icon-cropper__ring"
+              style={{ width: CIRCLE, height: CIRCLE }}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </div>
 
-      <div className="icon-cropper__zoom">
-        <Minus size={14} aria-hidden="true" />
-        <input
-          type="range"
-          min={1}
-          max={MAX_ZOOM}
-          step={0.01}
-          value={zoom}
-          disabled={busy || !natural}
-          aria-label={t("iconCropper.zoom", "Zoom")}
-          onChange={(e) => applyZoom(Number(e.currentTarget.value))}
-        />
-        <Plus size={14} aria-hidden="true" />
-      </div>
+      {!original && (
+        <div className="icon-cropper__zoom">
+          <Minus size={14} aria-hidden="true" />
+          <input
+            type="range"
+            min={1}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={zoom}
+            disabled={busy || !natural}
+            aria-label={t("iconCropper.zoom", "Zoom")}
+            onChange={(e) => applyZoom(Number(e.currentTarget.value))}
+          />
+          <Plus size={14} aria-hidden="true" />
+        </div>
+      )}
       <p className="icon-cropper__hint">
-        {t("iconCropper.hint", "Drag to move, slide to zoom.")}
+        {original
+          ? t(
+              "iconCropper.hintOriginal",
+              "The whole picture is used, as it is.",
+            )
+          : t("iconCropper.hint", "Drag to move, slide to zoom.")}
       </p>
 
       <div className="icon-cropper__actions">

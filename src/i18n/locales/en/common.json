@@ -2201,7 +2201,10 @@
     "zoom": "Zoom",
     "hint": "Drag to move, slide to zoom.",
     "uploading": "Uploading…",
-    "use": "Use as icon"
+    "use": "Use as icon",
+    "circle": "Circle",
+    "original": "As it is",
+    "hintOriginal": "The whole picture is used, as it is."
   },
   "pomodoro": {
     "focus": "Focus",

@@ -1,7 +1,8 @@
 import { useRef, useState, useEffect } from "react";
 import { listUploads, uploadFile } from "src/api/uploads";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
-import { IconCropper } from "./icon-cropper";
+import { ORIGINAL_ICON_MARK } from "src/components/uploaded-icon/uploaded-icon-shape";
+import { IconCropper, type IconShape } from "./icon-cropper";
 
 interface UploadIconTabProps {
   onSelect: (url: string) => void;
@@ -37,12 +38,14 @@ export function UploadIconTab({ onSelect }: UploadIconTabProps) {
   };
 
   // The framed square is what gets uploaded and becomes the icon.
-  const uploadFramed = async (blob: Blob) => {
+  const uploadFramed = async (blob: Blob, shape: IconShape) => {
     setUploading(true);
     setError(null);
     try {
       const ext = blob.type === "image/webp" ? "webp" : "png";
-      const file = new File([blob], `icon.${ext}`, { type: blob.type });
+      // An icon kept as it is says so in its file name (see UploadedIcon).
+      const base = shape === "original" ? ORIGINAL_ICON_MARK : "icon";
+      const file = new File([blob], `${base}.${ext}`, { type: blob.type });
       const url = await uploadFile(file, "icons");
       setPrevious((prev) => [url, ...prev]);
       closeCrop();
@@ -61,7 +64,7 @@ export function UploadIconTab({ onSelect }: UploadIconTabProps) {
           src={crop}
           busy={uploading}
           onCancel={closeCrop}
-          onConfirm={(blob) => void uploadFramed(blob)}
+          onConfirm={(blob, shape) => void uploadFramed(blob, shape)}
         />
         {error && (
           <p

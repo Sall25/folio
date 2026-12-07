@@ -2201,7 +2201,10 @@
     "zoom": "Zoom",
     "hint": "Glissez pour déplacer, utilisez le curseur pour zoomer.",
     "uploading": "Envoi…",
-    "use": "Utiliser comme icône"
+    "use": "Utiliser comme icône",
+    "circle": "Cercle",
+    "original": "Tel quel",
+    "hintOriginal": "Toute l'image est utilisée, telle quelle."
   },
   "pomodoro": {
     "focus": "Concentration",

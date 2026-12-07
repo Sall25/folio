@@ -10,6 +10,7 @@ import "./callout-node.scss";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
+import { isOriginalIcon } from "src/components/uploaded-icon/uploaded-icon-shape";
 import { IconPickerPopover } from "src/features/pages/cover";
 
 export function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
@@ -63,7 +64,12 @@ export function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
                 />
               )}
               {attrs.target === "Upload" && attrs.iconName && (
-                <UploadedIcon src={attrs.iconName} size={18} />
+                <UploadedIcon
+                  src={attrs.iconName}
+                  // Kept as it is, the picture has its own margins and a
+                  // square tile reads smaller than a circle of the same size.
+                  size={isOriginalIcon(attrs.iconName) ? 24 : 20}
+                />
               )}
             </Button>
           </IconPickerPopover>

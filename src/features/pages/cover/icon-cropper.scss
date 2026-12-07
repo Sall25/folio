@@ -7,6 +7,35 @@
   gap: 10px;
   padding: 4px;
 
+  &__shapes {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--tt-radius-md, 8px);
+    background: var(--tt-gray-light-a-100, rgba(0, 0, 0, 0.05));
+
+    .dark & {
+      background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.08));
+    }
+  }
+
+  &__shape {
+    border: none;
+    background: transparent;
+    color: var(--tt-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 14px;
+    border-radius: var(--tt-radius-sm, 6px);
+    cursor: pointer;
+
+    &[data-active="true"] {
+      background: var(--tt-card-bg-color);
+      color: var(--tt-text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+  }
+
   &__view {
     position: relative;
     overflow: hidden;
@@ -18,6 +47,11 @@
 
     &:active {
       cursor: grabbing;
+    }
+
+    // As it is: nothing to move.
+    &[data-original] {
+      cursor: default;
     }
 
     &:focus-visible {

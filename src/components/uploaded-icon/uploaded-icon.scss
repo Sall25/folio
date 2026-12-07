@@ -1,7 +1,8 @@
 .uploaded-icon {
   display: block;
   flex: none;
-  border-radius: 50%;
+  // !important: the page editor rounds every <img> to 8px, inside the page.
+  border-radius: 50% !important;
   object-fit: cover;
   // A hairline just inside the edge, drawn over the picture (an outline,
   // not a border or an inset shadow, which the image would cover or which
@@ -14,4 +15,12 @@
     outline-color: rgba(255, 255, 255, 0.14);
     background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.06));
   }
+}
+
+// Uploaded as it is: the whole picture, in its own shape.
+.uploaded-icon.uploaded-icon--original {
+  border-radius: 4px !important;
+  object-fit: contain;
+  outline: none;
+  background: transparent;
 }
