@@ -63,7 +63,7 @@ export function CalloutNodeView({ node, updateAttributes }: NodeViewProps) {
                 />
               )}
               {attrs.target === "Upload" && attrs.iconName && (
-                <UploadedIcon src={attrs.iconName} size={22} />
+                <UploadedIcon src={attrs.iconName} size={18} />
               )}
             </Button>
           </IconPickerPopover>
