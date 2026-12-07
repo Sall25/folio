@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { AtSign, Calendar, Link2 } from "src/components/icons";
+import { AtSign, Calendar, Link2, Mail } from "src/components/icons";
 import {
   useCurrentPerson,
   queryKeys as sessionQueryKeys,
@@ -127,7 +127,7 @@ export function MyNotificationsContent() {
 
   const settings = person.notificationSettings ?? {};
 
-  const setType = (type: NotificationType, enabled: boolean) => {
+  const setType = (type: NotificationType | "email", enabled: boolean) => {
     const next = { ...settings, [type]: enabled };
     patchPerson(person.id, { notificationSettings: next }).then(() => {
       queryClient.invalidateQueries({
@@ -144,6 +144,21 @@ export function MyNotificationsContent() {
           "Choose which notifications show up in your inbox. Turning a type off hides it from your inbox and unread count — it doesn't stop others from mentioning you or linking your pages.",
         )}
       </p>
+
+      <SettingRow
+        icon={<Mail size={15} />}
+        label={t("settings.notifications.email", "Email me what I miss")}
+        description={t(
+          "settings.notifications.emailDesc",
+          "A notification still unread after about 10 minutes is sent to {{email}}, in one email.",
+          { email: person.email },
+        )}
+      >
+        <Toggle
+          checked={settings.email ?? true}
+          onChange={(v) => setType("email", v)}
+        />
+      </SettingRow>
 
       {TYPE_ROWS.map((row) => (
         <SettingRow

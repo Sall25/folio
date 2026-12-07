@@ -1006,7 +1006,9 @@
       "dateOverdue": "Overdue dates",
       "dateOverdueDesc": "Reminders for dates that have passed.",
       "backlinks": "Backlinks",
-      "backlinksDesc": "When another page links to one of yours."
+      "backlinksDesc": "When another page links to one of yours.",
+      "email": "Email me what I miss",
+      "emailDesc": "A notification still unread after about 10 minutes is sent to {{email}}, in one email."
     },
     "mySettings": {
       "theme": "Theme",

@@ -886,7 +886,9 @@ export interface Person {
   avatarUrl: string | null;
   role: MemberRole;
   createdAt: CreatedAt;
-  notificationSettings?: Partial<Record<NotificationType, boolean>>;
+  /** Per type: false hides that kind of notification. `email: false` turns
+   *  off the emails sent for notifications left unread. */
+  notificationSettings?: Partial<Record<NotificationType | "email", boolean>>;
 }
 
 export interface Group {

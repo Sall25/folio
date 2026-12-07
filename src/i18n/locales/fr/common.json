@@ -830,7 +830,9 @@
       "dateOverdue": "Échéances dépassées",
       "dateOverdueDesc": "Rappels pour les dates passées.",
       "backlinks": "Rétroliens",
-      "backlinksDesc": "Quand une autre page fait un lien vers l'une des tiennes."
+      "backlinksDesc": "Quand une autre page fait un lien vers l'une des tiennes.",
+      "email": "Me prévenir par e-mail",
+      "emailDesc": "Une notification toujours non lue après environ 10 minutes est envoyée à {{email}}, dans un seul e-mail."
     },
     "mySettings": {
       "theme": "Thème",
