@@ -1321,3 +1321,18 @@ $tl-header-height: 61; // fallback for --tl-header-height (TOTAL_HEADER_HEIGHT)
     background: var(--tt-bg-color, #fff);
   }
 }
+
+// Phone, top of a page: the same 12px gutter as the title and toolbar. The
+// toggle column and the two panels share what is left. (Nested, the block
+// insets it; opened over the page it is outside the .db-node.)
+.db-node[data-db-size="phone"] .db-tl-toprow {
+  width: calc(var(--db-visible-width, 100%) - 12px);
+  max-width: none;
+  margin-left: 12px;
+}
+
+[data-contained-in] .db-node[data-db-size="phone"] .db-tl-toprow {
+  width: var(--db-visible-width, 100%);
+  max-width: var(--db-visible-width, 100%);
+  margin-left: 0;
+}

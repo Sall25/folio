@@ -31,6 +31,7 @@ import {
 } from "../../utils/manage-in-calendar";
 import "./database-timeline-node-view.scss";
 import { useDatabaseContext } from "../../context/database-context";
+import { useDbSize } from "../../utils/db-size";
 import { setViewGrid } from "../../utils/view-grids";
 import { useDatabaseColumnLayout } from "../../hooks/use-database-column-layout";
 import { DatabaseTableHeader } from "../database-table-node/database-table-header";
@@ -244,7 +245,12 @@ function DatabaseTimelineNodeViewImpl() {
 
   const activeView = db.activeView as TimelineView | undefined;
   const timeframe = activeView?.timeframe ?? "month";
-  const showTable = activeView?.showTable ?? true;
+  // A phone has no room for a table beside the chart: until the view says
+  // otherwise it starts with the table closed (the bars carry their names),
+  // and opened it takes at most 45% of the width. (Opened over the page it
+  // has the screen, so it is the usual layout.)
+  const phone = useDbSize(attrs.id) === "phone" && !staged;
+  const showTable = activeView?.showTable ?? !phone;
 
   const { timelineLayout } = useTimelineLayout(
     sortedRecords,
@@ -934,8 +940,16 @@ function DatabaseTimelineNodeViewImpl() {
               className="db-tl-table"
               data-hidden={!showTable || undefined}
               style={{
-                width: showTable ? tableWidth : 0,
-                minWidth: showTable ? tableWidth : 0,
+                width: showTable
+                  ? phone
+                    ? `min(${tableWidth}px, 45%)`
+                    : tableWidth
+                  : 0,
+                minWidth: showTable
+                  ? phone
+                    ? `min(${tableWidth}px, 45%)`
+                    : tableWidth
+                  : 0,
               }}
             >
               {/* The same grid the table view is: one column per property,
