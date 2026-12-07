@@ -190,7 +190,7 @@ function block(n: Node): string {
     case "codeGroupItem":
       return blocks(n.content);
     case "pageLink":
-      return `📄 ${esc(String(a.title ?? ""))}`;
+      return `📄 ${esc(String(a.alias || a.title || ""))}`;
     case "bookmark":
       return a.url ? `[${esc(String(a.title || a.url))}](${a.url})` : "";
     case "video":

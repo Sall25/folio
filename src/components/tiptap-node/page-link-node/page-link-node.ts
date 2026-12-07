@@ -54,6 +54,23 @@ export const PageLinkNode = Node.create<PageLinkOptions, PageLinkStorage>({
       },
       nodeId: { default: null },
       showIcon: { default: true },
+      // This link's own name and icon, in place of its page's (null: follow
+      // the page). The page itself is never renamed by them.
+      alias: { default: null },
+      aliasIcon: {
+        default: null,
+        parseHTML: (el: HTMLElement) => {
+          try {
+            return JSON.parse(el.getAttribute("data-alias-icon") ?? "null");
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (attrs: Record<string, unknown>) =>
+          attrs.aliasIcon
+            ? { "data-alias-icon": JSON.stringify(attrs.aliasIcon) }
+            : {},
+      },
     };
   },
 

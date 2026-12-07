@@ -871,8 +871,6 @@
       "backupNowButton": "Sauvegarder",
       "backupRunning": "Sauvegarde…",
       "capture": "Raccourci de note rapide",
-      "previewTabs": "Onglets intelligents",
-      "previewTabsDesc": "Ouvrir une page remplace l'onglet que vous n'avez fait que survoler (en italique) au lieu d'empiler les onglets. Un onglet reste dès que vous y écrivez, double-cliquez dessus ou l'épinglez.",
       "captureDesc": "Ouvre une zone pour écrire une note dans Folio, depuis n'importe quelle app.",
       "captureTaken": "Une autre app utilise déjà ce raccourci. Choisissez-en un autre.",
       "captureOff": "Désactivé",
@@ -1505,6 +1503,9 @@
     "deleted": "Page supprimée",
     "unavailable": "Supprimée ou sans accès",
     "remove": "Retirer le lien",
+    "rename": "Nom du lien",
+    "editIcon": "Changer l'icône de ce lien",
+    "resetLink": "Suivre la page",
     "inTrash": "Dans la corbeille"
   },
   "export": {

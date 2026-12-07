@@ -100,7 +100,8 @@ function clean(node: JSONContent, parent: NodeType, ctx: Ctx): JSONContent[] {
   const attrs = (node.attrs ?? {}) as Record<string, unknown>;
 
   if (node.type === "pageLink" && typeof attrs.pageId === "string") {
-    const title = labelOf(node) || ctx.fallbackTitle;
+    const alias = typeof attrs.alias === "string" ? attrs.alias.trim() : "";
+    const title = alias || labelOf(node) || ctx.fallbackTitle;
     const text = textNode(title, ctx, ctx.linkFor(attrs.pageId));
     if (!text) return [];
     return inline ? [text] : [paragraph([text])];

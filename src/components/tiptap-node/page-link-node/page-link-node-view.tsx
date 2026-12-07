@@ -2,12 +2,13 @@
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
 import "./page-link-node.scss";
+import { PageLinkEditor, type AliasIcon } from "./page-link-editor";
 import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Page } from "src/types";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FileX2, Trash2 } from "src/components/icons";
+import { FileX2, Pencil, Trash2 } from "src/components/icons";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
 import { usePage, usePagesBase } from "src/hooks/use-pages";
@@ -175,9 +176,18 @@ function PageLinkPreview({
   );
 }
 
-export function PageLinkNodeView({ node, editor, getPos }: NodeViewProps) {
+export function PageLinkNodeView({
+  node,
+  editor,
+  getPos,
+  updateAttributes,
+}: NodeViewProps) {
   const { t } = useTranslation();
   const { pageId, title: storedTitle } = node.attrs;
+  // This link's own name and icon, when it has them (the alias editor).
+  const alias: string | null = node.attrs.alias || null;
+  const aliasIcon: AliasIcon | null = node.attrs.aliasIcon ?? null;
+  const showIcon = node.attrs.showIcon !== false;
 
   // Live: read from the pages list (kept fresh by the app), so a rename or
   // a new icon shows here at once. The page's own query covers a page the
@@ -300,6 +310,55 @@ export function PageLinkNodeView({ node, editor, getPos }: NodeViewProps) {
     setActivePageId(pageId);
   };
 
+  const pageTitle = page!.title || t("page.newPage");
+  // The icon the link shows: its own when it has one, else the page's.
+  const iconCover: Page["cover"] = aliasIcon
+    ? { ...page!.cover, ...aliasIcon }
+    : page!.cover;
+  const canEdit = (() => {
+    try {
+      return editor.isEditable;
+    } catch {
+      return false;
+    }
+  })();
+
+  const row = (openEditor?: () => void) => (
+    <div
+      ref={setLinkEl}
+      className="page-link-node"
+      role="link"
+      tabIndex={0}
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+    >
+      {showIcon && <PageItemIcon cover={iconCover} />}
+      {/* The title is the paragraph's colour; only the icon takes the
+          page's. */}
+      <span className="page-link-node__title">{alias ?? pageTitle}</span>
+      {openEditor && (
+        <button
+          type="button"
+          className="page-link-node__edit"
+          aria-label={t("pageLink.rename", "Link name")}
+          onClick={(e) => {
+            e.stopPropagation();
+            clearTimer();
+            setHovered(false);
+            openEditor();
+          }}
+        >
+          <Pencil size={13} />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <NodeViewWrapper
       style={{ display: "block", padding: 0 }}
@@ -308,26 +367,19 @@ export function PageLinkNodeView({ node, editor, getPos }: NodeViewProps) {
       onMouseEnter={openSoon}
       onMouseLeave={closeSoon}
     >
-      <div
-        ref={setLinkEl}
-        className="page-link-node"
-        role="link"
-        tabIndex={0}
-        onClick={handleClick}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleClick();
-          }
-        }}
-      >
-        <PageItemIcon cover={page!.cover} />
-        {/* The title is the paragraph's colour; only the icon takes the
-            page's. */}
-        <span className="page-link-node__title">
-          {page!.title || t("page.newPage")}
-        </span>
-      </div>
+      {canEdit ? (
+        <PageLinkEditor
+          pageTitle={pageTitle}
+          alias={alias}
+          hasOwnIcon={!!aliasIcon || !showIcon}
+          iconCover={iconCover}
+          onChange={(patch) => updateAttributes(patch)}
+        >
+          {row}
+        </PageLinkEditor>
+      ) : (
+        row()
+      )}
 
       {hovered && linkEl && (
         <PageLinkPreview

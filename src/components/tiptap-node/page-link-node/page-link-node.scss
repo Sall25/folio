@@ -259,3 +259,77 @@
     opacity: 0.45;
   }
 }
+
+// ── Alias: the pencil, and its editor ───────────────────────────────────────
+// A small pencil at the end of the row opens the editor for this link's own
+// name and icon (page-link-editor.tsx). Shown on hover; always on a touch
+// screen, which has none.
+.page-link-node__edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--tt-radius-xs);
+  background: transparent;
+  color: var(--tt-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 100ms ease;
+
+  &:hover {
+    background: var(--tt-button-hover-bg-color);
+    color: var(--tt-text-primary);
+  }
+}
+
+.page-link-node:hover .page-link-node__edit,
+.page-link-node__edit:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .page-link-node__edit {
+    opacity: 1;
+  }
+}
+
+.page-link-editor {
+  width: 280px;
+  max-width: calc(100vw - 24px);
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__icon.tiptap-button {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  &__field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__reset.tiptap-button {
+    align-self: flex-start;
+    gap: 6px;
+    color: var(--tt-text-secondary);
+    font-size: 13px;
+  }
+}
