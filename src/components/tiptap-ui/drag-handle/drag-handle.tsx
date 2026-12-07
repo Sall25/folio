@@ -29,10 +29,14 @@ import {
   startMultiBlockDrag,
   type BlockRange,
 } from "./multi-block-drag";
-import type { ComputePositionConfig, Middleware } from "@floating-ui/dom";
+import {
+  computePosition,
+  type ComputePositionConfig,
+  type Middleware,
+} from "@floating-ui/dom";
 import { startDragAutoscroll } from "./drag-autoscroll";
 import { NodeIconPickerHost } from "../node-icon-actions";
-import { makeNestedOptions } from "./drag-handle-rules";
+import { basePenalty, makeNestedOptions } from "./drag-handle-rules";
 
 const NODE_LABELS: Record<string, string> = {
   paragraph: "Text",
@@ -119,6 +123,11 @@ function lightenDragImage(editor: Editor, pos: number) {
  * paragraph, an image) gives the middle of its first line box.
  */
 function firstLineMiddle(block: HTMLElement): number {
+  // A separator has no text: its line sits in the middle of its box.
+  if (block.matches('[data-type="horizontalRule"]')) {
+    const box = block.getBoundingClientRect();
+    return box.top + box.height / 2;
+  }
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
     acceptNode(text) {
       if (!text.textContent?.trim()) return NodeFilter.FILTER_SKIP;
@@ -192,6 +201,9 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
   // Shift+click extends the selection; it doesn't open the menu.
   const shiftClickRef = useRef(false);
   const gripRef = useRef<HTMLButtonElement>(null);
+  // Set while the handle sits on a block atom the library did not pick
+  // (see the effect below); cleared when the library moves the handle.
+  const atomOverrideRef = useRef(false);
 
   // The handle sits beside the block, centred on its first line of text —
   // not on the top of the block's box, which put it too high next to
@@ -439,6 +451,84 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
     };
   }, [editor, nestedOptions]);
 
+  // Block atoms inside another block (a separator in a callout, a column,
+  // a toggle…): the library only weighs the blocks that CONTAIN the
+  // pointer, and an atom contains nothing, so it picks the callout
+  // instead. Over such an atom the handle is moved onto it here, with the
+  // same placement as the library's. posRef then points at the atom, so
+  // the grip's click, menu and selection act on it; the drag itself is
+  // redone on the atom (onElementDragStart).
+  useEffect(() => {
+    if (!editor) return;
+    let frame = 0;
+    const place = (pos: number) => {
+      if (editor.isDestroyed || openRef.current || isDraggingRef.current)
+        return;
+      const node = editor.state.doc.nodeAt(pos);
+      const dom = editor.view.nodeDOM(pos);
+      const el = gripRef.current?.closest<HTMLElement>(".drag-handle");
+      if (!node || !(dom instanceof HTMLElement) || !el) return;
+
+      const label = NODE_LABELS[node.type.name] ?? "paragraph";
+      posRef.current = pos;
+      targetRef.current = label;
+      atomOverrideRef.current = true;
+      setTarget(label);
+      setFadeFlip((f) => !f);
+      inCellRef.current = false;
+      setInCell(false);
+      setInTimeline(false);
+      setHideHandle(false);
+
+      void computePosition(
+        { getBoundingClientRect: () => dom.getBoundingClientRect() },
+        el,
+        { strategy: "absolute", ...computePositionConfig },
+      ).then((v) => {
+        Object.assign(el.style, {
+          position: v.strategy,
+          left: `${v.x}px`,
+          top: `${v.y}px`,
+          visibility: "",
+          pointerEvents: "auto",
+        });
+      });
+    };
+    const onMove = (e: MouseEvent) => {
+      if (
+        editor.isDestroyed ||
+        openRef.current ||
+        isDraggingRef.current ||
+        lockedForSelectionRef.current
+      )
+        return;
+      const view = editor.view;
+      if (!view.dom.contains(e.target as globalThis.Node)) return;
+      const hit = view.posAtCoords({ left: e.clientX, top: e.clientY });
+      if (!hit || hit.inside < 0) return;
+      const { doc } = view.state;
+      const atom = doc.nodeAt(hit.inside);
+      if (!atom?.isAtom || !atom.isBlock) return;
+      const $at = doc.resolve(hit.inside);
+      // Top level: the search above handles it.
+      if ($at.depth === 0) return;
+      const isFirst = $at.index() === 0;
+      if (basePenalty(editor, atom, $at.parent, isFirst) >= 1000) return;
+      const pos = hit.inside;
+      cancelAnimationFrame(frame);
+      // Two frames: the library places the handle on the one after the
+      // move, and this has to land after that.
+      frame = requestAnimationFrame(() =>
+        requestAnimationFrame(() => place(pos)),
+      );
+    };
+    document.addEventListener("mousemove", onMove, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("mousemove", onMove, true);
+    };
+  }, [editor, computePositionConfig]);
+
   const onAction = useCallback(() => {
     setOpen(false);
     editor?.commands.unlockDragHandle();
@@ -505,6 +595,7 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
           return;
         }
 
+        atomOverrideRef.current = false;
         const newTarget = NODE_LABELS[node.type.name] ?? "paragraph";
 
         const $node = editor.state.doc.resolve(newPos);
@@ -575,6 +666,26 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
             (editor.storage.boardDrag as DragStorage).draggingId = recordId;
             document.body.classList.add("db-row-dragging");
           }
+        }
+
+        // On a block atom the library did not pick (see above): it dragged
+        // the callout around it; once its dragstart is done, drag the atom.
+        const atomPos = posRef.current;
+        const atomNode = atomOverrideRef.current
+          ? editor.state.doc.nodeAt(atomPos)
+          : null;
+        if (atomNode && !multiRangeRef.current) {
+          const depth = editor.state.doc.resolve(atomPos).depth;
+          document.addEventListener(
+            "dragstart",
+            (e) =>
+              startMultiBlockDrag(editor, e, {
+                from: atomPos,
+                to: atomPos + atomNode.nodeSize,
+                depth,
+              }),
+            { once: true },
+          );
         }
 
         const range = multiRangeRef.current;

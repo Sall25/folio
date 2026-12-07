@@ -31,7 +31,7 @@
 // wrappers: [data-node-view-content] > [data-node-view-content-react]), so a
 // paragraph in a column keeps its place.
 .callout-root .callout-content > [data-node-view-content] > [data-node-view-content-react] > :is(p, h1, h2, h3, h4, h5, h6,
-    ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix, .node-video, .node-audio, .node-file, .node-youtube) {
+    ul, ol, ul[data-type="taskList"], [data-type="pageLink"], [data-type="horizontalRule"], .appendix, .node-video, .node-audio, .node-file, .node-youtube) {
   margin-left: calc(-1 * var(--callout-inset));
   border-left: var(--callout-inset) solid transparent;
 }
@@ -47,7 +47,7 @@
   > [data-node-view-content-react]
   > .node-column:first-child
   [data-node-view-content-react]
-  > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, ul[data-type="taskList"], [data-type="pageLink"], .appendix) {
+  > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, ul[data-type="taskList"], [data-type="pageLink"], [data-type="horizontalRule"], .appendix) {
   margin-left: calc(-1 * var(--callout-inset));
   border-left: var(--callout-inset) solid transparent;
 }
