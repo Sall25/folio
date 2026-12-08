@@ -14,7 +14,7 @@ import { useDataSources } from "src/hooks/use-data-sources";
 import { useWorkspacePeople } from "./use-workspace-people";
 import { usePagesBase, useRows } from "src/hooks/use-pages";
 import { usePatchPage } from "src/hooks/use-patch-page";
-import { patchPage } from "src/api/pages";
+import { fetchPage, patchPage } from "src/api/pages";
 import type { CellValue, RowTemplate } from "src/types";
 import { makeRow } from "src/utils/make-row";
 import { useAddRow } from "src/hooks/use-add-row";
@@ -191,6 +191,13 @@ export function useDataSource(
         ? pagesRef.current?.find((p) => p.id === template.pageId)
         : undefined;
 
+      // The list arrives without content (usePagesContentFill brings it in
+      // behind): read the template's own when it isn't there yet.
+      const templateContent =
+        templatePage && templatePage.content === undefined
+          ? (await fetchPage(templatePage.id))?.content
+          : templatePage?.content;
+
       const row = makeRow(sourceRef.current, {
         ownerId: person.id,
         title: opts?.templateId ? templatePage?.title : opts?.title,
@@ -205,7 +212,7 @@ export function useDataSource(
             sourceRef.current.properties,
           ),
         },
-        content: templatePage?.content ?? undefined,
+        content: templateContent ?? undefined,
         cover: templatePage?.cover,
         workspaceId,
         me: {
@@ -318,11 +325,15 @@ export function useDataSource(
     async (rowId: ID, name: string) => {
       const row = rowsRef.current.find((r) => r.id === rowId);
       if (!row || !sourceRef.current) return undefined;
+      const rowContent =
+        row.content === undefined
+          ? (await fetchPage(row.id))?.content
+          : row.content;
       const template: RowTemplate = {
         id: newId(),
         name,
         values: { ...(row.values ?? {}) },
-        content: row.content ? structuredClone(row.content) : null,
+        content: rowContent ? structuredClone(rowContent) : null,
         createdAt: Date.now(),
       };
       await patchSourceAsync({

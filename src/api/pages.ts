@@ -9,6 +9,32 @@ import { supabase } from "./supabase-client";
 // workspace_id here would drop the joined-teamspace pages.
 export const fetchPages = () => http<Page[]>("/pages");
 
+// Every column but the heavy jsonb `content`: the list is what a database,
+// the sidebar and search wait on, and the content (usePagesContentFill) comes
+// in behind it. Content is missing on these rows until then.
+const LIGHT_COLUMNS =
+  "id,title,settings,cover,parent_id,category,source_id,values,created_at," +
+  "updated_at,workspace_id,general_access,general_access_role,owner_id," +
+  "deleted_at,teamspace_id,edited_by,published_at,publish_subpages";
+
+export async function fetchPagesLight(): Promise<Page[]> {
+  const { data, error } = await supabase.from("pages").select(LIGHT_COLUMNS);
+  if (error) throw new Error(`Error GET /pages: ${error.message}`);
+  return keysToCamel(data ?? []) as Page[];
+}
+
+/** The content of some pages, by id (the other half of fetchPagesLight). */
+export async function fetchPageContents(
+  ids: ID[],
+): Promise<{ id: ID; content: Page["content"] }[]> {
+  const { data, error } = await supabase
+    .from("pages")
+    .select("id,content")
+    .in("id", ids);
+  if (error) throw new Error(`Error GET /pages: ${error.message}`);
+  return (data ?? []) as { id: ID; content: Page["content"] }[];
+}
+
 export const fetchPage = (id: ID) => http<Page>(`/pages/${id}`);
 
 /**

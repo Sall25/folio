@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { createPage } from "src/api/pages";
 import { queryKeys } from "src/lib/queryKeys";
+import { usePagesContentFill } from "src/hooks/use-pages";
 import { localPages, removeLocalPage } from "src/lib/local-pages";
 import { requestSyncNow } from "src/lib/sync-status";
 import {
@@ -21,6 +22,7 @@ import {
 const RETRY_MS = 30_000;
 export function PageOutboxSync() {
   const qc = useQueryClient();
+  usePagesContentFill();
 
   useEffect(() => {
     let running = false;

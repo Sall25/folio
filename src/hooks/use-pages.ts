@@ -1,7 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { Page, PageCategory, ID } from "../types";
 import { queryKeys } from "../lib/queryKeys";
-import { fetchPages, fetchPageOrShared } from "../api/pages";
+import {
+  fetchPagesLight,
+  fetchPageContents,
+  fetchPageOrShared,
+} from "../api/pages";
 import { useMemo } from "react";
 import type { PageTreeNode } from "../types";
 import { useCurrentWorkspace } from "./use-workspaces";
@@ -13,14 +18,75 @@ import { withLocalPages } from "src/lib/local-pages";
 // workspace, so each workspace must cache separately and a switch must
 // refetch.
 export function usePagesBase<T>(select?: (pages: Page[]) => T) {
+  const qc = useQueryClient();
   const { workspaceId } = useCurrentWorkspace();
+  const listKey = queryKeys.pages.lists(workspaceId ?? "");
   return useQuery({
-    queryKey: queryKeys.pages.lists(workspaceId ?? ""),
-    queryFn: async () =>
-      withLocalPages(await fetchPages(), workspaceId ?? ""),
+    queryKey: listKey,
+    queryFn: async () => {
+      // The list comes without `content` (it's the slow part); keep what
+      // usePagesContentFill already brought in so a refetch doesn't blank it.
+      const before = new Map(
+        (qc.getQueryData<Page[]>(listKey) ?? []).map((p) => [p.id, p.content]),
+      );
+      const light = (await fetchPagesLight()).map((p) => {
+        const content = before.get(p.id);
+        return content === undefined ? p : { ...p, content };
+      });
+      return withLocalPages(light, workspaceId ?? "");
+    },
     enabled: !!workspaceId,
     select,
   });
+}
+
+// The other half of the list: page content, fetched behind it so a database
+// never waits on it. Re-fetches only pages whose content is missing or whose
+// updatedAt moved. Mount once (PageOutboxSync). Renders nothing.
+const CONTENT_CHUNK = 100;
+export function usePagesContentFill() {
+  const qc = useQueryClient();
+  const { workspaceId } = useCurrentWorkspace();
+  const listKey = queryKeys.pages.lists(workspaceId ?? "");
+  const { data: pages, dataUpdatedAt } = usePagesBase<Page[]>((p) => p);
+  const filled = useRef(new Map<string, number | null | undefined>());
+
+  useEffect(() => {
+    filled.current.clear();
+  }, [workspaceId]);
+
+  useEffect(() => {
+    if (!pages) return;
+    const need = pages.filter(
+      (p) =>
+        p.content === undefined || filled.current.get(p.id) !== p.updatedAt,
+    );
+    if (need.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      for (let i = 0; i < need.length; i += CONTENT_CHUNK) {
+        const part = need.slice(i, i + CONTENT_CHUNK);
+        let rows;
+        try {
+          rows = await fetchPageContents(part.map((p) => p.id));
+        } catch {
+          return; // offline / failed: the next list refresh tries again
+        }
+        if (cancelled) return;
+        const byId = new Map(rows.map((r) => [r.id, r.content]));
+        for (const p of part) filled.current.set(p.id, p.updatedAt);
+        qc.setQueryData<Page[]>(listKey, (list) =>
+          list?.map((p) =>
+            byId.has(p.id) ? { ...p, content: byId.get(p.id)! } : p,
+          ),
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataUpdatedAt, workspaceId]);
 }
 
 // ─── the lenses ──────────────────────────────────────────────────────────────
