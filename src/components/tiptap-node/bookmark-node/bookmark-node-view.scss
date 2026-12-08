@@ -13,12 +13,33 @@
   }
 
   margin: 4px 0;
+
+  // Sized by the room it is given, not by its own text: inside a column or
+  // another block, the card fits that block instead of widening it (a long
+  // title never pushes its neighbours aside). Its parts answer to this
+  // width, not the window's, in the container query below.
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+  container-name: bookmark;
 }
 
 // ── Card ───────────────────────────────────────────────────────────────────
 
+// Columns make every node view inside them a flex row that shares the row
+// (column-view.scss: [data-node-view-wrapper] { display: inherit; flex: 1 }),
+// which put the card and its caption side by side and let the card's text set
+// its width. The bookmark is a plain block: the card above, the caption below,
+// both as wide as the block is.
+.tiptap .bookmark-node[data-node-view-wrapper] {
+  display: block;
+  width: 100%;
+}
+
 .bookmark-frame {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 
   &:hover .bookmark-actions,
   &:focus-within .bookmark-actions {
@@ -28,6 +49,8 @@
 
 .bookmark-card {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--bm-line);
@@ -47,16 +70,40 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
-    padding: 12px 14px;
+    gap: 6px;
+    padding: 20px 24px;
+  }
+
+  // Card layout: the site's icon above the title.
+  &__icon {
+    display: flex;
+    align-items: center;
+    width: 22px;
+    height: 22px;
+    margin-bottom: 4px;
+    color: var(--bm-muted);
+
+    img {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+    }
+
+    // Some sites' icons are dark (a black mark): a light tile keeps them
+    // readable on a dark page.
+    .dark & img {
+      box-sizing: border-box;
+      padding: 2px;
+      background: #fff;
+    }
   }
 
   &__title {
     overflow: hidden;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
     line-height: 1.35;
-    color: var(--tt-text-color);
+    color: var(--tt-text-primary);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -64,9 +111,9 @@
   &__desc {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--bm-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--tt-text-primary);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -83,7 +130,7 @@
     gap: 6px;
     min-width: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--bm-muted);
 
     span {
@@ -100,19 +147,31 @@
     border-radius: 3px;
   }
 
+  // On the left, the page's own image.
   &__image {
-    flex: 0 0 34%;
-    max-width: 240px;
-    min-height: 100px;
-    border-left: 1px solid var(--bm-line);
+    flex: 0 0 32%;
+    max-width: 280px;
+    min-height: 150px;
+    border-right: 1px solid var(--bm-line);
     background: var(--bm-soft);
 
+    // Flush with the card's edges: the editor's own picture styles (margin,
+    // rounding, max size) are set aside here.
+    .tiptap.ProseMirror & img,
     img {
       display: block;
       width: 100%;
+      max-width: none;
       height: 100%;
+      margin: 0;
+      border-radius: 0;
       object-fit: cover;
     }
+  }
+
+  &--card .bookmark-card__host {
+    margin-top: auto;
+    padding-top: 10px;
   }
 
   // One line: title, then the host.
@@ -135,7 +194,8 @@
     }
   }
 
-  @media (max-width: 560px) {
+  // A narrow spot (a column, a phone): no side image.
+  @container bookmark (max-width: 440px) {
     &__image {
       display: none;
     }
@@ -178,9 +238,9 @@
   }
 
   &--image {
-    flex: 0 0 34%;
-    max-width: 240px;
-    min-height: 100px;
+    flex: 0 0 32%;
+    max-width: 280px;
+    min-height: 132px;
     border-radius: 0;
   }
 }
@@ -294,5 +354,11 @@
     color: #fff;
     opacity: 0.45;
     cursor: default;
+  }
+}
+
+@container bookmark (max-width: 440px) {
+  .bookmark-skel--image {
+    display: none;
   }
 }

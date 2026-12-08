@@ -163,6 +163,9 @@ function BookmarkSkeleton({
       aria-busy="true"
       aria-label={`Loading a preview of ${url}`}
     >
+      {layout === "card" && (
+        <span className="bookmark-skel bookmark-skel--image" />
+      )}
       <div className="bookmark-card__main">
         <span className="bookmark-skel bookmark-skel--title" />
         {layout === "card" && (
@@ -176,9 +179,6 @@ function BookmarkSkeleton({
           {hostnameOf(url)}
         </span>
       </div>
-      {layout === "card" && (
-        <span className="bookmark-skel bookmark-skel--image" />
-      )}
     </div>
   );
 }
@@ -205,7 +205,30 @@ function BookmarkCard({
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
     >
+      {layout === "card" && attrs.image && !imgError && (
+        <div className="bookmark-card__image">
+          <img
+            src={attrs.image}
+            alt=""
+            loading="lazy"
+            onError={() => setImgError(true)}
+          />
+        </div>
+      )}
       <div className="bookmark-card__main">
+        {layout === "card" && (
+          <div className="bookmark-card__icon">
+            {attrs.favicon && !faviconError ? (
+              <img
+                src={attrs.favicon}
+                alt=""
+                onError={() => setFaviconError(true)}
+              />
+            ) : (
+              <Globe size={20} aria-hidden />
+            )}
+          </div>
+        )}
         <div className="bookmark-card__title">{attrs.title || host}</div>
         {layout === "card" && (attrs.description || failed) && (
           <div className="bookmark-card__desc">
@@ -220,30 +243,20 @@ function BookmarkCard({
           </div>
         )}
         <div className="bookmark-card__host">
-          {attrs.favicon && !faviconError ? (
-            <img
-              src={attrs.favicon}
-              className="bookmark-card__favicon"
-              alt=""
-              onError={() => setFaviconError(true)}
-            />
-          ) : (
-            <Globe size={12} aria-hidden />
-          )}
+          {layout === "compact" &&
+            (attrs.favicon && !faviconError ? (
+              <img
+                src={attrs.favicon}
+                className="bookmark-card__favicon"
+                alt=""
+                onError={() => setFaviconError(true)}
+              />
+            ) : (
+              <Globe size={12} aria-hidden />
+            ))}
           <span>{layout === "compact" ? host : attrs.url}</span>
         </div>
       </div>
-
-      {layout === "card" && attrs.image && !imgError && (
-        <div className="bookmark-card__image">
-          <img
-            src={attrs.image}
-            alt=""
-            loading="lazy"
-            onError={() => setImgError(true)}
-          />
-        </div>
-      )}
     </a>
   );
 }
