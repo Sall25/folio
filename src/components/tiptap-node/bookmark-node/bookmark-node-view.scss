@@ -15,60 +15,6 @@
   margin: 4px 0;
 }
 
-// ── Empty ──────────────────────────────────────────────────────────────────
-
-.bookmark-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid var(--bm-line);
-  border-radius: 10px;
-  background: var(--tt-card-bg-color);
-
-  &__icon {
-    flex-shrink: 0;
-    color: var(--bm-muted);
-  }
-
-  &__input {
-    flex: 1;
-    min-width: 160px;
-    height: 30px;
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    font: inherit;
-    font-size: 14px;
-    color: var(--tt-text-color);
-
-    &::placeholder {
-      color: var(--bm-muted);
-    }
-
-    // The row shows focus instead (below). Scoped under .bookmark-node to
-    // outrank page-wide focus rings (the landing has one).
-    .bookmark-node &:focus,
-    .bookmark-node &:focus-visible {
-      outline: none;
-      box-shadow: none;
-    }
-  }
-
-  &:focus-within {
-    border-color: var(--tt-brand-color-500);
-  }
-
-  &__hint {
-    flex-basis: 100%;
-    padding-left: 24px;
-    font-size: 12px;
-    color: var(--tt-color-text-red, #b3261e);
-  }
-}
-
 // ── Card ───────────────────────────────────────────────────────────────────
 
 .bookmark-frame {
@@ -300,5 +246,53 @@
 
   &::placeholder {
     color: var(--bm-muted);
+  }
+}
+// The empty bookmark block is the same bar as the empty image block
+// (image-add.scss): no selection wash over it, a ring while its popover is
+// shut.
+.tiptap.ProseMirror
+  .react-renderer.node-bookmark:has(.image-add):is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  )
+  > :first-child::after {
+  display: none;
+}
+
+.tiptap.ProseMirror
+  .react-renderer.node-bookmark:has(.image-add):is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  )
+  .image-add:not([data-open])
+  .image-add__row {
+  box-shadow: 0 0 0 2px var(--tt-selection-color);
+}
+
+// The popover's "Create bookmark": the theme's accent, label centred.
+.bookmark-add__card .bookmark-add__create.tiptap-button {
+  width: 100%;
+  justify-content: center;
+  background-color: var(--tt-brand-color-500);
+  color: #fff;
+
+  .tiptap-button-text {
+    flex: 0 1 auto;
+    padding: 0;
+    text-align: center;
+    color: inherit;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--tt-brand-color-600);
+  }
+
+  // Not ready (no valid link yet): the same accent, dimmed.
+  &:disabled {
+    background-color: var(--tt-brand-color-500);
+    color: #fff;
+    opacity: 0.45;
+    cursor: default;
   }
 }

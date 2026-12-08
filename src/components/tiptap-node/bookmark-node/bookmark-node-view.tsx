@@ -2,16 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import {
   AlertCircle,
+  Bookmark as BookmarkIcon,
   Globe,
   LayoutList,
   LayoutPanelTop,
-  Link2,
   Pencil,
   RefreshCw,
 } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Input } from "src/components/tiptap-ui-primitive/input";
+import { Card } from "src/components/tiptap-ui-primitive/card";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "src/components/tiptap-ui-primitive/popover";
 import { fetchLinkPreview } from "src/api/link-preview";
 import type { BookmarkAttrs } from "./bookmark-node-extension";
+import "src/components/tiptap-node/image-upload-node/image-upload-card.scss";
+import "src/components/tiptap-node/image-upload-node/image-add.scss";
 import "./bookmark-node-view.scss";
 
 // "example.com/page" → "https://example.com/page"; anything that isn't a
@@ -44,63 +53,97 @@ function hostnameOf(url: string): string {
 
 function BookmarkEmpty({
   initial = "",
+  autoOpen = false,
   onSubmit,
   onCancel,
 }: {
   initial?: string;
+  /** Open the popover as the block appears (just added, or editing a link). */
+  autoOpen?: boolean;
   onSubmit: (url: string) => void;
   onCancel?: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(autoOpen || !!onCancel);
   const url = normalizeUrl(draft);
   const invalid = draft.trim().length > 0 && !url;
 
-  // A frame later: the editor takes focus back right after inserting the
-  // block from the slash menu.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) onCancel?.();
+  };
 
   return (
-    <div className="bookmark-empty">
-      <Link2 size={16} className="bookmark-empty__icon" aria-hidden />
-      <input
-        ref={inputRef}
-        className="bookmark-empty__input"
-        placeholder="Paste a link to make a bookmark…"
-        value={draft}
-        aria-invalid={invalid}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === "Enter" && url) onSubmit(url);
-          if (e.key === "Escape") onCancel?.();
-        }}
-      />
-      {onCancel && (
-        <Button type="button" variant="ghost" size="small" onClick={onCancel}>
-          <span className="tiptap-button-text">Cancel</span>
-        </Button>
-      )}
-      <Button
-        type="button"
-        variant="primary"
-        size="small"
-        disabled={!url}
-        onClick={() => url && onSubmit(url)}
-      >
-        <span className="tiptap-button-text">Create bookmark</span>
-      </Button>
-      {invalid && (
-        <span className="bookmark-empty__hint">
-          That doesn't look like a web address.
-        </span>
-      )}
+    <div className="image-add" data-open={open || undefined}>
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverAnchor asChild>
+          <button
+            type="button"
+            className="image-add__row"
+            onClick={() => setOpen(true)}
+          >
+            <BookmarkIcon size={20} className="image-add__row-icon" />
+            <span className="image-add__row-text">Add a web bookmark</span>
+          </button>
+        </PopoverAnchor>
+
+        <PopoverContent
+          align="center"
+          sideOffset={6}
+          className="image-add__pop"
+          // The field takes focus a frame later: the editor takes it back
+          // right after inserting the block from the slash menu.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const el = e.currentTarget as HTMLElement;
+            requestAnimationFrame(() => {
+              const input = el.querySelector<HTMLInputElement>("input");
+              input?.focus({ preventScroll: true });
+              input?.select();
+            });
+          }}
+        >
+          <Card
+            className="image-upload-card image-add__card bookmark-add__card"
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <div className="image-upload-card__body">
+              <Input
+                type="text"
+                placeholder="Paste in https://…"
+                autoComplete="off"
+                spellCheck={false}
+                value={draft}
+                aria-invalid={invalid}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && url) {
+                    e.preventDefault();
+                    onSubmit(url);
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="primary"
+                className="bookmark-add__create"
+                disabled={!url}
+                onClick={() => url && onSubmit(url)}
+              >
+                <span className="tiptap-button-text">Create bookmark</span>
+              </Button>
+              <p
+                className="image-upload-card__hint"
+                style={{ textAlign: "center" }}
+              >
+                {invalid
+                  ? "That doesn't look like a web address."
+                  : "Create a visual bookmark from a link."}
+              </p>
+            </div>
+          </Card>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -209,6 +252,8 @@ export function BookmarkNodeView({
   node,
   updateAttributes,
   editor,
+  selected,
+  getPos,
 }: NodeViewProps) {
   const attrs = node.attrs as BookmarkAttrs;
   const editable = editor.isEditable;
@@ -273,6 +318,15 @@ export function BookmarkNodeView({
       <NodeViewWrapper className="bookmark-node" contentEditable={false}>
         {editable ? (
           <BookmarkEmpty
+            autoOpen={(() => {
+              // Just added (selected, or the cursor is on it): open at once.
+              // A page that merely loads with an empty block shows the bar.
+              if (selected) return true;
+              const pos = getPos();
+              if (typeof pos !== "number" || !editor.isFocused) return false;
+              const { from, to } = editor.state.selection;
+              return from <= pos + node.nodeSize && to >= pos;
+            })()}
             initial={attrs.url ?? ""}
             onSubmit={submit}
             onCancel={attrs.url ? () => setEditing(false) : undefined}
