@@ -1,0 +1,595 @@
+// The live activity block: the stage, its chat, and the cards before and
+// after a session. App tokens, so light and dark both work; the stage itself
+// is always dark, like a video.
+
+.live-activity-node {
+  margin: 4px 0;
+  --live-red: #dc2626;
+  --live-line: var(--tt-border-color);
+  --live-muted: var(--tt-text-secondary, #7d7a75);
+  --live-soft: var(--tt-gray-light-a-50, rgba(0, 0, 0, 0.04));
+
+  .dark & {
+    --live-soft: var(--tt-gray-dark-a-50, rgba(255, 255, 255, 0.05));
+  }
+
+  // Sized by the room it is given, not by its own content; its parts answer
+  // to this width (the container queries below), not the window's.
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
+// Inside columns every node view is a flex row (column-view.scss); this one is
+// a plain block, the same as the bookmark.
+.tiptap .live-activity-node[data-node-view-wrapper] {
+  display: block;
+  width: 100%;
+}
+
+.live-node {
+  border: 1px solid var(--live-line);
+  border-radius: 12px;
+  background: var(--tt-card-bg-color);
+  overflow: hidden;
+  color: var(--tt-text-primary);
+}
+
+// ── Header ─────────────────────────────────────────────────────────────────
+.live-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--live-line);
+  flex-wrap: wrap;
+
+  &__title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14.5px;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__time,
+  &__meta {
+    font-size: 12.5px;
+    color: var(--live-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--live-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--live {
+    background: var(--live-red);
+    color: #fff;
+  }
+}
+
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--live-soft);
+  font-size: 12px;
+  font-weight: 500;
+
+  &--rec {
+    background: rgba(220, 38, 38, 0.18);
+    color: #ef4444;
+
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+}
+
+// ── Stage and chat ─────────────────────────────────────────────────────────
+.live-body {
+  display: flex;
+  height: clamp(320px, 52vw, 456px);
+
+  @container (max-width: 640px) {
+    flex-direction: column;
+    height: auto;
+  }
+}
+
+.live-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 240px;
+  background: #0d0d0e;
+  overflow: hidden;
+
+  &__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+
+  &__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+  }
+
+  &__empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: #9a968f;
+  }
+
+  &__camera {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow:
+      0 0 0 2px #1f1f1f,
+      0 0 0 4px #4ade80;
+  }
+
+  &__badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #f0efed;
+  }
+
+  &__notice {
+    position: absolute;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fca5a5;
+    font-size: 13px;
+    text-align: center;
+  }
+}
+
+.live-sound {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #f0efed;
+  color: #191919;
+  font: 600 14px inherit;
+  cursor: pointer;
+}
+
+.live-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #333;
+  border-radius: 14px;
+  background: #262626;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  &__sep {
+    width: 1px;
+    height: 22px;
+    background: #3a3a3a;
+  }
+
+  .tiptap-button[data-style="ghost"] {
+    color: #e6e5e3;
+  }
+
+  .live-end.tiptap-button {
+    background: var(--live-red);
+    color: #fff;
+  }
+}
+
+.live-chat {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  min-height: 0;
+  box-sizing: border-box;
+  border-left: 1px solid var(--live-line);
+
+  @container (max-width: 640px) {
+    width: auto;
+    height: 320px;
+    border-left: 0;
+    border-top: 1px solid var(--live-line);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--live-line);
+    font-size: 13.5px;
+    font-weight: 550;
+    flex: none;
+
+    span {
+      font-size: 12.5px;
+      font-weight: 450;
+      color: var(--live-muted);
+    }
+  }
+
+  &__list {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow-y: auto;
+  }
+
+  &__empty {
+    margin: 0;
+    font-size: 13px;
+    color: var(--live-muted);
+  }
+
+  &__composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--live-line);
+    flex: none;
+
+    .tiptap-input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &--ended {
+    width: 340px;
+  }
+}
+
+.live-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  &__body {
+    min-width: 0;
+
+    b {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    time {
+      margin-left: 6px;
+      font-size: 11.5px;
+      color: var(--live-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.live-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  color: #191919;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.live-host-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--live-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+// ── Scheduled ──────────────────────────────────────────────────────────────
+.live-card {
+  display: flex;
+  min-height: 220px;
+
+  @container (max-width: 640px) {
+    flex-direction: column;
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__when {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  &__title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    line-height: 1.25;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 280px;
+    box-sizing: border-box;
+    padding: 24px;
+    border-left: 1px solid var(--live-line);
+    background: var(--live-soft);
+
+    @container (max-width: 640px) {
+      width: auto;
+      border-left: 0;
+      border-top: 1px solid var(--live-line);
+    }
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--live-muted);
+  }
+
+  &__count {
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__note {
+    margin-top: auto;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--live-muted);
+  }
+}
+
+// ── Ended ──────────────────────────────────────────────────────────────────
+.live-body--ended {
+  height: auto;
+  min-height: 280px;
+}
+
+.live-ended {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  &__box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--live-line);
+    border-radius: 10px;
+    background: var(--live-soft);
+  }
+
+  &__file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  &__size {
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: var(--live-muted);
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: inherit;
+  }
+
+  &__add {
+    display: flex;
+    gap: 8px;
+
+    .tiptap-input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--live-muted);
+  }
+}
+
+// The saving link looks like a primary button.
+a.live-ended__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+// ── Setup popover ──────────────────────────────────────────────────────────
+.live-setup {
+  .tiptap-input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 4px;
+    border-top: 1px solid var(--tt-border-color);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--tt-text-primary);
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--tt-text-secondary);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  &__go {
+    flex: 1;
+    justify-content: center;
+  }
+
+  &__error {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--tt-color-text-red, #b3261e);
+  }
+
+  &__hint {
+    text-align: center;
+  }
+}
+
+// Selection wash: this block shows its own ring, like the other empty bars.
+.tiptap.ProseMirror
+  .react-renderer.node-liveActivity:is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  )
+  > :first-child::after {
+  display: none;
+}

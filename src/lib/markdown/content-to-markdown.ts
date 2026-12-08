@@ -191,6 +191,8 @@ function block(n: Node): string {
       return blocks(n.content);
     case "pageLink":
       return `📄 ${esc(String(a.alias || a.title || ""))}`;
+    case "liveActivity":
+      return a.title ? `Live session: ${esc(String(a.title))}` : "";
     case "bookmark":
       return a.url ? `[${esc(String(a.title || a.url))}](${a.url})` : "";
     case "video":

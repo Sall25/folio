@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import {
   AtSign,
   Bookmark,
+  Radio,
   BookMarked,
   Box,
   Calendar,
@@ -354,6 +355,14 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
       description: t("slash.items.bookmark.description"),
       icon: Bookmark,
       run: (e) => e.chain().focus().insertBookmark().run(),
+    },
+    {
+      id: "liveActivity",
+      type: "command",
+      title: t("slash.items.liveActivity.title"),
+      description: t("slash.items.liveActivity.description"),
+      icon: Radio,
+      run: (e) => e.chain().focus().insertLiveActivity().run(),
     },
     //  ─── Pages ─────────────────────────────────────────────
     {
