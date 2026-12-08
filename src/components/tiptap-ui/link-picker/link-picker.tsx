@@ -60,7 +60,7 @@ export function LinkPicker({
     <div className="link-picker" contentEditable={false}>
       <input
         className="link-picker__input"
-        placeholder="Search a page or paste a URL"
+        placeholder="Paste link or search pages"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         autoFocus
@@ -83,6 +83,9 @@ export function LinkPicker({
       )}
 
       <div className="link-picker__list">
+        {!url && !query.trim() && results.length > 0 && (
+          <div className="link-picker__heading">Recents</div>
+        )}
         {url ? (
           <button
             type="button"

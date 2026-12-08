@@ -9,6 +9,7 @@ import {
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageView } from "./image-view";
 import { NodeSelection } from "@tiptap/pm/state";
+import { requestImagePanel } from "./image-panels";
 
 export interface ImageOptions {
   /**
@@ -130,6 +131,13 @@ export const Image = Node.create<ImageOptions>({
       align: {
         default: "left",
       },
+      // Where a click on the image goes: a page's id, or a web address.
+      link: {
+        default: null,
+        // Read back from a link around the image (pasted or imported HTML).
+        parseHTML: (el) => el.closest("a")?.getAttribute("href") ?? null,
+        rendered: false,
+      },
       widthPreset: {
         default: null,
       },
@@ -162,11 +170,13 @@ export const Image = Node.create<ImageOptions>({
     ];
   },
 
-  renderHTML({ HTMLAttributes }) {
-    return [
+  renderHTML({ HTMLAttributes, node }) {
+    const img = [
       "img",
       mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
-    ];
+    ] as const;
+    const link = node.attrs.link as string | null;
+    return link ? ["a", { href: link }, img] : img;
   },
 
   parseMarkdown: (token, helpers) => {
@@ -181,12 +191,30 @@ export const Image = Node.create<ImageOptions>({
     const src = node.attrs?.src ?? "";
     const alt = node.attrs?.alt ?? "";
     const title = node.attrs?.title ?? "";
+    const link = node.attrs?.link as string | null | undefined;
 
-    return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`;
+    const image = title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`;
+    return link ? `[${image}](${link})` : image;
   },
 
   addNodeView() {
     return ReactNodeViewRenderer(ImageView);
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      // Ctrl/Cmd+K on a selected image: where it links to.
+      "Mod-k": ({ editor }) => {
+        const { selection } = editor.state;
+        if (
+          !(selection instanceof NodeSelection) ||
+          selection.node.type.name !== this.name
+        )
+          return false;
+        requestImagePanel("link");
+        return true;
+      },
+    };
   },
 
   addCommands() {

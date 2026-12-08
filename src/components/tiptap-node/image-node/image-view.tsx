@@ -13,6 +13,8 @@ import { ImageNodeSkeleton } from "./image-node-skeleton";
 import { ImageLightbox, OPEN_LIGHTBOX_EVENT } from "./image-lightbox";
 import "./image-node.scss";
 import { useIsMobile } from "src/hooks/use-breakpoint";
+import { Link2 } from "src/components/icons";
+import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 
 type Align = "left" | "center" | "right";
 type WidthPreset = "25%" | "50%" | "75%" | "100%";
@@ -34,6 +36,17 @@ function ImageViewInner(props: NodeViewProps) {
   }, []);
 
   const src: string | null = props.node.attrs.src ?? null;
+  // Where the image links to (a page's id or a web address), if anywhere.
+  const link: string | null = props.node.attrs.link ?? null;
+  const { setActivePageId } = useOptionalActivePage();
+  const followLink = () => {
+    if (!link) return;
+    if (/^https?:\/\//i.test(link)) {
+      window.open(link, "_blank", "noopener,noreferrer");
+    } else {
+      setActivePageId(link);
+    }
+  };
   // Just uploaded here, or saved on this computer (desktop app): from the
   // file itself, no download.
   const shownSrc = useMediaSrc(src);
@@ -215,11 +228,17 @@ function ImageViewInner(props: NodeViewProps) {
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => !isResizing && setHovered(false)}
-      onClick={() => {
-        // Read-only pages: a click opens the image. While editing, a click
-        // selects it (for the bubble menu) and a double-click opens it.
+      onClick={(e: React.MouseEvent) => {
+        // Read-only pages: a click follows the image's link, or opens it.
+        // While editing, a click selects it (for its toolbar), Ctrl/Cmd+click
+        // follows the link, and a double-click opens it.
         if (!props.editor.isEditable) {
-          if (src && loaded) setLightboxOpen(true);
+          if (link) followLink();
+          else if (src && loaded) setLightboxOpen(true);
+          return;
+        }
+        if (link && (e.ctrlKey || e.metaKey)) {
+          followLink();
           return;
         }
         props.editor.commands.setNodeSelection(props.getPos()!);
@@ -272,6 +291,23 @@ function ImageViewInner(props: NodeViewProps) {
             borderRadius: 4,
           }}
         />
+
+        {link && (
+          <button
+            type="button"
+            className="image-link-badge"
+            data-visible={isVisible || props.selected || undefined}
+            contentEditable={false}
+            aria-label="Open the image's link"
+            title="Open link"
+            onClick={(e) => {
+              e.stopPropagation();
+              followLink();
+            }}
+          >
+            <Link2 size={14} />
+          </button>
+        )}
 
         {/* A real text field, not a contentEditable div: ProseMirror reads a
             selection inside a contentEditable as a cursor in the image node

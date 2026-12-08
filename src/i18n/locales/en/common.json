@@ -2466,5 +2466,19 @@
     "session": "Signing you in…",
     "app": "Loading the app…",
     "workspace": "Getting your pages ready…"
+  },
+  "imageMenu": {
+    "replace": "Replace",
+    "download": "Download",
+    "caption": "Caption",
+    "addLink": "Add link to image",
+    "editLink": "Edit link",
+    "addAlt": "Add alt text",
+    "editAlt": "Edit alt text",
+    "viewFullSize": "View full size",
+    "comment": "Comment",
+    "more": "More",
+    "save": "Save",
+    "altPlaceholder": "Describe the image for screen readers…"
   }
 }

@@ -1,62 +1,65 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { autoUpdate } from "@floating-ui/dom";
 import { useEditorState } from "@tiptap/react";
-import { BubbleMenu } from "@tiptap/react/menus";
+import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
+import { useTranslation } from "react-i18next";
 
 import { Card, CardItemGroup } from "src/components/tiptap-ui-primitive/card";
-
-import type { Editor } from "@tiptap/core";
-
-import { ImageAlignButton } from "src/components/tiptap-ui/image-align-button/image-align-button";
-
-import { Separator } from "src/components/tiptap-ui-primitive/separator";
-
-import { DeleteNodeButton } from "src/components/tiptap-ui/delete-node-button";
-
-import CaptionButton from "src/components/tiptap-ui/caption-button";
-
-import { NodeSelection } from "@tiptap/pm/state";
-
-import ReplaceImageButton from "src/components/tiptap-ui/replace-image-button";
-
-import { ImageDownloadButton } from "../image-download-button";
-
 import { Button } from "src/components/tiptap-ui-primitive/button";
-
+import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { Input, InputGroup } from "src/components/tiptap-ui-primitive/input";
-
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "src/components/tiptap-ui-primitive/dropdown-menu";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "src/components/tiptap-ui-primitive/popover";
 import { CornerDownLeftIcon } from "src/components/tiptap-icons/corner-down-left-icon";
+import { Maximize2, MoreHorizontal } from "src/components/icons";
+import {
+  AlignImgCenterIcon,
+  AlignImgLeftIcon,
+  AlignImgRightIcon,
+} from "src/components/tiptap-icons";
+import { ImageAlignButton } from "src/components/tiptap-ui/image-align-button/image-align-button";
+import CaptionButton from "src/components/tiptap-ui/caption-button";
+import { ImageDownloadButton } from "src/components/tiptap-ui/image-download-button";
+import { CommentButton } from "src/features/comments/comment-button";
+import { LinkPicker } from "src/components/tiptap-ui/link-picker/link-picker";
+import { ColorDropdownProvider } from "src/components/tiptap-ui/color-dropdown-menu/color-dropdown-provider";
+import { NodeIconPickerHost } from "src/components/tiptap-ui/node-icon-actions";
+import { DragHandleMenu } from "src/components/tiptap-ui/drag-handle/drag-handle-menu/drag-handle-menu";
+import { openSelectedImage } from "src/components/tiptap-ui/image-menu";
+import {
+  OPEN_IMAGE_PANEL_EVENT,
+  type ImagePanel,
+} from "src/components/tiptap-node/image-node/image-panels";
+import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
+import "./image-bubble.scss";
 
-import { Maximize2 } from "src/components/icons";
+// What an image shows when it is selected: a small toolbar over its top right
+// corner (comment, alignment, caption, full size, download, and a "…" that
+// opens the image's menu), and, under the image, the panels the menu opens —
+// where it links to, and its alt text.
+//
+// Not a BubbleMenu: that hides when the editor loses focus, and the menu and
+// the panels (which are popovers) take focus. This follows the selection
+// instead, and sits on the image's own box.
 
-import { MediaSaveButton } from "src/components/tiptap-ui/media-save-button";
-
-import { OPEN_LIGHTBOX_EVENT } from "src/components/tiptap-node/image-node/image-lightbox";
-
-// Opens the selected image's lightbox by firing an event on its wrapper;
-// the image's own node view listens for it.
-function openSelectedImage(editor: Editor) {
-  const { selection } = editor.state;
-
-  if (!(selection instanceof NodeSelection)) return;
-
-  const dom = editor.view.nodeDOM(selection.from) as HTMLElement | null;
-
-  const wrapper = dom?.matches("[data-image-wrapper]")
-    ? dom
-    : dom?.querySelector("[data-image-wrapper]");
-
-  wrapper?.dispatchEvent(new Event(OPEN_LIGHTBOX_EVENT));
-}
-
-// Alt text, edited inside the bubble itself. A portaled popover would take
-// focus outside the bubble and the bubble would close under it.
-function AltTextRow({
+// Alt text, edited in a panel under the image.
+function AltTextPanel({
   editor,
   onDone,
 }: {
   editor: Editor;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const [value, setValue] = useState<string>(
     () => editor.getAttributes("image").alt ?? "",
   );
@@ -67,7 +70,6 @@ function AltTextRow({
       .updateAttributes("image", { alt: value.trim() || null })
       .focus()
       .run();
-
     onDone();
   };
 
@@ -76,29 +78,27 @@ function AltTextRow({
       <InputGroup>
         <Input
           type="text"
-          placeholder="Describe the image for screen readers…"
+          placeholder={t(
+            "imageMenu.altPlaceholder",
+            "Describe the image for screen readers…",
+          )}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
               save();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              editor.commands.focus();
-              onDone();
             }
           }}
           autoFocus
           autoComplete="off"
-          style={{ minWidth: 260 }}
+          style={{ minWidth: 280 }}
         />
       </InputGroup>
-
       <Button
         type="button"
         variant="ghost"
-        tooltip="Save"
+        tooltip={t("imageMenu.save", "Save")}
         showTooltip
         onClick={save}
       >
@@ -109,131 +109,254 @@ function AltTextRow({
 }
 
 export function ImageBubble({ editor }: { editor: Editor | null }) {
-  const [mode, setMode] = useState<"tools" | "alt">("tools");
+  const { t } = useTranslation();
+  const { activePageId } = useOptionalActivePage();
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  const [panel, setPanel] = useState<ImagePanel | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [alignOpen, setAlignOpen] = useState(false);
 
-  const editorState = useEditorState({
+  // The selected image, if one is: where it is, and what the panels edit.
+  const image = useEditorState({
     editor,
     selector: ({ editor }) => {
-      if (!editor) {
-        return {
-          hasAlt: false,
-          src: null,
-          selectionKey: "",
-        };
-      }
-
+      if (!editor?.isEditable) return null;
       const { selection } = editor.state;
-
+      if (
+        !(selection instanceof NodeSelection) ||
+        selection.node.type.name !== "image"
+      )
+        return null;
       return {
-        hasAlt: !!editor.getAttributes("image").alt,
-        src: (editor.getAttributes("image").src as string | undefined) ?? null,
-        selectionKey: `${selection.from}:${selection.to}:${selection.constructor.name}`,
+        pos: selection.from,
+        link: (selection.node.attrs.link as string | null) ?? null,
+        align: (selection.node.attrs.align as string | null) ?? "left",
       };
     },
   });
+  const pos = image?.pos ?? null;
 
-  const hasAlt = editorState?.hasAlt ?? false;
-  const imageSrc = editorState?.src ?? null;
-  const selectionKey = editorState?.selectionKey ?? "";
+  // The image's box: the toolbar sits on it and the panels hang under it.
+  const wrapperRef = useRef<HTMLElement | null>(null);
+  const anchorRef = useMemo(
+    () => ({
+      current: {
+        getBoundingClientRect: () =>
+          wrapperRef.current?.getBoundingClientRect() ?? new DOMRect(),
+      },
+    }),
+    [],
+  );
 
-  // Selecting another node brings the regular tools back.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMode("tools");
-  }, [selectionKey]);
+    if (!editor || pos === null || !toolbar) return;
+    const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
+    const wrapper = dom?.matches("[data-image-wrapper]")
+      ? dom
+      : (dom?.querySelector<HTMLElement>("[data-image-wrapper]") ?? null);
+    wrapperRef.current = wrapper;
+    if (!wrapper) return;
 
-  if (!editor) return null;
+    const place = () => {
+      const box = wrapper.getBoundingClientRect();
+      const w = toolbar.offsetWidth;
+      const h = toolbar.offsetHeight;
+      // On the image's top right corner, kept in view while the image
+      // scrolls under the top of the screen.
+      const top = Math.min(
+        Math.max(box.top + 8, 8),
+        Math.max(box.bottom - h - 8, 8),
+      );
+      toolbar.style.setProperty("top", `${top}px`);
+      toolbar.style.setProperty(
+        "left",
+        `${Math.max(box.right - w - 8, box.left + 8)}px`,
+      );
+      toolbar.style.setProperty(
+        "visibility",
+        box.bottom < 0 || box.top > window.innerHeight ? "hidden" : "visible",
+      );
+    };
+    place();
+    return autoUpdate(wrapper, toolbar, place);
+  }, [editor, pos, toolbar]);
+
+  // The panels are asked for from the menu and from Ctrl+K (image-panels.ts).
+  const selected = pos !== null;
+  const selectedRef = useRef(selected);
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+  useEffect(() => {
+    const open = (e: Event) => {
+      if (!selectedRef.current) return;
+      setPanel((e as CustomEvent<ImagePanel>).detail);
+    };
+    window.addEventListener(OPEN_IMAGE_PANEL_EVENT, open);
+    return () => window.removeEventListener(OPEN_IMAGE_PANEL_EVENT, open);
+  }, []);
+
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  if (!editor || !image) return null;
+
+  const AlignIcon =
+    image.align === "center"
+      ? AlignImgCenterIcon
+      : image.align === "right"
+        ? AlignImgRightIcon
+        : AlignImgLeftIcon;
 
   return (
-    <BubbleMenu
-      pluginKey="imageAlignBubblePlugin"
-      editor={editor}
-      shouldShow={({ editor, state }) => {
-        const selection = state.selection;
-
-        if (!(selection instanceof NodeSelection)) return false;
-
-        return editor.isActive("image") || editor.isActive("figure");
-      }}
-    >
-      <Card className="bubble-menu-content">
-        {mode === "alt" ? (
-          <AltTextRow editor={editor} onDone={() => setMode("tools")} />
-        ) : (
+    <>
+      {createPortal(
+        <Card ref={setToolbar} className="image-toolbar">
           <CardItemGroup orientation="horizontal">
-            <ImageAlignButton
-              hideWhenUnavailable={true}
-              editor={editor}
-              align="left"
-              tooltip="Align left"
-              showTooltip={true}
-            />
+            {activePageId && (
+              <>
+                <CommentButton
+                  editor={editor}
+                  tooltip={t("imageMenu.comment", "Comment")}
+                  showTooltip
+                />
+                <Separator orientation="vertical" />
+              </>
+            )}
 
-            <ImageAlignButton
-              hideWhenUnavailable={true}
-              editor={editor}
-              align="center"
-              tooltip="Align center"
-              showTooltip={true}
-            />
-
-            <ImageAlignButton
-              hideWhenUnavailable={true}
-              editor={editor}
-              align="right"
-              tooltip="Align right"
-              showTooltip={true}
-            />
-
-            <Separator orientation="vertical" />
-
-            <ReplaceImageButton
-              hideWhenUnavailable={true}
-              editor={editor}
-              showTooltip={true}
-            />
+            <Popover open={alignOpen} onOpenChange={setAlignOpen}>
+              <PopoverAnchor asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  tooltip={t("alignment.label", "Alignment")}
+                  showTooltip
+                  onClick={() => setAlignOpen((v) => !v)}
+                >
+                  <AlignIcon className="tiptap-button-icon" />
+                </Button>
+              </PopoverAnchor>
+              <PopoverContent
+                side="bottom"
+                align="center"
+                sideOffset={6}
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault();
+                  editor.view.focus();
+                }}
+              >
+                <Card className="image-toolbar__align">
+                  <CardItemGroup orientation="horizontal">
+                    {(["left", "center", "right"] as const).map((align) => (
+                      <ImageAlignButton
+                        key={align}
+                        hideWhenUnavailable
+                        editor={editor}
+                        align={align}
+                        tooltip={t(`alignment.${align}`)}
+                        showTooltip
+                        onAligned={() => setAlignOpen(false)}
+                      />
+                    ))}
+                  </CardItemGroup>
+                </Card>
+              </PopoverContent>
+            </Popover>
 
             <CaptionButton
-              hideWhenUnavailable={true}
+              hideWhenUnavailable
               editor={editor}
-              showTooltip={true}
+              showTooltip
+              tooltip={t("imageMenu.caption", "Caption")}
             />
 
             <Button
               type="button"
               variant="ghost"
-              tooltip={hasAlt ? "Edit alt text" : "Add alt text"}
-              showTooltip
-              data-active-state={hasAlt ? "on" : "off"}
-              onClick={() => setMode("alt")}
-            >
-              <span className="tiptap-button-text">Alt</span>
-            </Button>
-
-            <Separator orientation="vertical" />
-
-            <Button
-              type="button"
-              variant="ghost"
-              tooltip="View full size"
+              tooltip={t("imageMenu.viewFullSize", "View full size")}
               showTooltip
               onClick={() => openSelectedImage(editor)}
             >
               <Maximize2 className="tiptap-button-icon" />
             </Button>
 
-            <MediaSaveButton url={imageSrc} />
-
             <ImageDownloadButton
-              hideWhenUnavailable={true}
+              hideWhenUnavailable
               editor={editor}
-              showTooltip={true}
+              showTooltip
+              tooltip={t("imageMenu.download", "Download")}
             />
 
-            <DeleteNodeButton editor={editor} showTooltip={true} />
+            <Separator orientation="vertical" />
+
+            {/* Not modal, like the block menu: its rows with a submenu open
+                a flyout of their own, which a modal menu keeps focus from. */}
+            <DropdownMenu
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              modal={false}
+            >
+              <ColorDropdownProvider>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    tooltip={t("imageMenu.more", "More")}
+                    showTooltip
+                    data-active-state={menuOpen ? "on" : "off"}
+                  >
+                    <MoreHorizontal className="tiptap-button-icon" />
+                  </Button>
+                </DropdownMenuTrigger>
+                {menuOpen &&
+                  createPortal(
+                    <DragHandleMenu
+                      editor={editor}
+                      target="Image"
+                      onAction={closeMenu}
+                      side="bottom"
+                      align="end"
+                      sideOffset={6}
+                    />,
+                    document.body,
+                  )}
+                <NodeIconPickerHost editor={editor} />
+              </ColorDropdownProvider>
+            </DropdownMenu>
           </CardItemGroup>
-        )}
-      </Card>
-    </BubbleMenu>
+        </Card>,
+        document.body,
+      )}
+
+      <Popover
+        open={panel !== null}
+        onOpenChange={(next) => !next && setPanel(null)}
+      >
+        <PopoverAnchor virtualRef={anchorRef} />
+        <PopoverContent
+          side="bottom"
+          align="center"
+          sideOffset={8}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            editor.view.focus();
+          }}
+        >
+          {panel === "link" && (
+            <LinkPicker
+              href={image.link}
+              onChange={(link) =>
+                editor.chain().updateAttributes("image", { link }).run()
+              }
+              onClose={() => setPanel(null)}
+            />
+          )}
+          {panel === "alt" && (
+            <Card className="image-toolbar__panel">
+              <AltTextPanel editor={editor} onDone={() => setPanel(null)} />
+            </Card>
+          )}
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }

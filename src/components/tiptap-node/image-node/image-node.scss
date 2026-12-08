@@ -157,3 +157,33 @@
 // .tiptap.ProseMirror .tiptap-image-caption:has(>[data-node-view-content-react]:empty):before,.tiptap.ProseMirror .tiptap-image-caption:has(>[data-node-view-content-react]>.ProseMirror-trailingBreak:only-child):before {
     
 // }
+
+// The mark on an image that links somewhere: on hover or while selected,
+// top left (the image's toolbar takes the top right).
+.image-link-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(25, 25, 25, 0.62);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &[data-visible] {
+    opacity: 1;
+  }
+
+  &:hover {
+    background: rgba(25, 25, 25, 0.8);
+  }
+}

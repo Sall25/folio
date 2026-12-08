@@ -2466,5 +2466,19 @@
     "session": "Connexion en cours…",
     "app": "Chargement de l'application…",
     "workspace": "Préparation de vos pages…"
+  },
+  "imageMenu": {
+    "replace": "Remplacer",
+    "download": "Télécharger",
+    "caption": "Légende",
+    "addLink": "Ajouter un lien à l'image",
+    "editLink": "Modifier le lien",
+    "addAlt": "Ajouter un texte alternatif",
+    "editAlt": "Modifier le texte alternatif",
+    "viewFullSize": "Voir en taille réelle",
+    "comment": "Commenter",
+    "more": "Plus",
+    "save": "Enregistrer",
+    "altPlaceholder": "Décrivez l'image pour les lecteurs d'écran…"
   }
 }

@@ -37,6 +37,10 @@ import { PinMenuActions } from "src/features/editor/pins";
 import { BlockRefMenuActions } from "src/components/tiptap-node/block-ref-node";
 import { NodeIconActions } from "src/components/tiptap-ui/node-icon-actions/node-icon-actions";
 import {
+  ImageMenuActions,
+  isImageMenu,
+} from "src/components/tiptap-ui/image-menu";
+import {
   PomodoroMenuActions,
   isPomodoroMenu,
 } from "src/components/tiptap-node/pomodoro-node";
@@ -146,6 +150,8 @@ export function Menu({
   const several = blockCount > 1;
   // A Pomodoro block: its own rows first; text-only actions are left out.
   const pomodoro = !several && isPomodoroMenu(editor);
+  // One image: its own rows first (replace, download, caption, link…).
+  const image = !several && isImageMenu(editor);
 
   // Search actions (pinned above the list): the rows whose text doesn't
   // match are hidden (by their
@@ -248,6 +254,14 @@ export function Menu({
               ? t("blockMenu.blocksSelected", { count: blockCount })
               : title}
           </CardGroupLabel>
+          {image && (
+            <>
+              <CardItemGroup className="group" orientation="vertical">
+                <ImageMenuActions editor={editor} onAction={onAction} />
+              </CardItemGroup>
+              <Separator orientation="horizontal" />
+            </>
+          )}
           {pomodoro && (
             <>
               <CardItemGroup className="group" orientation="vertical">

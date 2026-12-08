@@ -1,0 +1,21 @@
+// The toolbar over a selected image's top right corner (image-bubble.tsx).
+.image-toolbar {
+  position: fixed;
+  z-index: 45;
+  width: max-content;
+  padding: 2px;
+  border-radius: 8px;
+  // Placed by the component, which knows where the image is.
+  top: 0;
+  left: 0;
+  visibility: hidden;
+
+  .tiptap-button {
+    height: 28px;
+    min-width: 28px;
+  }
+
+  &__panel {
+    padding: 4px;
+  }
+}
