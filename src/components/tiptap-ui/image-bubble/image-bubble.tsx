@@ -134,7 +134,53 @@ export function ImageBubble({ editor }: { editor: Editor | null }) {
       };
     },
   });
-  const pos = image?.pos ?? null;
+  const selectedPos = image?.pos ?? null;
+
+  // The image the pointer is over also shows the toolbar, so it is there
+  // before a click. It lingers a moment so the pointer can cross to it.
+  const [hoverPos, setHoverPos] = useState<number | null>(null);
+  const toolbarHovered = useRef(false);
+  useEffect(() => {
+    if (!editor?.isEditable) return;
+    const dom = editor.view.dom;
+    let timer: number | undefined;
+    const over = (e: MouseEvent) => {
+      const wrapper = (e.target as HTMLElement).closest?.(
+        "[data-image-wrapper]",
+      );
+      window.clearTimeout(timer);
+      if (wrapper) {
+        // Which image node owns this wrapper.
+        let found: number | null = null;
+        editor.state.doc.descendants((n, p) => {
+          if (found !== null || n.type.name !== "image") return;
+          const nodeDom = editor.view.nodeDOM(p) as HTMLElement | null;
+          if (nodeDom && (nodeDom === wrapper || nodeDom.contains(wrapper)))
+            found = p;
+        });
+        setHoverPos(found);
+      } else {
+        timer = window.setTimeout(() => {
+          if (!toolbarHovered.current) setHoverPos(null);
+        }, 250);
+      }
+    };
+    const leave = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!toolbarHovered.current) setHoverPos(null);
+      }, 250);
+    };
+    dom.addEventListener("mouseover", over);
+    dom.addEventListener("mouseleave", leave);
+    return () => {
+      window.clearTimeout(timer);
+      dom.removeEventListener("mouseover", over);
+      dom.removeEventListener("mouseleave", leave);
+    };
+  }, [editor]);
+
+  const pos = selectedPos ?? hoverPos;
 
   // The image's box: the toolbar sits on it and the panels hang under it.
   const wrapperRef = useRef<HTMLElement | null>(null);
@@ -182,7 +228,7 @@ export function ImageBubble({ editor }: { editor: Editor | null }) {
   }, [editor, pos, toolbar]);
 
   // The panels are asked for from the menu and from Ctrl+K (image-panels.ts).
-  const selected = pos !== null;
+  const selected = selectedPos !== null;
   const selectedRef = useRef(selected);
   useEffect(() => {
     selectedRef.current = selected;
@@ -198,19 +244,38 @@ export function ImageBubble({ editor }: { editor: Editor | null }) {
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-  if (!editor || !image) return null;
+  if (!editor || pos === null) return null;
+
+  const node = editor.state.doc.nodeAt(pos);
+  if (!node || node.type.name !== "image") return null;
+  const imageAttrs = {
+    link: (node.attrs.link as string | null) ?? null,
+    align: (node.attrs.align as string | null) ?? "left",
+  };
 
   const AlignIcon =
-    image.align === "center"
+    imageAttrs.align === "center"
       ? AlignImgCenterIcon
-      : image.align === "right"
+      : imageAttrs.align === "right"
         ? AlignImgRightIcon
         : AlignImgLeftIcon;
 
   return (
     <>
       {createPortal(
-        <Card ref={setToolbar} className="image-toolbar">
+        <Card
+          ref={setToolbar}
+          className="image-toolbar"
+          onMouseEnter={() => (toolbarHovered.current = true)}
+          onMouseLeave={() => {
+            toolbarHovered.current = false;
+            if (selectedPos === null) setHoverPos(null);
+          }}
+          // The buttons act on the selected image: select this one first.
+          onMouseDownCapture={() => {
+            if (selectedPos !== pos) editor.commands.setNodeSelection(pos);
+          }}
+        >
           <CardItemGroup orientation="horizontal">
             {activePageId && (
               <>
@@ -342,13 +407,15 @@ export function ImageBubble({ editor }: { editor: Editor | null }) {
           }}
         >
           {panel === "link" && (
-            <LinkPicker
-              href={image.link}
-              onChange={(link) =>
-                editor.chain().updateAttributes("image", { link }).run()
-              }
-              onClose={() => setPanel(null)}
-            />
+            <Card className="image-toolbar__panel">
+              <LinkPicker
+                href={imageAttrs.link}
+                onChange={(link) =>
+                  editor.chain().updateAttributes("image", { link }).run()
+                }
+                onClose={() => setPanel(null)}
+              />
+            </Card>
           )}
           {panel === "alt" && (
             <Card className="image-toolbar__panel">

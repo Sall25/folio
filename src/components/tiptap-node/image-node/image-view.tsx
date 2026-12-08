@@ -228,17 +228,16 @@ function ImageViewInner(props: NodeViewProps) {
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => !isResizing && setHovered(false)}
-      onClick={(e: React.MouseEvent) => {
-        // Read-only pages: a click follows the image's link, or opens it.
-        // While editing, a click selects it (for its toolbar), Ctrl/Cmd+click
-        // follows the link, and a double-click opens it.
-        if (!props.editor.isEditable) {
-          if (link) followLink();
-          else if (src && loaded) setLightboxOpen(true);
+      onClick={() => {
+        // A linked image goes to its link wherever it is clicked; the
+        // toolbar (or the block menu) is how it is selected and edited.
+        if (link) {
+          followLink();
           return;
         }
-        if (link && (e.ctrlKey || e.metaKey)) {
-          followLink();
+        // Read-only pages open it; while editing, a click selects it.
+        if (!props.editor.isEditable) {
+          if (src && loaded) setLightboxOpen(true);
           return;
         }
         props.editor.commands.setNodeSelection(props.getPos()!);
