@@ -1457,6 +1457,18 @@
       "liveActivity": {
         "title": "Live activity",
         "description": "Stream from YouTube or Twitch and chat live."
+      },
+      "liveZoom": {
+        "title": "Zoom",
+        "description": "Run a session in Zoom, with the live chat on this page."
+      },
+      "liveMeet": {
+        "title": "Google Meet",
+        "description": "Run a session in Google Meet, with the live chat on this page."
+      },
+      "liveTiktok": {
+        "title": "TikTok Live",
+        "description": "Run a session on TikTok Live, with the live chat on this page."
       }
     },
     "colors": {
@@ -2497,9 +2509,18 @@
     "label": "Live activity",
     "scheduledLabel": "Scheduled live activity",
     "endedLabel": "Ended live activity",
-    "streamPlaceholder": "Paste your stream link (YouTube, Twitch, Vimeo…)",
-    "streamInvalid": "That link can't be played here. Use a YouTube, Twitch, Vimeo or Loom link.",
-    "noStream": "The stream link isn't valid. Use a YouTube, Twitch, Vimeo or Loom link.",
+    "externalTitle": "This session is on {{app}}",
+    "externalHint": "It opens in a new tab. The chat stays here.",
+    "joinApp": "Join {{app}}",
+    "start_zoom": "Start a Zoom session",
+    "start_meet": "Start a Google Meet session",
+    "start_tiktok": "Start a TikTok Live session",
+    "link_zoom": "Paste your Zoom meeting link",
+    "link_meet": "Paste your Google Meet link",
+    "link_tiktok": "Paste your TikTok Live link",
+    "streamPlaceholder": "Paste your stream or meeting link (YouTube, Twitch, Zoom, Meet…)",
+    "streamInvalid": "That doesn't look like a link. Paste an https link.",
+    "noStream": "The stream link isn't valid. Paste an https link.",
     "openStream": "Open stream",
     "live": "LIVE",
     "ended": "ENDED",
@@ -2521,7 +2542,7 @@
     "scheduleLater": "Schedule for later",
     "goLive": "Go live",
     "starting": "Starting…",
-    "pickHint": "Start your stream in YouTube, Twitch or another tool first, then paste its link here.",
+    "pickHint": "Start your stream or meeting first (YouTube, Twitch, Zoom, Meet…), then paste its link here. YouTube, Twitch, Vimeo and Loom play in the page; the others open in a new tab.",
     "watching": "{{count}} watching",
     "recSaving": "REC · saving to this computer",
     "connecting": "Connecting…",

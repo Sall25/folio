@@ -151,6 +151,7 @@ export function LiveActivityView({
       <LiveSetup
         initialTitle={attrs.title}
         initialStreamUrl={attrs.streamUrl ?? ""}
+        provider={attrs.provider}
         autoOpen
         onGoLive={goLive}
         onSchedule={schedule}
@@ -176,6 +177,7 @@ export function LiveActivityView({
       <LiveSetup
         initialTitle={attrs.title}
         initialStreamUrl={attrs.streamUrl ?? ""}
+        provider={attrs.provider}
         autoOpen={autoOpen}
         onGoLive={goLive}
         onSchedule={schedule}

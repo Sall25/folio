@@ -364,6 +364,30 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
       icon: Radio,
       run: (e) => e.chain().focus().insertLiveActivity().run(),
     },
+    {
+      id: "liveZoom",
+      type: "command",
+      title: t("slash.items.liveZoom.title"),
+      description: t("slash.items.liveZoom.description"),
+      icon: Video,
+      run: (e) => e.chain().focus().insertLiveActivity("zoom").run(),
+    },
+    {
+      id: "liveMeet",
+      type: "command",
+      title: t("slash.items.liveMeet.title"),
+      description: t("slash.items.liveMeet.description"),
+      icon: Video,
+      run: (e) => e.chain().focus().insertLiveActivity("meet").run(),
+    },
+    {
+      id: "liveTiktok",
+      type: "command",
+      title: t("slash.items.liveTiktok.title"),
+      description: t("slash.items.liveTiktok.description"),
+      icon: Radio,
+      run: (e) => e.chain().focus().insertLiveActivity("tiktok").run(),
+    },
     //  ─── Pages ─────────────────────────────────────────────
     {
       id: "page-1",

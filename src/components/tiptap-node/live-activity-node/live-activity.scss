@@ -153,6 +153,50 @@
     background: #000;
   }
 
+  &__external {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+    color: #9a968f;
+  }
+
+  &__external-title {
+    margin: 8px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #f0efed;
+  }
+
+  &__external-hint {
+    margin: 0;
+    font-size: 13.5px;
+  }
+
+  &__external-join {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    margin-top: 10px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: var(--tt-brand-color-500);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--tt-brand-color-600);
+    }
+  }
+
   &__empty {
     position: absolute;
     inset: 0;

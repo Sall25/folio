@@ -1457,6 +1457,18 @@
       "liveActivity": {
         "title": "Activité en direct",
         "description": "Diffusez depuis YouTube ou Twitch et discutez en direct."
+      },
+      "liveZoom": {
+        "title": "Zoom",
+        "description": "Animez une session sur Zoom, avec la discussion en direct sur cette page."
+      },
+      "liveMeet": {
+        "title": "Google Meet",
+        "description": "Animez une session sur Google Meet, avec la discussion en direct sur cette page."
+      },
+      "liveTiktok": {
+        "title": "TikTok Live",
+        "description": "Animez une session sur TikTok Live, avec la discussion en direct sur cette page."
       }
     },
     "colors": {
@@ -2497,9 +2509,18 @@
     "label": "Activité en direct",
     "scheduledLabel": "Activité en direct planifiée",
     "endedLabel": "Activité en direct terminée",
-    "streamPlaceholder": "Collez le lien de votre diffusion (YouTube, Twitch, Vimeo…)",
-    "streamInvalid": "Ce lien ne peut pas être lu ici. Utilisez un lien YouTube, Twitch, Vimeo ou Loom.",
-    "noStream": "Le lien de la diffusion n'est pas valide. Utilisez un lien YouTube, Twitch, Vimeo ou Loom.",
+    "externalTitle": "Cette session a lieu sur {{app}}",
+    "externalHint": "Elle s'ouvre dans un nouvel onglet. La discussion reste ici.",
+    "joinApp": "Rejoindre {{app}}",
+    "start_zoom": "Lancer une session Zoom",
+    "start_meet": "Lancer une session Google Meet",
+    "start_tiktok": "Lancer une session TikTok Live",
+    "link_zoom": "Collez le lien de votre réunion Zoom",
+    "link_meet": "Collez votre lien Google Meet",
+    "link_tiktok": "Collez le lien de votre TikTok Live",
+    "streamPlaceholder": "Collez le lien de votre diffusion ou réunion (YouTube, Twitch, Zoom, Meet…)",
+    "streamInvalid": "Ceci ne ressemble pas à un lien. Collez un lien https.",
+    "noStream": "Le lien de la diffusion n'est pas valide. Collez un lien https.",
     "openStream": "Ouvrir la diffusion",
     "live": "EN DIRECT",
     "ended": "TERMINÉ",
@@ -2521,7 +2542,7 @@
     "scheduleLater": "Planifier pour plus tard",
     "goLive": "Passer en direct",
     "starting": "Démarrage…",
-    "pickHint": "Lancez d'abord votre diffusion sur YouTube, Twitch ou un autre outil, puis collez son lien ici.",
+    "pickHint": "Lancez d'abord votre diffusion ou réunion (YouTube, Twitch, Zoom, Meet…), puis collez son lien ici. YouTube, Twitch, Vimeo et Loom se lisent dans la page ; les autres s'ouvrent dans un nouvel onglet.",
     "watching": "{{count}} spectateur(s)",
     "recSaving": "REC · enregistrement sur cet ordinateur",
     "connecting": "Connexion…",

@@ -1,11 +1,12 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { LiveActivityView } from "./live-activity-view";
+import type { LiveProvider } from "./live-types";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     liveActivity: {
-      insertLiveActivity: () => ReturnType;
+      insertLiveActivity: (provider?: LiveProvider) => ReturnType;
     };
   }
 }
@@ -31,6 +32,7 @@ export const LiveActivityNode = Node.create({
     return {
       roomId: plain(null),
       title: plain(""),
+      provider: plain(null),
       streamUrl: plain(null),
       status: plain("idle"),
       scheduledAt: plain(null),
@@ -60,9 +62,12 @@ export const LiveActivityNode = Node.create({
   addCommands() {
     return {
       insertLiveActivity:
-        () =>
+        (provider) =>
         ({ commands }) =>
-          commands.insertContent({ type: "liveActivity" }),
+          commands.insertContent({
+            type: "liveActivity",
+            attrs: { provider: provider ?? null },
+          }),
     };
   },
 });

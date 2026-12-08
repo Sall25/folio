@@ -1,6 +1,9 @@
 // What a live activity block remembers (its node attributes), shared by the
 // extension and its views.
 
+/** Set when the block was inserted from a named entry (Zoom, Meet, TikTok). */
+export type LiveProvider = "zoom" | "meet" | "tiktok";
+
 export type LiveStatus = "idle" | "scheduled" | "live" | "ended";
 
 export interface TranscriptLine {
@@ -15,6 +18,7 @@ export interface LiveActivityAttrs {
   /** Names the room (with the page's id); made when the block is first used. */
   roomId: string | null;
   title: string;
+  provider: LiveProvider | null;
   /** The link to the stream the host runs in another tool (YouTube, Twitch…). */
   streamUrl: string | null;
   status: LiveStatus;

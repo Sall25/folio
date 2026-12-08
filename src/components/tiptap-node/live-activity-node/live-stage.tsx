@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Users } from "src/components/icons";
+import { ExternalLink, Radio, Users } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { LiveChat } from "./live-chat";
 import type { LiveSource } from "./live-embed";
@@ -58,7 +58,7 @@ export function LiveStage({
             })}
           </span>
         )}
-        {streamUrl && (
+        {streamUrl && source?.embeddable && (
           <a
             className="live-chip"
             href={streamUrl}
@@ -85,7 +85,7 @@ export function LiveStage({
 
       <div className="live-body">
         <div className="live-stage">
-          {source ? (
+          {source?.embeddable ? (
             <iframe
               className="live-stage__frame"
               src={source.src}
@@ -95,11 +95,37 @@ export function LiveStage({
               sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
               referrerPolicy="strict-origin-when-cross-origin"
             />
+          ) : source ? (
+            <div className="live-stage__external">
+              <Radio size={36} strokeWidth={1.4} aria-hidden />
+              <p className="live-stage__external-title">
+                {t("liveActivity.externalTitle", "This session is on {{app}}", {
+                  app: source.label,
+                })}
+              </p>
+              <p className="live-stage__external-hint">
+                {t(
+                  "liveActivity.externalHint",
+                  "It opens in a new tab. The chat stays here.",
+                )}
+              </p>
+              <a
+                className="live-stage__external-join"
+                href={source.src}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("liveActivity.joinApp", "Join {{app}}", {
+                  app: source.label,
+                })}
+                <ExternalLink size={14} aria-hidden />
+              </a>
+            </div>
           ) : (
             <div className="live-stage__empty">
               {t(
                 "liveActivity.noStream",
-                "The stream link isn't valid. Use a YouTube, Twitch, Vimeo or Loom link.",
+                "The stream link isn't valid. Paste an https link.",
               )}
             </div>
           )}

@@ -13,20 +13,33 @@ import { Toggle } from "src/components/tiptap-ui-primitive/toggle";
 import "src/components/tiptap-node/image-upload-node/image-upload-card.scss";
 import "src/components/tiptap-node/image-upload-node/image-add.scss";
 import { parseLiveUrl } from "./live-embed";
-import type { SetupOptions } from "./live-types";
+import type { LiveProvider, SetupOptions } from "./live-types";
 
 // The empty block: a bar ("Start a live activity") and the popover it opens,
 // where the host picks what to share and goes live, or schedules it.
 
+const startDefault: Record<LiveProvider, string> = {
+  zoom: "Start a Zoom session",
+  meet: "Start a Google Meet session",
+  tiktok: "Start a TikTok Live session",
+};
+const linkDefault: Record<LiveProvider, string> = {
+  zoom: "Paste your Zoom meeting link",
+  meet: "Paste your Google Meet link",
+  tiktok: "Paste your TikTok Live link",
+};
+
 export function LiveSetup({
   initialTitle,
   initialStreamUrl,
+  provider,
   autoOpen,
   onGoLive,
   onSchedule,
 }: {
   initialTitle: string;
   initialStreamUrl: string;
+  provider: LiveProvider | null;
   autoOpen: boolean;
   onGoLive: (options: SetupOptions) => void;
   onSchedule: (options: SetupOptions, at: Date) => void;
@@ -63,7 +76,9 @@ export function LiveSetup({
           >
             <Radio size={20} className="image-add__row-icon" />
             <span className="image-add__row-text">
-              {t("liveActivity.start", "Start a live activity")}
+              {provider
+                ? t(`liveActivity.start_${provider}`, startDefault[provider])
+                : t("liveActivity.start", "Start a live activity")}
             </span>
           </button>
         </PopoverAnchor>
@@ -94,10 +109,14 @@ export function LiveSetup({
               <Input
                 type="url"
                 value={options.streamUrl}
-                placeholder={t(
-                  "liveActivity.streamPlaceholder",
-                  "Paste your stream link (YouTube, Twitch, Vimeo…)",
-                )}
+                placeholder={
+                  provider
+                    ? t(`liveActivity.link_${provider}`, linkDefault[provider])
+                    : t(
+                        "liveActivity.streamPlaceholder",
+                        "Paste your stream or meeting link (YouTube, Twitch, Zoom, Meet…)",
+                      )
+                }
                 aria-invalid={linkBad || undefined}
                 autoComplete="off"
                 onChange={(e) => set("streamUrl", e.target.value)}

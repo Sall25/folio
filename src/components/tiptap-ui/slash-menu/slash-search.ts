@@ -40,7 +40,11 @@ const KEYWORDS: Record<string, string> = {
   video: "video youtube vimeo loom mp4 movie film embed integrer",
   bookmark: "bookmark link url web preview card marque-page lien apercu carte",
   liveActivity:
-    "live stream youtube twitch screen share chat webinar session lesson direct diffusion partage ecran discussion cours",
+    "live stream youtube twitch teams screen share chat webinar session lesson direct diffusion partage ecran discussion cours",
+  liveZoom: "zoom meeting video call webinar reunion appel visio direct",
+  liveMeet:
+    "google meet meeting video call hangouts reunion appel visio direct",
+  liveTiktok: "tiktok live stream video direct diffusion",
   "page-1": "page subpage new nested sous-page nouvelle",
   audio: "audio sound music podcast mp3 son musique",
   callout:
