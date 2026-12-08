@@ -81,21 +81,60 @@
     padding: 6px 4px;
   }
 
+  // A card of a board or a gallery, drawn as the real one is: the same
+  // shadow and corners, the same gutter, the content as bones.
   &__card {
+    --sk-gutter: 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 14px;
+    gap: 8px;
+    padding-bottom: 12px;
     min-height: 76px;
     box-sizing: border-box;
+    overflow: hidden;
+    border-radius: var(--tt-radius-lg);
+    background-color: var(--white, #fff);
+    box-shadow:
+      0px 4px 12px 0px #19191907,
+      0px 1px 2px 0px #19191924;
 
-    > div {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .dark & {
+      background-color: #ffffff0e;
+      box-shadow: 0px 2px 4px #19191914;
     }
-    border: 1px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-sm);
+
+    &--gallery {
+      --sk-gutter: 12px;
+      height: 100%;
+    }
+  }
+
+  &__card-title,
+  &__card-props {
+    padding: 0 var(--sk-gutter);
+  }
+
+  &__card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    // A card without a cover starts with its title: room above it.
+    &:first-child {
+      padding-top: 10px;
+    }
+  }
+
+  &__card-props {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__card-prop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
   }
 
   // ── gallery ──────────────────────────────────────────────────────────
@@ -106,22 +145,16 @@
     padding-top: 12px;
   }
 
-  &__gallery-card {
-    box-sizing: border-box;
-    border: 1px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-md);
-    overflow: hidden;
-  }
-
   &__cover {
     line-height: 0;
-  }
+    // Rounded on top like the card, with the hairline under it.
+    border-radius: var(--tt-radius-lg) var(--tt-radius-lg) 0 0;
+    overflow: hidden;
+    box-shadow: inset 0 -1px 0 rgba(55, 53, 47, 0.09);
 
-  &__card-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px;
+    .dark & {
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.094);
+    }
   }
 
   // ── list ─────────────────────────────────────────────────────────────

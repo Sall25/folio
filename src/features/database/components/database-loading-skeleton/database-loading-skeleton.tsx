@@ -406,11 +406,15 @@ function SkeletonCard({
   seed: number;
   gallery?: boolean;
 }) {
-  // A gallery card has a cover unless it was measured without one.
+  // The card as it will be, with its content as bones: a cover (a gallery
+  // card has one unless it was measured without), the title with its icon,
+  // and a line for each property — an icon and a value, the way the real
+  // card lays them out (primitives/board-card-body.scss).
   const cover = dims.coverHeight ?? (gallery ? 110 : 0);
+  const props = dims.propRows ?? 2;
   return (
     <div
-      className={gallery ? "db-skeleton__gallery-card" : "db-skeleton__card"}
+      className={`db-skeleton__card${gallery ? " db-skeleton__card--gallery" : ""}`}
       style={dims.cardHeight ? { height: dims.cardHeight } : undefined}
     >
       {cover > 0 && (
@@ -418,10 +422,24 @@ function SkeletonCard({
           <Bone width="100%" height={cover} />
         </div>
       )}
-      <div className={gallery ? "db-skeleton__card-body" : undefined}>
-        <Bone width={`${55 + (seed % 3) * 14}%`} height={14} />
-        <Bone width={`${30 + (seed % 4) * 10}%`} height={12} />
+      <div className="db-skeleton__card-title">
+        <Bone width={16} height={16} rounded />
+        <Bone width={`${50 + (seed % 3) * 14}%`} height={14} />
       </div>
+      {props > 0 && (
+        <div className="db-skeleton__card-props">
+          {Array.from({ length: props }).map((_, i) => (
+            <div key={i} className="db-skeleton__card-prop">
+              <Bone width={14} height={14} rounded />
+              <Bone
+                width={`${26 + ((seed + i * 2) % 4) * 14}%`}
+                height={i % 2 ? 18 : 12}
+                rounded={i % 2 === 1}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

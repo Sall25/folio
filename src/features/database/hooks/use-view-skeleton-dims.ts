@@ -22,6 +22,8 @@ export interface ViewDims {
   cardWidth?: number;
   cardHeight?: number;
   coverHeight?: number;
+  /** Gallery and board: property lines under a card's title. */
+  propRows?: number;
   /** The space between cards, columns and rows (px). */
   gapX?: number;
   gapY?: number;
@@ -254,4 +256,8 @@ function measureCard(scope: HTMLElement, next: Partial<ViewDims>) {
       card.querySelector(".db-board-card__cover")?.getBoundingClientRect()
         .height,
     ) ?? 0;
+  next.propRows = Math.min(
+    card.querySelectorAll(".db-board-card__props > *").length,
+    8,
+  );
 }
