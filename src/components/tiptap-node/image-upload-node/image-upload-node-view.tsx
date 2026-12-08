@@ -63,9 +63,21 @@ export const ImageUploadNodeView: React.FC<NodeViewProps> = (props) => {
       .run();
   }, [editor, getPos, node, replaceAttrs]);
 
+  // Just added (the cursor or selection is on it) or a replacement: the
+  // popover opens at once. A page that merely loads with an empty block in it
+  // shows the bar and waits to be clicked.
+  const autoOpen = (() => {
+    if (props.selected) return true;
+    const pos = getPos();
+    if (!isValidPosition(pos) || !editor.isFocused) return false;
+    const { from, to } = editor.state.selection;
+    return from <= pos + node.nodeSize && to >= pos;
+  })();
+
   return (
     <NodeViewWrapper>
       <ImageUploadCard
+        autoOpen={autoOpen}
         accept={accept}
         limit={limit}
         maxSize={maxSize}

@@ -3,22 +3,29 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import {
   AlertCircle,
-  ArrowDown,
   CloudOff,
   Image as ImageIcon,
-  Link2,
   Search,
-  Upload,
   X,
 } from "src/components/icons";
-import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Card } from "src/components/tiptap-ui-primitive/card";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "src/components/tiptap-ui-primitive/popover";
+import { SpinnerRing } from "src/components/tiptap-ui-primitive/spinner-ring";
 import { listUploads, localCopy, peekUploads } from "src/api/uploads";
 import { searchPhotos } from "src/api/photos";
 import { isNetworkError, isOfflineNow } from "src/lib/sync-status";
 import "./image-upload-card.scss";
+import "./image-add.scss";
 
-// The card an empty image block shows: upload (click, drop or paste), pick a
-// recent upload, add from a link, or search free photos.
+// What an empty image block shows: a bar to click ("Add an image") that opens
+// a popover under it with the ways to add one: upload (click, drop or paste),
+// pick a recent upload, add from a link, or search free photos. While a file
+// uploads the bar shows its progress.
 
 type Tab = "upload" | "link" | "photos";
 
@@ -40,8 +47,11 @@ export interface ImageUploadCardProps {
   onError?: (error: Error) => void;
   /** Replace the card with these images. */
   onInsert: (images: InsertedImage[]) => void;
-  /** Shown as a close button (and on Escape) when set, e.g. while replacing. */
+  /** Closing the popover cancels (Escape, a click outside), e.g. while
+   *  replacing an image: the old one comes back. */
   onCancel?: () => void;
+  /** Open the popover as the block appears (it was just added). */
+  autoOpen?: boolean;
 }
 
 interface UploadItem {
@@ -96,23 +106,14 @@ export function ImageUploadCard({
   onError,
   onInsert,
   onCancel,
+  autoOpen = false,
 }: ImageUploadCardProps) {
   const [tab, setTab] = useState<Tab>("upload");
+  const [open, setOpen] = useState(autoOpen || !!onCancel);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [error, setError] = useState<CardError | null>(null);
   const [dragDepth, setDragDepth] = useState(0);
-  const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Focus the card so Ctrl+V works right after the block is added.
-  // A frame later: the editor takes focus back right after inserting the
-  // block (e.g. from the Replace button).
-  useEffect(() => {
-    const id = requestAnimationFrame(() =>
-      rootRef.current?.focus({ preventScroll: true }),
-    );
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   const uploadAll = useCallback(
     async (files: File[]) => {
@@ -153,6 +154,8 @@ export function ImageUploadCard({
         controller: new AbortController(),
       }));
       setItems(batch);
+      // The bar shows the progress; the popover is out of the way.
+      setOpen(false);
 
       const unreachable: File[] = [];
       const results = await Promise.all(
@@ -232,145 +235,194 @@ export function ImageUploadCard({
 
   const dragging = dragDepth > 0 && items.length === 0;
   const uploading = items.length > 0;
+  // An error is shown in the popover, so it opens for one.
+  const popoverOpen = open || !!error;
+
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      setOpen(true);
+      return;
+    }
+    setOpen(false);
+    setError(null);
+    onCancel?.();
+  };
+
+  const first = items[0];
+  const rowProps = {
+    onDragEnter: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragDepth((d) => d + 1);
+    },
+    onDragOver: (e: React.DragEvent) => e.preventDefault(),
+    onDragLeave: () => setDragDepth((d) => Math.max(0, d - 1)),
+    onDrop,
+  };
 
   return (
     <div
-      ref={rootRef}
-      className="image-upload-card"
-      tabIndex={-1}
-      onPaste={onPaste}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === "Escape" && onCancel) {
-          e.preventDefault();
-          onCancel();
-        }
-      }}
+      className="image-add"
+      data-open={popoverOpen || undefined}
+      data-file-drop-ignore
     >
-      <div className="image-upload-card__head">
-        <ButtonGroup
-          orientation="horizontal"
-          className="image-upload-card__tabs"
-          role="tablist"
-          aria-label="Add an image"
-        >
-          {(
-            [
-              ["upload", "Upload", Upload],
-              ["link", "Link", Link2],
-              ["photos", "Photos", ImageIcon],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <Button
-              key={id}
-              type="button"
-              role="tab"
-              variant="ghost"
-              aria-selected={tab === id}
-              data-active-state={tab === id ? "on" : "off"}
-              className="image-upload-card__tab"
-              onClick={() => setTab(id)}
-            >
-              <Icon className="tiptap-button-icon" />
-              <span className="tiptap-button-text">{label}</span>
-            </Button>
-          ))}
-        </ButtonGroup>
-        {onCancel && (
-          <Button
+      <Popover open={popoverOpen} onOpenChange={onOpenChange}>
+        <PopoverAnchor asChild>
+          <button
             type="button"
-            variant="ghost"
-            className="image-upload-card__cancel"
-            tooltip="Keep the current image"
-            showTooltip
-            aria-label="Cancel"
-            onClick={onCancel}
+            className={`image-add__row${dragging ? " is-dragging" : ""}${uploading ? " is-uploading" : ""}`}
+            onClick={() => setOpen(true)}
+            onPaste={onPaste}
+            {...rowProps}
           >
-            <X className="tiptap-button-icon" />
-          </Button>
-        )}
-      </div>
-
-      {tab === "upload" && (
-        <div className="image-upload-card__body">
-          {error ? (
-            <ErrorPanel
-              error={error}
-              onChoose={() => inputRef.current?.click()}
-              onRetry={
-                error.retry ? () => void uploadAll(error.retry!) : undefined
-              }
-              onLink={() => {
-                setError(null);
-                setTab("link");
-              }}
-            />
-          ) : uploading ? (
-            <div className="image-upload-card__uploads">
-              {items.map((it) => (
-                <UploadRow
-                  key={it.id}
-                  item={it}
-                  onCancel={() => cancel(it.id)}
+            {uploading && first ? (
+              <>
+                <SpinnerRing size={18} />
+                <span className="image-add__row-text">
+                  {items.length > 1
+                    ? `Uploading ${items.length} images…`
+                    : `Uploading ${first.file.name}…`}
+                </span>
+                <span className="image-add__row-pct">{first.progress}%</span>
+                <span
+                  className="image-add__row-bar"
+                  style={{ width: `${first.progress}%` }}
                 />
+              </>
+            ) : (
+              <>
+                <ImageIcon size={20} className="image-add__row-icon" />
+                <span className="image-add__row-text">
+                  {dragging ? "Drop to add it here" : "Add an image"}
+                </span>
+              </>
+            )}
+          </button>
+        </PopoverAnchor>
+
+        <PopoverContent
+          align="center"
+          sideOffset={6}
+          className="image-add__pop"
+          onPaste={onPaste}
+          // The card takes focus (for Ctrl+V), not the first tab: it would
+          // wear a focus ring the moment the popover opens.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement)
+              .querySelector<HTMLElement>(".image-add__card")
+              ?.focus({ preventScroll: true });
+          }}
+        >
+          <Card
+            className="image-upload-card image-add__card"
+            tabIndex={-1}
+            onKeyDown={(e) => e.stopPropagation()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={onDrop}
+          >
+            <div
+              className="image-add__tabs"
+              role="tablist"
+              aria-label="Add an image"
+            >
+              {(
+                [
+                  ["upload", "Upload"],
+                  ["link", "Link"],
+                  ["photos", "Photos"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  data-active-state={tab === id ? "on" : "off"}
+                  className="image-add__tab"
+                  onClick={() => setTab(id)}
+                >
+                  {label}
+                </button>
               ))}
-              <p className="image-upload-card__hint">
-                Keep writing: the image replaces this card when it's ready.
-              </p>
             </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={`image-upload-card__drop${dragging ? " is-dragging" : ""}`}
-                onClick={() => inputRef.current?.click()}
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  setDragDepth((d) => d + 1);
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDragLeave={() => setDragDepth((d) => Math.max(0, d - 1))}
-                onDrop={onDrop}
-              >
-                {dragging ? (
-                  <>
-                    <span className="image-upload-card__drop-icon is-solid">
-                      <ArrowDown size={22} />
-                    </span>
-                    <span className="image-upload-card__drop-title">
-                      Drop to add it here
-                    </span>
-                  </>
+
+            {tab === "upload" && (
+              <div className="image-upload-card__body">
+                {error ? (
+                  <ErrorPanel
+                    error={error}
+                    onChoose={() => inputRef.current?.click()}
+                    onRetry={
+                      error.retry
+                        ? () => void uploadAll(error.retry!)
+                        : undefined
+                    }
+                    onLink={() => {
+                      setError(null);
+                      setTab("link");
+                    }}
+                  />
+                ) : uploading ? (
+                  <div className="image-upload-card__uploads">
+                    {items.map((it) => (
+                      <UploadRow
+                        key={it.id}
+                        item={it}
+                        onCancel={() => cancel(it.id)}
+                      />
+                    ))}
+                    <p className="image-upload-card__hint">
+                      Keep writing: the image replaces this block when it's
+                      ready.
+                    </p>
+                  </div>
                 ) : (
                   <>
-                    <span className="image-upload-card__drop-icon">
-                      <ImageIcon size={20} />
-                    </span>
-                    <span className="image-upload-card__drop-title">
-                      Drop an image here, or <u>browse</u>
-                    </span>
-                    <span className="image-upload-card__drop-sub">
-                      or paste it <kbd>Ctrl</kbd>
-                      <kbd>V</kbd>
-                    </span>
-                    <span className="image-upload-card__drop-meta">
+                    <button
+                      type="button"
+                      className="image-add__upload"
+                      onClick={() => inputRef.current?.click()}
+                    >
+                      Upload file
+                    </button>
+                    <p className="image-upload-card__hint image-add__hint">
                       {FORMATS}
                       {maxSize > 0 ? ` · up to ${formatSize(maxSize)}` : ""}
-                    </span>
+                      <br />
+                      or drop a file here, or paste it <kbd>Ctrl</kbd>{" "}
+                      <kbd>V</kbd>
+                    </p>
+                    <RecentUploads
+                      onPick={(src) => {
+                        setOpen(false);
+                        onInsert([{ src }]);
+                      }}
+                    />
                   </>
                 )}
-              </button>
-              <RecentUploads onPick={(src) => onInsert([{ src }])} />
-            </>
-          )}
-        </div>
-      )}
+              </div>
+            )}
 
-      {tab === "link" && <LinkPanel onAdd={(src) => onInsert([{ src }])} />}
+            {tab === "link" && (
+              <LinkPanel
+                onAdd={(src) => {
+                  setOpen(false);
+                  onInsert([{ src }]);
+                }}
+              />
+            )}
 
-      {tab === "photos" && (
-        <PhotosPanel onPick={(image) => onInsert([image])} />
-      )}
+            {tab === "photos" && (
+              <PhotosPanel
+                onPick={(image) => {
+                  setOpen(false);
+                  onInsert([image]);
+                }}
+              />
+            )}
+          </Card>
+        </PopoverContent>
+      </Popover>
 
       <input
         ref={inputRef}

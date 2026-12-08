@@ -1,0 +1,246 @@
+// The empty image block: a bar ("Add an image") and the popover it opens.
+// Layered over image-upload-card.scss, whose pieces (recent uploads, upload
+// rows, errors, the link and photo panels) the popover still uses; the
+// video, audio and file blocks keep that file's own card.
+// App tokens only, so light and dark both work.
+
+.image-add {
+  width: 100%;
+
+  &__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    // The gallery card's own surface (primitives/board-card-body.scss): its
+    // fill, its shadow and its hover wash. The fallbacks are for a page with
+    // no database on it, where that stylesheet isn't loaded.
+    background-color: var(--tt-board-bg-color, var(--white, #fff));
+    box-shadow: var(
+      --tt-board-shadow-sm,
+      0px 4px 12px 0px #19191907,
+      0px 1px 2px 0px #19191924
+    );
+    color: var(--tt-text-secondary, #7d7a75);
+    // The Button primitive's type (button.scss).
+    font-family:
+      ui-sans-serif,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI Variable Display",
+      "Segoe UI",
+      Helvetica,
+      "Apple Color Emoji",
+      "Noto Sans Arabic",
+      "Noto Sans Hebrew",
+      Arial,
+      sans-serif,
+      "Segoe UI Emoji",
+      "Segoe UI Symbol";
+    font-size: 14.5px;
+    font-weight: 450;
+    font-feature-settings:
+      "salt" on,
+      "cv01" on;
+    letter-spacing: -0.15px;
+    -webkit-font-smoothing: auto;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s;
+
+    .dark & {
+      background-color: var(--tt-board-bg-color, #ffffff0e);
+      box-shadow: var(--tt-board-shadow-sm, 0px 2px 4px #19191914);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-image: linear-gradient(
+        rgba(55, 53, 47, 0.035),
+        rgba(55, 53, 47, 0.035)
+      );
+      outline: none;
+
+      .dark & {
+        background-image: linear-gradient(
+          rgba(255, 255, 255, 0.055),
+          rgba(255, 255, 255, 0.055)
+        );
+      }
+    }
+
+    &.is-dragging {
+      box-shadow: inset 0 0 0 2px var(--tt-brand-color-500);
+    }
+  }
+
+  &__row-icon {
+    flex: none;
+    opacity: 0.8;
+  }
+
+  &__row-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__row-pct {
+    flex: none;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Upload progress, along the bottom edge of the bar.
+  &__row-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--tt-brand-color-500);
+    transition: width 0.2s;
+  }
+
+  // ── The popover ──────────────────────────────────────────────────────
+  &__pop {
+    z-index: 60;
+  }
+
+  // Over the Card primitive and the shared card's own box.
+  &__card.tiptap-card.image-upload-card {
+    align-items: stretch;
+    gap: 0;
+    // About three quarters of the bar, centred under it, never narrower than
+    // a phone's width allows or wider than reads well.
+    width: clamp(
+      300px,
+      calc(var(--radix-popover-trigger-width, 720px) * 0.77),
+      620px
+    );
+    max-width: calc(100vw - 24px);
+    max-height: min(
+      460px,
+      var(--radix-popover-content-available-height, 460px)
+    );
+    padding: 0;
+    border-radius: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    // The bar's own surface (the gallery card's), so the two read as one
+    // piece: the popover is that surface made opaque — what shows through
+    // the bar's translucent dark fill is the page, so it is laid over the
+    // page colour here — and the shadow is what sets it apart.
+    background-color: var(--white, #fff);
+
+    .dark & {
+      background-color: var(--tt-bg-color, #191919);
+      background-image: linear-gradient(#ffffff0e, #ffffff0e);
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  &__tab {
+    margin-bottom: -1px;
+    padding: 10px 0 9px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--tt-text-secondary, #7d7a75);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
+
+    &[data-active-state="on"] {
+      border-bottom-color: var(--tt-text-primary);
+      color: var(--tt-text-primary);
+      font-weight: 500;
+    }
+  }
+
+  &__card .image-upload-card__body {
+    padding: 14px;
+  }
+
+  &__upload {
+    width: 100%;
+    height: 36px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tt-text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--tt-gray-light-a-50);
+      outline: none;
+
+      .dark & {
+        background: var(--tt-gray-dark-a-50);
+      }
+    }
+  }
+
+  &__hint {
+    text-align: center;
+
+    kbd {
+      margin: 0 1px;
+      padding: 1px 6px;
+      border: 1px solid var(--tt-border-color);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: var(--tt-card-bg-color);
+      color: var(--tt-text-primary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+    }
+  }
+}
+
+// A block that is selected (the popover opening on a just-added block selects
+// it) gets the editor's blue wash laid over its whole box
+// (block-marquee.scss), which tinted the bar. This block shows it differently:
+// no wash, and a ring on the bar while the popover isn't open.
+.tiptap.ProseMirror
+  .react-renderer.node-imageUpload:is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  )
+  > :first-child::after {
+  display: none;
+}
+
+.tiptap.ProseMirror
+  .react-renderer.node-imageUpload:is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  )
+  .image-add:not([data-open])
+  .image-add__row {
+  box-shadow: 0 0 0 2px var(--tt-selection-color);
+}
