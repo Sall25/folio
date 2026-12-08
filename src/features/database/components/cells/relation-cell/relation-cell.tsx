@@ -9,7 +9,7 @@ import {
 } from "src/components/tiptap-ui-primitive/popover";
 import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
 import type { PageCover, CellValue, ID } from "src/types";
-import { useDataSource } from "../../../hooks/use-data-source";
+import { useDataSource } from "src/hooks/use-data-sources";
 import { useRows } from "src/hooks/use-pages";
 import type { CellProps } from "../types";
 import "./relation-cell.scss";
@@ -51,7 +51,10 @@ export function RelationCell({
   className,
 }: CellProps<"relation"> & { recordId?: ID }) {
   // The target database: its ID property, if any, lets rows be found by ID.
-  const { source: targetSource } = useDataSource(config.targetSourceId || null);
+  // The light hook, not the database's full one: that resolves every row's
+  // mirror links, rollups and formulas, and a cell mounted per row would redo
+  // it for the whole target database each time.
+  const { data: targetSource } = useDataSource(config.targetSourceId || null);
   const { setTarget } = usePageView();
   const { data: targetRows } = useRows(config.targetSourceId || "");
   const rows = useMemo(() => targetRows ?? [], [targetRows]);

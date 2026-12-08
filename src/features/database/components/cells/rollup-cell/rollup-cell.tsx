@@ -1,4 +1,4 @@
-import { useDataSource } from "../../../hooks/use-data-source";
+import { useDataSource } from "src/hooks/use-data-sources";
 import type {
   AggregationFunction,
   ConfigOf,
@@ -59,7 +59,9 @@ export function RollupCell({
       ? relationProp.config.targetSourceId
       : null;
 
-  const { source: targetSource } = useDataSource(targetSourceId || null);
+  // The light hook: the database's full one resolves every row's mirror
+  // links, rollups and formulas, once per cell.
+  const { data: targetSource } = useDataSource(targetSourceId || null);
 
   // The linked ids point at TARGET-database rows, and computeRollup reads each
   // linked row's values[targetPropertyId]. usePages() didn't supply those rows
