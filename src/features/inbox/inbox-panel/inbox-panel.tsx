@@ -11,6 +11,7 @@ import {
   MessagesSquare,
   Eye,
   UserPlus,
+  Radio,
   X,
 } from "src/components/icons";
 import { useNotifications } from "src/features/inbox/notification/notification-context";
@@ -250,6 +251,8 @@ function NotifIcon({ type }: { type: NotificationType }) {
       return <Eye size={15} />;
     case "row-assign":
       return <UserPlus size={15} />;
+    case "live-started":
+      return <Radio size={15} />;
     default:
       return <InboxIcon size={15} />;
   }

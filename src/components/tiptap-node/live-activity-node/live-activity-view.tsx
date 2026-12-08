@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { endLiveSession, startLiveSession } from "src/api/live-sessions";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { LiveEnded, LiveScheduled } from "./live-after";
 import { parseLiveUrl } from "./live-embed";
@@ -53,7 +54,19 @@ export function LiveActivityView({
 
   const goLive = useCallback(
     (options: SetupOptions) => {
+      // Home's "Live now" and the notification to everyone with access come
+      // from the server (062_live_sessions.sql); the block works without it.
+      const roomId = attrs.roomId ?? crypto.randomUUID();
+      if (activePageId) {
+        void startLiveSession({
+          pageId: activePageId,
+          roomId,
+          title: options.title.trim(),
+          streamUrl: options.streamUrl,
+        }).catch(() => {});
+      }
       updateAttributes({
+        roomId,
         status: "live",
         title: options.title.trim(),
         streamUrl: options.streamUrl,
@@ -65,7 +78,7 @@ export function LiveActivityView({
         transcript: null,
       });
     },
-    [updateAttributes],
+    [updateAttributes, attrs.roomId, activePageId],
   );
 
   const schedule = useCallback(
@@ -82,6 +95,12 @@ export function LiveActivityView({
 
   // The host's copy of the chat becomes the saved transcript.
   const endSession = useCallback(() => {
+    if (activePageId && attrs.roomId) {
+      void endLiveSession({
+        pageId: activePageId,
+        roomId: attrs.roomId,
+      }).catch(() => {});
+    }
     const transcript: TranscriptLine[] = chat.messages.map((m) => ({
       name: m.name,
       text: m.text,
@@ -93,7 +112,14 @@ export function LiveActivityView({
       endedAt: Date.now(),
       transcript: attrs.chat ? transcript : null,
     });
-  }, [chat.messages, updateAttributes, attrs.startedAt, attrs.chat]);
+  }, [
+    chat.messages,
+    updateAttributes,
+    attrs.startedAt,
+    attrs.chat,
+    attrs.roomId,
+    activePageId,
+  ]);
 
   // Starting a scheduled session opens the same setup as a new one.
   const [setupOpen, setSetupOpen] = useState(false);

@@ -1171,7 +1171,9 @@ export type NotificationType =
   /** Someone asked you to look at a database row (its row menu). */
   | "row-look"
   /** Someone added you to a row's person property. */
-  | "row-assign";
+  | "row-assign"
+  /** A live activity started on a page you can open. */
+  | "live-started";
 
 export interface Notification {
   id: string;

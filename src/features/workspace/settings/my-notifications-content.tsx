@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { AtSign, Calendar, Link2, Mail } from "src/components/icons";
+import { AtSign, Calendar, Link2, Mail, Radio } from "src/components/icons";
 import {
   useCurrentPerson,
   queryKeys as sessionQueryKeys,
@@ -109,6 +109,14 @@ const TYPE_ROWS: {
     labelFallback: "Backlinks",
     descKey: "settings.notifications.backlinksDesc",
     descFallback: "When another page links to one of yours.",
+  },
+  {
+    type: "live-started",
+    icon: <Radio size={15} />,
+    labelKey: "settings.notifications.liveStarted",
+    labelFallback: "Live sessions",
+    descKey: "settings.notifications.liveStartedDesc",
+    descFallback: "When someone goes live on a page you can open.",
   },
 ];
 

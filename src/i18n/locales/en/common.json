@@ -364,6 +364,12 @@
   "editedBy": "Edited by",
   "edited": "Edited",
   "home": {
+    "live": {
+      "title": "Live now",
+      "empty": "Live sessions on pages you can open show up here while they're going on.",
+      "hostedBy": "{{name}} · {{page}}",
+      "join": "Join"
+    },
     "guides": {
       "buttons": "Buttons",
       "containers": "Containers",
@@ -999,6 +1005,8 @@
       "intro": "Choose which notifications show up in your inbox. Turning a type off hides it from your inbox and unread count — it doesn't stop others from mentioning you or linking your pages.",
       "mentions": "Mentions",
       "mentionsDesc": "When someone @mentions you.",
+      "liveStarted": "Live sessions",
+      "liveStartedDesc": "When someone goes live on a page you can open.",
       "commentMentions": "Comment mentions",
       "commentMentionsDesc": "When someone mentions you in a comment.",
       "dateDue": "Upcoming dates",

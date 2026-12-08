@@ -823,6 +823,8 @@
       "intro": "Choisis les notifications qui apparaissent dans ta boîte de réception. Désactiver un type le masque de ta boîte de réception et du compteur de non lus — cela n'empêche pas les autres de te mentionner ou de créer un lien vers tes pages.",
       "mentions": "Mentions",
       "mentionsDesc": "Quand quelqu'un te @mentionne.",
+      "liveStarted": "Sessions en direct",
+      "liveStartedDesc": "Quand quelqu'un passe en direct sur une page que vous pouvez ouvrir.",
       "commentMentions": "Mentions en commentaire",
       "commentMentionsDesc": "Quand quelqu'un te mentionne dans un commentaire.",
       "dateDue": "Échéances à venir",
@@ -1002,6 +1004,12 @@
     }
   },
   "home": {
+    "live": {
+      "title": "En direct",
+      "empty": "Les sessions en direct des pages que vous pouvez ouvrir apparaissent ici pendant qu'elles ont lieu.",
+      "hostedBy": "{{name}} · {{page}}",
+      "join": "Rejoindre"
+    },
     "guides": {
       "buttons": "Boutons",
       "containers": "Conteneurs",

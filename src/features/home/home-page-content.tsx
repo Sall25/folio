@@ -15,6 +15,7 @@ import { useTeamspacePins } from "src/hooks/use-teamspace-pins";
 import { HomeRecentRow } from "./home-recent-row";
 import { HomeGuidesRow } from "./home-guides-row";
 import { HomeMessages } from "./home-messages";
+import { HomeLiveSection } from "./home-live/home-live-section";
 import { HomeViewsSection } from "./home-views/home-views-section";
 import { useGuidesRead } from "./use-guides-read";
 import { TeamspaceHero } from "./teamspace-hero";
@@ -165,6 +166,8 @@ export function HomePageContent({ userName }: { userName?: string }) {
             readIds={guidesRead.readIds}
             onOpen={openGuideCard}
           />
+
+          <HomeLiveSection pages={pages} />
 
           <HomeViewsSection />
 

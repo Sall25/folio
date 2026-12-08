@@ -34,7 +34,13 @@ export const QUERY_CACHE_BUSTER = "v2";
 //   session       — the Supabase session (tokens) already lives in the SDK's
 //                   own storage; a restored copy would be stale, and
 //                   staleTime: Infinity would keep serving it
-const NOT_PERSISTED = new Set<string>(["notifications", "session"]);
+//   live-sessions — who is live now; a restored list would show sessions that
+//                   ended while the app was closed
+const NOT_PERSISTED = new Set<string>([
+  "notifications",
+  "session",
+  "live-sessions",
+]);
 
 // Stored through offline-kv.ts: its own IndexedDB store on the web, files in
 // the app's data folder in the desktop app.

@@ -1,0 +1,176 @@
+// Home's "Live now" (home-live-section.tsx). The heading comes from
+// home-recent-row.scss; the empty card matches the pinned views one.
+
+.home-live {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--tt-border-color-tint);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 6px;
+    background: color-mix(in srgb, #dc2626 16%, transparent);
+    color: #dc2626;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: home-live-pulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  &__time {
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tt-text-secondary);
+  }
+
+  &__title {
+    all: unset;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tt-theme-text, var(--tt-text-primary));
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  &__meta {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--tt-theme-text, var(--tt-text-primary));
+    }
+  }
+
+  &__join {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--tt-brand-color-500);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--tt-brand-color-600);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 2px;
+    }
+  }
+
+  &--empty {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+    min-height: 220px;
+    padding: 32px 36px;
+    color: var(--tt-text-secondary);
+
+    p {
+      margin: 0;
+      max-width: 44ch;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    &__actions {
+      justify-content: space-between;
+    }
+  }
+}
+
+@keyframes home-live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-live__pill i {
+    animation: none;
+  }
+}
