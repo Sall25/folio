@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, Router } from "@tanstack/react-location";
 import { routes, location } from "./routes";
 import { EditorLayoutProvider } from "../features/shell/context/editor-layout-provider";
@@ -30,12 +31,14 @@ import {
 } from "../features/desktop";
 import { isDesktopApp } from "../lib/desktop";
 import { usePrefetchPages } from "../hooks/use-pages";
+import { markLoaded } from "../lib/load-progress";
 
 // Everything a signed-in person needs: the app's providers, the router, the
 // sidebar and the pages. Loaded lazily from App.tsx, only once someone is
 // signed in, so the landing page and sign-in don't download the whole app.
 export default function SignedInApp() {
   usePrefetchPages();
+  useEffect(() => markLoaded("app"), []);
   return (
     <OfflineCacheGuard>
       <EditorLayoutProvider>

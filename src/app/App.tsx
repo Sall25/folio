@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { lazy, Suspense } from "react";
-import { AuthGate, GateLoading } from "../features/auth/auth-gate";
+import { AppLoading, AuthGate, GateLoading } from "../features/auth/auth-gate";
 import {
   QUERY_CACHE_BUSTER,
   QUERY_CACHE_MAX_AGE,
@@ -76,7 +76,7 @@ function App() {
         </Suspense>
       ) : (
         <AuthGate>
-          <Suspense fallback={<GateLoading />}>
+          <Suspense fallback={<AppLoading />}>
             <SignedInApp />
           </Suspense>
         </AuthGate>

@@ -85,6 +85,29 @@
       border-top-color: rgba(98, 41, 255, 1);
     }
 
+    /* The progress bar (the app's own, app-loading.tsx, takes over from it at
+       the same size and place). */
+    #folio-boot .bar {
+      width: 160px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.10);
+      overflow: hidden;
+    }
+
+    html.dark #folio-boot .bar {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    #folio-boot .bar::after {
+      content: "";
+      display: block;
+      width: 8%;
+      height: 100%;
+      border-radius: inherit;
+      background: rgba(98, 41, 255, 1);
+    }
+
     @keyframes folio-spin {
       to {
         transform: rotate(360deg);
@@ -102,7 +125,7 @@
 <body>
   <div id="root">
     <div id="folio-boot" role="status" aria-label="Loading Folio">
-      <div class="ring"></div>
+      <div class="bar"></div>
     </div>
   </div>
   <script type="module" src="/src/main.tsx"></script>

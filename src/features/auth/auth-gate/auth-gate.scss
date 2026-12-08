@@ -30,6 +30,53 @@
   }
 }
 
+// The progress bar shown in the ring's place while the app starts
+// (app-loading.tsx). Same colours and the same boot-screen hand-off as the
+// ring: index.html draws the bar at the same size and place.
+.auth-gate-loading__bar {
+  position: relative;
+  width: 160px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.1);
+
+  html.dark & {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.auth-gate-loading__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(98, 41, 255, 1);
+  transition: width 0.45s ease-out;
+}
+
+// Under the bar without moving it: the bar stays where the boot screen put it.
+.auth-gate-loading__label {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    500 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: rgba(0, 0, 0, 0.45);
+
+  html.dark & {
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-gate-loading__fill {
+    transition: none;
+  }
+}
+
 @keyframes auth-gate-spin {
   to {
     transform: rotate(360deg);

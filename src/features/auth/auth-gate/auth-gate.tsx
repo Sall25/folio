@@ -5,6 +5,8 @@ import {
   rememberPendingInvite,
   tokenFromInvitePath,
 } from "src/features/workspace/join/pending-invite";
+import { markLoaded } from "src/lib/load-progress";
+import { AppLoading } from "./app-loading";
 import "./auth-gate.scss";
 
 // Signed-out screens, each its own chunk: a signed-in person never downloads
@@ -63,7 +65,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setPath(SIGN_IN_PATH);
   };
 
-  if (isRestoring || isLoading || signedInOnSignInPage) return <GateLoading />;
+  // Start-up steps for the progress bar (AppLoading).
+  useEffect(() => {
+    if (!isRestoring) markLoaded("cache");
+  }, [isRestoring]);
+  useEffect(() => {
+    if (!isRestoring && !isLoading) markLoaded("session");
+  }, [isRestoring, isLoading]);
+
+  if (isRestoring || isLoading || signedInOnSignInPage) return <AppLoading />;
 
   if (!isAuthenticated) {
     // An invite link opened while signed out: finish it after sign-in.

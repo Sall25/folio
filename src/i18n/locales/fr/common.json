@@ -2459,5 +2459,12 @@
   "offline.stalled.issue.session": "Le serveur de pages a rejeté votre connexion. Folio réessaie ; si cela ne revient pas, déconnectez-vous puis reconnectez-vous.",
   "offline.stalled.issue.backend": "Le serveur de pages n'a pas pu vérifier votre accès car sa base de données ne répond pas. Folio réessaie.",
   "offline.stalled.issue.unreachable": "Pas de connexion au serveur de pages (fermée avec le code {{code}}). Il est peut-être en train de démarrer, ou un réseau ou un pare-feu le bloque. Folio réessaie.",
-  "offline.stalled.issue.config": "Cette version n'a pas d'adresse de serveur de pages définie (VITE_HOCUSPOCUS_URL)."
+  "offline.stalled.issue.config": "Cette version n'a pas d'adresse de serveur de pages définie (VITE_HOCUSPOCUS_URL).",
+  "appLoading": {
+    "title": "Chargement de Folio",
+    "cache": "Restauration de votre espace…",
+    "session": "Connexion en cours…",
+    "app": "Chargement de l'application…",
+    "workspace": "Préparation de vos pages…"
+  }
 }
