@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { Page, PageCategory, ID } from "../types";
 import { queryKeys } from "../lib/queryKeys";
@@ -10,6 +14,12 @@ import {
 import { useMemo } from "react";
 import type { PageTreeNode } from "../types";
 import { useCurrentWorkspace } from "./use-workspaces";
+import { useCurrentPerson } from "./use-session";
+import {
+  loadPagesContent,
+  savePagesContent,
+  type SavedContent,
+} from "src/lib/pages-content-cache";
 import { withLocalPages } from "src/lib/local-pages";
 
 // ─── the ONE base query — everything below is a lens over this ──────────────
@@ -17,11 +27,10 @@ import { withLocalPages } from "src/lib/local-pages";
 // filters by it: RLS returns a different set depending on your current
 // workspace, so each workspace must cache separately and a switch must
 // refetch.
-export function usePagesBase<T>(select?: (pages: Page[]) => T) {
-  const qc = useQueryClient();
-  const { workspaceId } = useCurrentWorkspace();
-  const listKey = queryKeys.pages.lists(workspaceId ?? "");
-  return useQuery({
+// The list's fetch, shared by the query and by usePrefetchPages.
+function pagesListQuery(qc: QueryClient, workspaceId: string) {
+  const listKey = queryKeys.pages.lists(workspaceId);
+  return {
     queryKey: listKey,
     queryFn: async () => {
       // The list comes without `content` (it's the slow part); keep what
@@ -33,58 +42,109 @@ export function usePagesBase<T>(select?: (pages: Page[]) => T) {
         const content = before.get(p.id);
         return content === undefined ? p : { ...p, content };
       });
-      return withLocalPages(light, workspaceId ?? "");
+      return withLocalPages(light, workspaceId);
     },
+  };
+}
+
+export function usePagesBase<T>(select?: (pages: Page[]) => T) {
+  const qc = useQueryClient();
+  const { workspaceId } = useCurrentWorkspace();
+  return useQuery({
+    ...pagesListQuery(qc, workspaceId ?? ""),
     enabled: !!workspaceId,
     select,
   });
 }
 
-// The other half of the list: page content, fetched behind it so a database
-// never waits on it. Re-fetches only pages whose content is missing or whose
-// updatedAt moved. Mount once (PageOutboxSync). Renders nothing.
+// Starts the page list as soon as the person is known, in parallel with the
+// workspaces list, instead of after it: the list used to wait for
+// useCurrentWorkspace, one more round trip on a cold start. Same query key as
+// usePagesBase (the person's workspace is the one it resolves to), so it is
+// the same request, not a second one. Mount once, early (SignedInApp).
+export function usePrefetchPages() {
+  const qc = useQueryClient();
+  const { person } = useCurrentPerson();
+  const workspaceId = person?.workspaceId;
+  useEffect(() => {
+    if (workspaceId) void qc.prefetchQuery(pagesListQuery(qc, workspaceId));
+  }, [qc, workspaceId]);
+}
+
+// The other half of the list: page content, brought in behind it so nothing
+// waits on it. What the device saved last time (pages-content-cache.ts) is
+// applied first; only pages whose updatedAt moved (or that were never saved)
+// are fetched, a few chunks at a time, and written to the list in ONE update
+// so the sidebar and every other lens re-run once, not per chunk.
+// Mount once (PageOutboxSync). Renders nothing.
 const CONTENT_CHUNK = 100;
+const CONTENT_PARALLEL = 4;
 export function usePagesContentFill() {
   const qc = useQueryClient();
   const { workspaceId } = useCurrentWorkspace();
-  const listKey = queryKeys.pages.lists(workspaceId ?? "");
   const { data: pages, dataUpdatedAt } = usePagesBase<Page[]>((p) => p);
-  const filled = useRef(new Map<string, number | null | undefined>());
+  const saved = useRef<SavedContent | null>(null);
 
   useEffect(() => {
-    filled.current.clear();
+    saved.current = null;
   }, [workspaceId]);
 
   useEffect(() => {
-    if (!pages) return;
-    const need = pages.filter(
-      (p) =>
-        p.content === undefined || filled.current.get(p.id) !== p.updatedAt,
-    );
-    if (need.length === 0) return;
+    if (!pages || !workspaceId) return;
     let cancelled = false;
     void (async () => {
-      for (let i = 0; i < need.length; i += CONTENT_CHUNK) {
-        const part = need.slice(i, i + CONTENT_CHUNK);
-        let rows;
+      if (!saved.current) saved.current = await loadPagesContent(workspaceId);
+      const store = saved.current;
+      if (cancelled) return;
+
+      const updates = new Map<string, Page["content"]>();
+      const need: string[] = [];
+      for (const p of pages) {
+        const hit = store[p.id];
+        if (hit && hit[0] === p.updatedAt) {
+          if (p.content === undefined) updates.set(p.id, hit[1]);
+        } else {
+          need.push(p.id);
+        }
+      }
+
+      const step = CONTENT_CHUNK * CONTENT_PARALLEL;
+      for (let i = 0; i < need.length; i += step) {
+        const slice = need.slice(i, i + step);
+        const parts: string[][] = [];
+        for (let j = 0; j < slice.length; j += CONTENT_CHUNK)
+          parts.push(slice.slice(j, j + CONTENT_CHUNK));
         try {
-          rows = await fetchPageContents(part.map((p) => p.id));
+          const rows = (
+            await Promise.all(parts.map((ids) => fetchPageContents(ids)))
+          ).flat();
+          for (const r of rows) updates.set(r.id, r.content);
         } catch {
-          return; // offline / failed: the next list refresh tries again
+          break; // offline / failed: the next list refresh tries again
         }
         if (cancelled) return;
-        const byId = new Map(rows.map((r) => [r.id, r.content]));
-        for (const p of part) filled.current.set(p.id, p.updatedAt);
-        qc.setQueryData<Page[]>(listKey, (list) =>
-          list?.map((p) =>
-            byId.has(p.id) ? { ...p, content: byId.get(p.id)! } : p,
-          ),
-        );
       }
+      if (updates.size === 0) return;
+
+      const updatedAt = new Map(pages.map((p) => [p.id, p.updatedAt]));
+      const next: SavedContent = {};
+      for (const [id, hit] of Object.entries(store))
+        if (updatedAt.has(id)) next[id] = hit;
+      for (const [id, content] of updates)
+        if (updatedAt.has(id)) next[id] = [updatedAt.get(id), content];
+      saved.current = next;
+      void savePagesContent(workspaceId, next);
+
+      qc.setQueryData<Page[]>(queryKeys.pages.lists(workspaceId), (list) =>
+        list?.map((p) =>
+          updates.has(p.id) ? { ...p, content: updates.get(p.id)! } : p,
+        ),
+      );
     })();
     return () => {
       cancelled = true;
     };
+    // Runs when the list is (re)fetched or the workspace changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataUpdatedAt, workspaceId]);
 }

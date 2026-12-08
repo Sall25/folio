@@ -29,11 +29,13 @@ import {
   PageWindowTitle,
 } from "../features/desktop";
 import { isDesktopApp } from "../lib/desktop";
+import { usePrefetchPages } from "../hooks/use-pages";
 
 // Everything a signed-in person needs: the app's providers, the router, the
 // sidebar and the pages. Loaded lazily from App.tsx, only once someone is
 // signed in, so the landing page and sign-in don't download the whole app.
 export default function SignedInApp() {
+  usePrefetchPages();
   return (
     <OfflineCacheGuard>
       <EditorLayoutProvider>

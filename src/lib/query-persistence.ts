@@ -1,8 +1,10 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import type { Query, QueryClient } from "@tanstack/react-query";
+import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import { clearOfflineDocCache } from "src/lib/offline-doc-cache";
 import { findJsonUnsafeCached } from "src/lib/json-safe";
 import { offlineKv } from "src/lib/offline-kv";
+import { clearPagesContentCache } from "src/lib/pages-content-cache";
 
 // Saves React Query's cache (pages list, threads, people, roles…) on the
 // device so the app starts with data after a reload — instantly online,
@@ -65,10 +67,38 @@ const kvStorage = {
   },
 };
 
+// The pages list is saved without each page's `content`: that is most of its
+// size, and the whole saved cache is read and parsed before the app shows
+// anything (OfflineCacheGuard). Content is kept in pages-content-cache.ts and
+// put back after the first paint.
+function withoutPageContent(client: PersistedClient): string {
+  const queries = client.clientState.queries.map((q) => {
+    const data = q.state.data;
+    if (q.queryKey[0] !== "pages" || !Array.isArray(data)) return q;
+    return {
+      ...q,
+      state: {
+        ...q.state,
+        data: data.map((p: Record<string, unknown>) => {
+          if (!p || typeof p !== "object" || !("content" in p)) return p;
+          const rest = { ...p };
+          delete rest.content;
+          return rest;
+        }),
+      },
+    };
+  });
+  return JSON.stringify({
+    ...client,
+    clientState: { ...client.clientState, queries },
+  });
+}
+
 export const queryPersister = createAsyncStoragePersister({
   storage: kvStorage,
   key: PERSIST_KEY,
   throttleTime: 1000,
+  serialize: withoutPageContent,
 });
 
 /**
@@ -201,6 +231,7 @@ export function claimOfflineCache(
   if (previous && previous !== personId) {
     clearQueries();
     void queryPersister.removeClient();
+    void clearPagesContentCache();
     void clearOfflineDocCache(() => true);
   }
   // Back after an unasked sign-out: OfflineDocSync sends the edits now.
@@ -220,6 +251,7 @@ export function clearOfflineData(
 ): void {
   clearQueries();
   void queryPersister.removeClient();
+  void clearPagesContentCache();
   void clearOfflineDocCache(keepFor(wipe));
   if (wipe?.keepOwnUnsent && wipe.personId) {
     writeUnsentOwner({ personId: wipe.personId, email: wipe.email ?? null });
@@ -262,6 +294,7 @@ export async function wipeAndReloadHome(
   await Promise.race([
     Promise.allSettled([
       queryPersister.removeClient(),
+      clearPagesContentCache(),
       clearOfflineDocCache(keepFor(wipe)),
     ]),
     new Promise((resolve) => setTimeout(resolve, WIPE_WAIT_MS)),
