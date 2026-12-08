@@ -15,7 +15,26 @@
     min-width: 28px;
   }
 
+  // The panels under the image. The popover caps its child at the room left
+  // on screen, so the card holds its contents (the list scrolls) instead of
+  // letting them spill out past its edge.
   &__panel {
     padding: 4px;
+    overflow: hidden;
+    align-items: stretch;
+  }
+}
+
+.image-toolbar__panel .link-picker {
+  width: 300px;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  .link-picker__list {
+    max-height: clamp(
+      96px,
+      calc(var(--radix-popover-content-available-height, 400px) - 90px),
+      240px
+    );
   }
 }

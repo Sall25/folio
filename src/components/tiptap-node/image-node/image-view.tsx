@@ -92,6 +92,10 @@ function ImageViewInner(props: NodeViewProps) {
         ? { marginLeft: "auto" }
         : {};
 
+  // A drag that ends over the image is followed by a click on it; that click
+  // is the end of the resize, not a request to open the link.
+  const justResized = useRef(false);
+
   const startResize = (e: React.MouseEvent, side: "left" | "right") => {
     e.preventDefault();
     e.stopPropagation();
@@ -115,6 +119,8 @@ function ImageViewInner(props: NodeViewProps) {
     };
 
     const onUp = () => {
+      justResized.current = true;
+      window.setTimeout(() => (justResized.current = false), 0);
       setIsResizing(false);
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseup", onUp);
@@ -229,6 +235,7 @@ function ImageViewInner(props: NodeViewProps) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => !isResizing && setHovered(false)}
       onClick={() => {
+        if (justResized.current) return;
         // A linked image goes to its link wherever it is clicked; the
         // toolbar (or the block menu) is how it is selected and edited.
         if (link) {
@@ -285,7 +292,11 @@ function ImageViewInner(props: NodeViewProps) {
                   pointerEvents: "none",
                 }),
             width: "100%",
-            cursor: props.editor.isEditable ? undefined : "zoom-in",
+            cursor: link
+              ? "pointer"
+              : props.editor.isEditable
+                ? undefined
+                : "zoom-in",
             height: "auto",
             borderRadius: 4,
           }}

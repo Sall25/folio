@@ -400,7 +400,9 @@ export function ImageBubble({ editor }: { editor: Editor | null }) {
         <PopoverContent
           side="bottom"
           align="center"
-          sideOffset={8}
+          // The link list rests over the image's lower edge, centered on it;
+          // the alt text field hangs just under.
+          sideOffset={panel === "link" ? -104 : 8}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             editor.view.focus();
