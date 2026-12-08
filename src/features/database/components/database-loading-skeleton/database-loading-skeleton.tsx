@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
 import { Bone } from "src/components/tiptap-ui-primitive/bone/bone";
+// The real tabs are this button (its icon size, padding and type): a plain
+// <button> drew the icons at the SVG's own, larger, size.
+import { Button } from "src/components/tiptap-ui-primitive/button";
 import type { DatabaseView } from "src/types";
 import type { ViewDims } from "../../hooks/use-view-skeleton-dims";
 import { ViewIcon } from "../database-toolbar/view-icon";
@@ -358,9 +361,9 @@ export function DatabaseLoadingSkeleton({
             <div className="db-view-tabs db-skeleton__toolbar">
               {views?.length ? (
                 views.map((v) => (
-                  <button
+                  <Button
                     key={v.id}
-                    type="button"
+                    variant="ghost"
                     className="db-view-tab db-skeleton__tab"
                     data-active-state={v.id === activeViewId ? "on" : undefined}
                     tabIndex={-1}
@@ -368,7 +371,7 @@ export function DatabaseLoadingSkeleton({
                   >
                     <ViewIcon view={v} />
                     <span className="tiptap-button-text">{v.name}</span>
-                  </button>
+                  </Button>
                 ))
               ) : (
                 <>
