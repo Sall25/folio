@@ -326,6 +326,7 @@ export const TabletToolbarContent = ({ view }: ContentProps) => {
       <Spacer />
 
       <ToolbarGroup>
+        <ToolbarPresence max={2} />
         {view !== "home" && activePage && (
           <>
             <UndoRedoButton action="undo" />
@@ -360,6 +361,7 @@ export const MobileToolbarContent = ({ view }: ContentProps) => {
       <Spacer />
 
       <ToolbarGroup>
+        <ToolbarPresence max={1} />
         <SyncStatus compact />
         {view === "page" && (
           <>

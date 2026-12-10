@@ -1,15 +1,50 @@
+// The toolbar's faces: overlapping circles, each ringed in the toolbar's
+// own background so the overlap reads as a cut-out.
 .presence-stack {
+  --face-size: 24px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 8px 3px 4px;
-  border-radius: 20px;
-  background: var(--tt-card-bg-color, var(--tt-gray-light-a-50));
-  border: 0.5px solid var(--tt-border-color);
+  padding-left: 6px;
 
-  &__label {
-    font-size: 11.5px;
+  &__face {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--face-size);
+    height: var(--face-size);
+    margin-left: -6px;
+    border-radius: 50%;
+    overflow: hidden;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+    user-select: none;
+    box-shadow: 0 0 0 2px var(--tt-toolbar-bg-color, var(--tt-bg-color, #fff));
+    transition: transform 0.12s ease;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &:hover {
+      z-index: 1;
+      transform: translateY(-1px);
+    }
+  }
+
+  &__more {
+    background: var(--tt-gray-light-a-200, rgba(55, 53, 47, 0.12));
     color: var(--tt-text-secondary);
-    white-space: nowrap;
+
+    .dark & {
+      background: var(--tt-gray-dark-a-300, rgba(255, 255, 255, 0.16));
+    }
   }
 }
