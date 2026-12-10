@@ -14,7 +14,9 @@
     --------- POPOVER STYLING SETTINGS -----------
     -------------------------------------------- */
 .tiptap-popover {
-  z-index: 50;
+  // Above the side and center views of a page (the center view is 1000),
+  // so a popover opened from a panel inside them is not hidden behind it.
+  z-index: 1100;
   outline: none;
   transform-origin: var(--radix-popover-content-transform-origin);
   max-height: var(--radix-popover-content-available-height);
