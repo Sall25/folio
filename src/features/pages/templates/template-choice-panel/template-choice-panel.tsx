@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import { useTemplates } from "src/hooks/use-templates";
 import { usePatchPage } from "src/hooks/use-patch-page";
 import { patchPage as patchPageApi } from "src/api/pages";
+import { freshTemplateContent } from "../fresh-template-content";
 import { PageItemIcon } from "../../page-item/page-item-icon";
 import { FileText } from "src/components/icons";
 import "./template-choice-panel.scss";
@@ -23,14 +24,16 @@ export function TemplateChoicePanel({
   const { data: templates } = useTemplates();
   const patchPage = usePatchPage(({ id, patch }) => patchPageApi(id, patch));
 
-  const applyTemplate = (template: Page) => {
+  const applyTemplate = async (template: Page) => {
     const cover = structuredClone(template.cover);
     const settings = { ...template.settings };
+    // The saved body, not the page list's copy (it can be just the title).
+    const body = await freshTemplateContent(template);
 
     if (editor) {
       // Content → live editor doc so the open page updates now; emitUpdate fires
       // your update handler so the debounced save persists it.
-      editor.commands.setContent(structuredClone(template.content), {
+      editor.commands.setContent(structuredClone(body), {
         emitUpdate: true,
       });
       patchPage.mutate({ id: page.id, patch: { cover, settings } });
@@ -38,7 +41,7 @@ export function TemplateChoicePanel({
       // Fallback when no editor is available.
       patchPage.mutate({
         id: page.id,
-        patch: { content: structuredClone(template.content), cover, settings },
+        patch: { content: structuredClone(body), cover, settings },
       });
     }
     onDismiss?.();
@@ -64,7 +67,7 @@ export function TemplateChoicePanel({
           key={template.id}
           type="button"
           className="template-choice-panel__row"
-          onClick={() => applyTemplate(template)}
+          onClick={() => void applyTemplate(template)}
         >
           <span className="template-choice-panel__icon">
             <PageItemIcon cover={template.cover} />

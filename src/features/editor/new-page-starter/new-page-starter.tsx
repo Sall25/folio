@@ -35,6 +35,7 @@ import { useActivePageState } from "src/features/pages/context/active-page-conte
 import { stripPageComments } from "src/features/comments/page-comment-node/use-page-comment";
 import { useEditorSync } from "../context/editor-sync-context";
 import { pageBodyStart, starterPosition } from "./new-page-starter-extension";
+import { freshTemplateContent } from "src/features/pages/templates/fresh-template-content";
 import { usePageToDatabase } from "./use-page-to-database";
 import "./new-page-starter.scss";
 
@@ -138,12 +139,15 @@ function TemplatesRow({ editor, page }: { editor: Editor; page: Page }) {
     [templates, teamspaceId],
   );
 
-  const apply = (tpl: Page) => {
+  const apply = async (tpl: Page) => {
+    // The template's body as it is saved now, not as the page list last
+    // loaded it (that copy can be just the title).
+    const fresh = await freshTemplateContent(tpl);
     const at = pageBodyStart(editor.state.doc);
     if (at === null) return;
 
     const content = stripPageComments(
-      structuredClone(tpl.content),
+      structuredClone(fresh),
     ) as JSONContent | null;
     const body = (content?.content ?? []).filter(
       (n) => n.type !== "title" && n.type !== "recordPropertyPanel",
@@ -214,7 +218,7 @@ function TemplatesRow({ editor, page }: { editor: Editor; page: Page }) {
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => apply(tpl)}
+                    onClick={() => void apply(tpl)}
                   >
                     <PageItemIcon
                       cover={tpl.cover}
