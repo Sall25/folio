@@ -21,6 +21,7 @@ import { useCurrentPerson } from "src/hooks/use-session";
 import { usePeople } from "src/hooks/use-people";
 import { useGroups } from "src/hooks/use-groups";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { useGoToSpace } from "src/hooks/use-space-memory";
 import { useWorkspaceSettings as useWorkspaceSettingsModal } from "./context/workspace-settings-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { requestSignOut } from "src/features/auth/sign-out";
@@ -108,6 +109,7 @@ export function WorkspaceSwitcherPopover({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goToSpace = useGoToSpace();
   const { workspace } = useCurrentWorkspace();
   // Your own workspaces and the ones you've joined.
   const { workspaces: myWorkspaces } = useMyWorkspaces();
@@ -193,13 +195,13 @@ export function WorkspaceSwitcherPopover({
   // teamspace — a URL change, no RPC.
   const handleWorkspace = (targetId: string) => {
     if (targetId === workspace?.id) {
-      if (inTeamspace) navigate({ to: "/" });
+      if (inTeamspace) goToSpace(null);
       onClose();
       return;
     }
     switchWorkspace.mutate(targetId, {
       onSuccess: () => {
-        navigate({ to: "/" });
+        goToSpace(null, targetId);
         onClose();
       },
     });
@@ -292,7 +294,7 @@ export function WorkspaceSwitcherPopover({
             defaultValue: "Back to {{name}}",
           })}
           onClick={() => {
-            navigate({ to: "/" });
+            goToSpace(null);
             onClose();
           }}
         />

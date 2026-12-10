@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { useTranslation } from "react-i18next";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
-import { useNavigate } from "@tanstack/react-location";
+import { useGoToSpace } from "src/hooks/use-space-memory";
 import { CardItemGroup } from "src/components/tiptap-ui-primitive/card";
 import { PageItemIcon } from "./page-item-icon";
 import { PageItemOptions } from "./page-item-options";
@@ -99,7 +99,7 @@ function PageItemView({
   showTeamspaceBadge = false,
 }: PageItemProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goToSpace = useGoToSpace();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(page.title);
   // Hover is CSS only (:hover): React state per row lagged behind fast
@@ -192,7 +192,7 @@ function PageItemView({
   };
 
   const enterTeamspace = () => {
-    navigate({ to: `/t/${page.id}` });
+    goToSpace(page.id);
     if (isMobile) onCollapsedChange(true);
   };
 

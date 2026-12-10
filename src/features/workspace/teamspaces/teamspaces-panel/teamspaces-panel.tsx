@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-location";
 import { Check, Plus, Users, Users2 } from "src/components/icons";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { useGoToSpace } from "src/hooks/use-space-memory";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useGroups } from "src/hooks/use-groups";
 import {
@@ -55,6 +56,7 @@ export function TeamspacesPanel({
 }: TeamspacesPanelProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goToSpace = useGoToSpace();
   const space = useCurrentSpace();
   const { workspace } = useCurrentWorkspace();
   const { data: groups = [] } = useGroups();
@@ -71,13 +73,13 @@ export function TeamspacesPanel({
   );
 
   const goToWorkspace = () => {
-    if (space.kind === "teamspace") navigate({ to: "/" });
+    if (space.kind === "teamspace") goToSpace(null);
     onDone();
   };
 
   const enter = (id: string) => {
     if (space.kind !== "teamspace" || space.id !== id) {
-      navigate({ to: `/t/${id}` });
+      goToSpace(id);
     }
     onDone();
   };

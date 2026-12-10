@@ -9,6 +9,7 @@ import { PageItemIcon } from "../pages/page-item/page-item-icon";
 import { useCurrentSpace, spaceHomePath } from "src/hooks/use-current-space";
 import { useEnterableTeamspaces } from "src/hooks/use-enterable-teamspaces";
 import { useCurrentWorkspace, useWorkspaces } from "src/hooks/use-workspaces";
+import { useGoToSpace } from "src/hooks/use-space-memory";
 import "./home-recent-row.scss";
 import "./home-spaces.scss";
 
@@ -19,6 +20,8 @@ interface SpaceCard {
   tile: ReactNode;
   /** Where a click goes; null when the space can't be opened from here. */
   to: string | null;
+  /** The teamspace it opens (null: the workspace). Opens where you left off. */
+  teamspaceId: string | null;
   isCurrent: boolean;
 }
 
@@ -55,6 +58,7 @@ function workspaceTile(workspace: Workspace): ReactNode {
 export const HomeSpaces = memo(function HomeSpaces() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goToSpace = useGoToSpace();
   const space = useCurrentSpace();
   const { workspace: currentWorkspace } = useCurrentWorkspace();
   const { data: workspaceList = [] } = useWorkspaces();
@@ -88,6 +92,7 @@ export const HomeSpaces = memo(function HomeSpaces() {
           tile: workspaceTile(parent),
           // Only your current workspace can be opened from here.
           to: parent.id === currentWorkspace?.id ? spaceHomePath(null) : null,
+          teamspaceId: null,
           isCurrent: false,
         });
       }
@@ -109,6 +114,7 @@ export const HomeSpaces = memo(function HomeSpaces() {
           />
         ),
         to: spaceHomePath(record.id),
+        teamspaceId: record.id,
         isCurrent: record.id === currentTeamspaceId,
       });
     }
@@ -133,7 +139,13 @@ export const HomeSpaces = memo(function HomeSpaces() {
               className={`home-spaces__card${card.isCurrent ? " is-current" : ""}`}
               aria-current={card.isCurrent ? "page" : undefined}
               disabled={!card.to}
-              onClick={() => card.to && navigate({ to: card.to })}
+              onClick={() => {
+                if (!card.to) return;
+                // The space you're in opens its Home; the others open where
+                // you were last.
+                if (card.isCurrent) navigate({ to: card.to });
+                else goToSpace(card.teamspaceId);
+              }}
             >
               <span className="home-spaces__tile" aria-hidden>
                 {card.tile}

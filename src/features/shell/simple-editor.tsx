@@ -16,6 +16,7 @@ import { usePageBrowserTab } from "./hooks/use-page-browser-tab";
 import { HomePage, LibraryPage, PageEditorLayout } from "./views";
 import { AppOverlays } from "./app-overlays";
 import { SimpleEditorToolbar } from "./simple-editor-toolbar";
+import { useRememberSpaceLocation } from "src/hooks/use-space-memory";
 import { InboxPage } from "../inbox/inbox-page";
 import { TrashPage } from "../pages/trash/trash-page";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
@@ -76,6 +77,7 @@ export function SimpleEditor({ view }: { view: View }) {
   // (inbox, trash, chat…) show their name and the Folio icon.
   usePageBrowserTab("Folio", view === "page" ? undefined : capitalized);
   useLeaveMissingTeamspace();
+  useRememberSpaceLocation();
   const { workspace } = useCurrentWorkspace();
 
   // Language is per-workspace. Theme has a personal override (My Settings)
