@@ -233,6 +233,8 @@ export function AudioNodeView({
   updateAttributes,
   extension,
   editor,
+  selected,
+  getPos,
 }: NodeViewProps) {
   const attrs = node.attrs as AudioAttrs;
   const editable = editor.isEditable;
@@ -280,6 +282,16 @@ export function AudioNodeView({
             linkInvalid="Paste a full web link, starting with https://"
             checkLink={checkAudioLink}
             onDone={handleDone}
+            barLabel="Add audio"
+            autoOpen={(() => {
+              // Just added (selected, or the cursor is on it): open at once.
+              // A page that merely loads with an empty block shows the bar.
+              if (selected) return true;
+              const pos = getPos();
+              if (typeof pos !== "number" || !editor.isFocused) return false;
+              const { from, to } = editor.state.selection;
+              return from <= pos + node.nodeSize && to >= pos;
+            })()}
           />
         ) : null}
 

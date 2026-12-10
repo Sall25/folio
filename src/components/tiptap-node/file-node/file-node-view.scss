@@ -223,3 +223,31 @@
     }
   }
 }
+// The empty block is a bar with a popover (image-add.scss). Selected, it gets
+// a ring while the popover is closed, not the editor's blue wash.
+.tiptap.ProseMirror
+  .react-renderer.node-file:is(.is-block-selected, .ProseMirror-selectednode):has(
+    .image-add
+  )
+  > :first-child::after {
+  display: none;
+}
+
+.tiptap.ProseMirror
+  .react-renderer.node-file:is(.is-block-selected, .ProseMirror-selectednode)
+  .image-add:not([data-open])
+  .image-add__row {
+  box-shadow: 0 0 0 2px var(--tt-selection-color);
+}
+
+// The bar's spinner while files upload.
+.file-node__spin {
+  flex: none;
+  animation: file-node-spin 0.9s linear infinite;
+}
+
+@keyframes file-node-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

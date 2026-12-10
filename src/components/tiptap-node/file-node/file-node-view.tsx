@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NodeViewProps } from "@tiptap/react";
 import { NodeViewWrapper } from "@tiptap/react";
-import { AlertCircle, ArrowDown, Paperclip, X } from "src/components/icons";
+import { AlertCircle, Loader2, Paperclip, X } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Card } from "src/components/tiptap-ui-primitive/card";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "src/components/tiptap-ui-primitive/popover";
 import { isValidPosition } from "src/lib/tiptap-utils";
 import type { FileAttachment, FileNodeOptions } from "./file-node-extension";
 import { FileIcon, FileItem } from "./file-item";
@@ -10,6 +16,8 @@ import { formatFileSize } from "./utils";
 import "./file-node-view.scss";
 // The empty file block uses the image block's card, so both look the same.
 import "src/components/tiptap-node/image-upload-node/image-upload-card.scss";
+// ...and its bar with a popover, for the empty block.
+import "src/components/tiptap-node/image-upload-node/image-add.scss";
 
 interface UploadItem {
   id: string;
@@ -137,7 +145,7 @@ function useFileBlockUpload(
 }
 
 export function FileNodeView(props: NodeViewProps) {
-  const { node, editor, getPos, extension } = props;
+  const { node, editor, getPos, extension, selected } = props;
   const accept: string = node.attrs.accept ?? "*/*";
   const maxSize: number = node.attrs.maxSize ?? 0;
   const limit: number = node.attrs.limit ?? 10;
@@ -146,6 +154,16 @@ export function FileNodeView(props: NodeViewProps) {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragDepth, setDragDepth] = useState(0);
+  // Just added (selected, or the cursor is on it): the popover opens at
+  // once. A page that merely loads with an empty block shows the bar.
+  const [popOpen, setPopOpen] = useState(() => {
+    if (!editable || files.length > 0) return false;
+    if (selected) return true;
+    const pos = getPos();
+    if (!isValidPosition(pos) || !editor.isFocused) return false;
+    const { from, to } = editor.state.selection;
+    return from <= pos + node.nodeSize && to >= pos;
+  });
 
   const { items, error, setError, uploadAll, cancel } = useFileBlockUpload(
     extension.options as FileNodeOptions,
@@ -301,54 +319,95 @@ export function FileNodeView(props: NodeViewProps) {
       contentEditable={false}
     >
       {isEmpty ? (
-        // ── Empty block: the upload card ──────────────────────────────────
+        // ── Empty block: a bar that opens the upload popover ──────────────
         <div
-          className="image-upload-card file-node__card"
-          onKeyDown={(e) => e.stopPropagation()}
+          className="image-add"
+          data-open={popOpen || undefined}
+          data-file-drop-ignore
         >
-          <div className="image-upload-card__body">
-            {error ? (
-              errorPanel
-            ) : items.length > 0 ? (
-              <div className="image-upload-card__uploads">
-                {uploadRows}
-                <p className="image-upload-card__hint">
-                  Keep writing: the files show here when they're ready.
-                </p>
-              </div>
-            ) : (
+          <Popover open={popOpen && editable} onOpenChange={setPopOpen}>
+            <PopoverAnchor asChild>
               <button
                 type="button"
-                className={`image-upload-card__drop${dragging ? " is-dragging" : ""}`}
-                onClick={() => editable && inputRef.current?.click()}
+                className={`image-add__row${dragging ? " is-dragging" : ""}${items.length > 0 ? " is-uploading" : ""}`}
                 disabled={!editable}
+                onClick={() => setPopOpen(true)}
                 {...dropHandlers}
               >
-                {dragging ? (
+                {items.length > 0 ? (
                   <>
-                    <span className="image-upload-card__drop-icon is-solid">
-                      <ArrowDown size={22} />
+                    <Loader2 size={18} className="file-node__spin" />
+                    <span className="image-add__row-text">
+                      {items.length > 1
+                        ? `Uploading ${items.length} files…`
+                        : `Uploading ${items[0].file.name}…`}
                     </span>
-                    <span className="image-upload-card__drop-title">
-                      Drop to attach
+                    <span className="image-add__row-pct">
+                      {items[0].progress}%
                     </span>
+                    <span
+                      className="image-add__row-bar"
+                      style={{ width: `${items[0].progress}%` }}
+                    />
                   </>
                 ) : (
                   <>
-                    <span className="image-upload-card__drop-icon">
-                      <Paperclip size={20} />
-                    </span>
-                    <span className="image-upload-card__drop-title">
-                      Drop files here, or <u>browse</u>
-                    </span>
-                    <span className="image-upload-card__drop-meta">
-                      {limits}
+                    <Paperclip size={20} className="image-add__row-icon" />
+                    <span className="image-add__row-text">
+                      {dragging ? "Drop to attach" : "Add a file"}
                     </span>
                   </>
                 )}
               </button>
-            )}
-          </div>
+            </PopoverAnchor>
+
+            <PopoverContent
+              align="center"
+              sideOffset={6}
+              className="image-add__pop"
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement)
+                  .querySelector<HTMLElement>(".image-add__card")
+                  ?.focus({ preventScroll: true });
+              }}
+            >
+              <Card
+                className="image-upload-card image-add__card"
+                tabIndex={-1}
+                onKeyDown={(e) => e.stopPropagation()}
+                {...dropHandlers}
+              >
+                <div className="image-upload-card__body">
+                  {error ? (
+                    errorPanel
+                  ) : items.length > 0 ? (
+                    <div className="image-upload-card__uploads">
+                      {uploadRows}
+                      <p className="image-upload-card__hint">
+                        Keep writing: the files show here when they're ready.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="image-add__upload"
+                        onClick={() => inputRef.current?.click()}
+                      >
+                        Upload file
+                      </button>
+                      <p className="image-upload-card__hint image-add__hint">
+                        {limits}
+                        <br />
+                        or drop files here
+                      </p>
+                    </>
+                  )}
+                </div>
+              </Card>
+            </PopoverContent>
+          </Popover>
         </div>
       ) : (
         // ── Block with files: the list, uploads, and "Add a file" ─────────
