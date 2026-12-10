@@ -1111,6 +1111,13 @@
       "teamspace": "Espace d’équipe",
       "workspace": "Espace de travail"
     },
+    "spaces": {
+      "title": "Espaces",
+      "parent": "Espace de travail parent",
+      "here": "Vous êtes ici",
+      "members_one": "{{count}} membre",
+      "members_other": "{{count}} membres"
+    },
     "messages": {
       "title": "Messages",
       "caughtUp": "Vous êtes à jour",

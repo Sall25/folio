@@ -14,6 +14,7 @@ import { useIsMobile } from "src/hooks/use-breakpoint";
 import { useTeamspacePins } from "src/hooks/use-teamspace-pins";
 import { HomeRecentRow } from "./home-recent-row";
 import { HomeGuidesRow } from "./home-guides-row";
+import { HomeSpaces } from "./home-spaces";
 import { HomeMessages } from "./home-messages";
 import { HomeLiveSection } from "./home-live/home-live-section";
 import { HomeViewsSection } from "./home-views/home-views-section";
@@ -158,6 +159,8 @@ export function HomePageContent({ userName }: { userName?: string }) {
               onOpen={(p) => setActivePageId(p.id)}
             />
           )}
+
+          <HomeSpaces />
 
           <HomeMessages pages={allPages} />
 

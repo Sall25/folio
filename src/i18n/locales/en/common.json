@@ -471,6 +471,13 @@
       "teamspace": "Teamspace",
       "workspace": "Workspace"
     },
+    "spaces": {
+      "title": "Spaces",
+      "parent": "Parent workspace",
+      "here": "You are here",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members"
+    },
     "messages": {
       "title": "Messages",
       "caughtUp": "You're all caught up",
