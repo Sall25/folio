@@ -24,7 +24,7 @@
   // The search bar, with a little air under it so it reads as its own
   // thing rather than as part of the tabs.
   &__bar {
-    padding-bottom: 8px;
+    padding-bottom: 10px;
   }
 
   // New page · New chat · Library · Templates.
@@ -32,22 +32,30 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding-top: 6px;
+    padding-top: 10px;
   }
 
+  // The tabs share one soft track; the open one is a raised segment.
   &__tabs {
     display: flex;
     align-items: center;
-    gap: 1px;
+    gap: 2px;
     min-width: 0;
+    padding: 3px;
+    border-radius: 5px;
+    background: transparent;
   }
 
 }
 
 // A tab: its icon, and its name as well while it is the open one.
 .sb-tab {
-  padding: 10px 15px !important;
-  border-radius: 999px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  justify-content: center;
+  padding: 0 10px !important;
+  border-radius: 7px;
   cursor: pointer;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -117,6 +125,32 @@
 
     .dark & {
       color: var(--tt-color-red-inc-3);
+    }
+  }
+}
+
+
+// The open tab: a raised segment with its label, and the accent on its
+// icon only. The long selectors outrank the Button primitive's own
+// active-state colours.
+.sb-nav__tabs .sb-tab {
+  .tiptap-button-text {
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  &[data-active-state="on"]:not([disabled]) {
+    flex-grow: 1.7;
+    background: var(--sb-tab-on-bg);
+    box-shadow: var(--sb-tab-on-shadow);
+    color: var(--sb-active-color);
+
+    &:hover {
+      background: var(--sb-tab-on-bg);
+    }
+
+    .tiptap-button-icon {
+      color: var(--accent, var(--sidebar-accent));
     }
   }
 }
