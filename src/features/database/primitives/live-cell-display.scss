@@ -1,0 +1,162 @@
+// The Live cell (live-cell-display.tsx): link, LIVE badge, Join / Go live / End.
+
+.live-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+  min-width: 0;
+  font-size: 13px;
+
+  &--large {
+    min-height: 32px;
+    font-size: 14px;
+  }
+
+  &__source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--tt-text-secondary);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--tt-text-primary);
+      text-decoration: underline;
+    }
+  }
+
+  &__add {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--tt-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
+      color: var(--tt-text-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+    }
+  }
+
+  // Same red pill as the live block and Home's Live now.
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #fff;
+    background: var(--tt-color-red-base, #e5484d);
+
+    i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: live-cell-pulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  &__time {
+    font-weight: 500;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+  }
+
+  &__btn {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    cursor: pointer;
+    text-decoration: none;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tt-text-primary) 14%, transparent);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+    }
+
+    &--go,
+    &--join {
+      color: #fff;
+      background: var(--tt-color-red-base, #e5484d);
+
+      &:hover:not(:disabled) {
+        background: var(--tt-color-red-dec-1, #d13a40);
+      }
+    }
+  }
+
+  &__icon {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--tt-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+      color: var(--tt-text-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+    }
+  }
+
+  &__error {
+    flex-basis: 100%;
+    font-size: 12px;
+    color: var(--tt-color-red-dec-1, #d13a40);
+  }
+}
+
+@keyframes live-cell-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-cell__pill i {
+    animation: none;
+  }
+}

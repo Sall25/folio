@@ -68,6 +68,7 @@ export const DEFAULT_CONFIGS = {
   email: { type: "email" },
   unique_id: { type: "unique_id" },
   files: { type: "files" },
+  live: { type: "live" },
 } satisfies Record<PropertyType, PropertyConfig>;
 
 // ─────────────────────────────────────────────────────────────────────────────

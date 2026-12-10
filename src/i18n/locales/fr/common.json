@@ -2482,6 +2482,17 @@
     "namePlaceholder": "styles/nom.css",
     "namePlaceholderIn": "nom.css"
   },
+  "liveCell": {
+    "add": "Ajouter un lien en direct",
+    "placeholder": "Collez un lien de diffusion ou de réunion",
+    "invalid": "Utilisez un lien https",
+    "link": "Lien",
+    "join": "Rejoindre",
+    "goLive": "Passer en direct",
+    "end": "Terminer",
+    "edit": "Modifier le lien",
+    "failed": "Impossible de mettre à jour la session"
+  },
   "presence": {
     "hereNow": "{{count}} ici maintenant"
   },

@@ -33,6 +33,7 @@ const FORMULA_RETURN_TYPE: Record<PropertyType, string> = {
   edited_by: "Person",
   unique_id: "Number",
   files: "Text (list)",
+  live: "Text",
 };
 
 // ─── snippets per type ────────────────────────────────────────────────────────
@@ -84,6 +85,7 @@ function getSnippets(prop: DatabaseProperty): string[] {
     case "url":
     case "email":
     case "phone":
+    case "live":
       return [p, `not(empty(${p}))`];
 
     case "person":

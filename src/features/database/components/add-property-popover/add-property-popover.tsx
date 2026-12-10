@@ -41,6 +41,7 @@ const allPropertyTypes = [
   "email",
   "phone",
   "files",
+  "live",
   "formula",
   "relation",
   "rollup",

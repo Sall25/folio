@@ -32,6 +32,7 @@ export const PROPERTY_TYPE_ICONS: Record<PropertyType, string> = {
   edited_by: "edit",
   unique_id: "fingerprint",
   files: "attach_file",
+  live: "radio",
 };
 
 // ─── default configs ──────────────────────────────────────────────────────────
@@ -106,6 +107,7 @@ const DEFAULT_CONFIGS: Record<PropertyType, PropertyConfig> = {
   edited_by: { type: "edited_by" },
   unique_id: { type: "unique_id" },
   files: { type: "files" },
+  live: { type: "live" },
 };
 
 // ─── meta list ────────────────────────────────────────────────────────────────
@@ -214,6 +216,14 @@ export const PROPERTY_TYPE_META: PropertyTypeMeta[] = [
     defaultConfig: DEFAULT_CONFIGS.files,
     readOnly: false,
     filterOperators: OPERATORS_FOR_TYPE.files,
+  },
+  {
+    type: "live",
+    label: "Live",
+    icon: "radio",
+    defaultConfig: DEFAULT_CONFIGS.live,
+    readOnly: false,
+    filterOperators: OPERATORS_FOR_TYPE.live,
   },
   {
     type: "formula",

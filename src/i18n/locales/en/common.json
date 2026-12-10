@@ -2482,6 +2482,17 @@
     "namePlaceholder": "styles/name.css",
     "namePlaceholderIn": "name.css"
   },
+  "liveCell": {
+    "add": "Add live link",
+    "placeholder": "Paste a stream or meeting link",
+    "invalid": "Use an https link",
+    "link": "Link",
+    "join": "Join",
+    "goLive": "Go live",
+    "end": "End",
+    "edit": "Edit link",
+    "failed": "Couldn't update the session"
+  },
   "presence": {
     "hereNow": "{{count}} here now"
   },

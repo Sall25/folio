@@ -31,6 +31,7 @@ import { RollupCell } from "../rollup-cell";
 import { PhoneCell } from "../phone-cell";
 import { UniqueIdCell } from "../unique-id-cell";
 import { FilesCell } from "../files-cell";
+import { LiveCell } from "../live-cell";
 import { memo } from "react";
 import { useWorkspacePeople } from "../../../hooks/use-workspace-people";
 import { useFormulaEngineReady } from "../../formula-editor/formula-engine";
@@ -271,6 +272,19 @@ function CellImpl({
           onChange={change}
           readonly={readonly}
           unwrapped={unwrapped}
+          className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
+        />
+      );
+
+    case "live":
+      return (
+        <LiveCell
+          value={v}
+          config={config}
+          onChange={change}
+          readonly={readonly}
+          record={record}
+          propertyId={property.id}
           className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
         />
       );

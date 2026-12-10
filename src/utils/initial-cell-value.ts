@@ -48,6 +48,7 @@ export function initialCellValue(property: DatabaseProperty): CellValue {
     case "url":
     case "email":
     case "phone":
+    case "live":
       return ""; // CellValueMap for these is `string`, not nullable
 
     case "date":

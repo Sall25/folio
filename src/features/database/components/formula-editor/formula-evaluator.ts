@@ -111,6 +111,7 @@ function cellToFormulaValue(
     case "url":
     case "email":
     case "phone":
+    case "live":
       return value as string;
 
     case "number":

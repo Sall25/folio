@@ -64,6 +64,7 @@ function toText(
     case "url":
     case "email":
     case "phone":
+    case "live":
     case "formula":
     case "rollup":
     case "created_time":
@@ -131,6 +132,7 @@ function fromText(
     case "url":
     case "email":
     case "phone":
+    case "live":
       return text;
     case "number": {
       if (t === "") return null;

@@ -98,6 +98,7 @@ export function parseCellText(
     case "title":
     case "text":
     case "url":
+    case "live":
     case "email":
     case "phone":
       return { value: text };

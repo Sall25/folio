@@ -98,7 +98,8 @@ export type PropertyType =
   | "phone"
   | "edited_by"
   | "unique_id"
-  | "files";
+  | "files"
+  | "live";
 
 export type ViewType =
   | "table"
@@ -244,7 +245,9 @@ export type PropertyConfig =
       /** Shown before the number: "TASK" → TASK-12. */
       prefix?: string;
     }
-  | { type: "files" };
+  | { type: "files" }
+  // A stream or meeting link; the cell starts and ends a live session.
+  | { type: "live" };
 
 // Extract helper — used throughout cell nodes and views
 export type ConfigOf<T extends PropertyType> = Extract<
@@ -327,6 +330,9 @@ export type CellValueMap = {
   unique_id: number | null; // read-only
   /** Files & media: uploads and links, in order. */
   files: FileValue[];
+  /** Live: the stream or meeting link (https). Whether it is live right now
+   *  comes from the live_sessions table, not from the value. */
+  live: string;
 };
 
 export type CellValue<T extends PropertyType = PropertyType> = CellValueMap[T];

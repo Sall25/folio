@@ -28,6 +28,7 @@ import { FilesCellDisplay } from "src/features/database/primitives/files-cell-di
 import { usePersonGroups } from "src/features/database/hooks/use-person-groups";
 import { useAssignNotifications } from "src/features/database/hooks/use-assign-notifications";
 import { UrlCellDisplay } from "src/features/database/primitives/url-cell-display";
+import { LiveCellDisplay } from "src/features/database/primitives/live-cell-display";
 import { PhoneCellDisplay } from "src/features/database/primitives/phone-cell-display";
 import { RelationCell } from "src/features/database/components/cells/relation-cell";
 import { RollupCell } from "src/features/database/components/cells/rollup-cell";
@@ -247,6 +248,18 @@ function PropertyRow({
           <UrlCellDisplay
             value={(value as string) ?? ""}
             onChange={(v) => onChange(v as CellValue)}
+          />
+        );
+
+      case "live":
+        return (
+          <LiveCellDisplay
+            value={(value as string) ?? ""}
+            onChange={(v) => onChange(v as CellValue)}
+            pageId={page.id}
+            propertyId={prop.id}
+            title={page.title}
+            large
           />
         );
 
