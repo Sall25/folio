@@ -44,6 +44,7 @@ import {
   DatabaseNode,
 } from "src/features/database/nodes/database-node/database-node";
 import { AudioExtension } from "src/components/tiptap-node/audio-node";
+import { PdfExtension } from "src/components/tiptap-node/pdf-node";
 import { RecordPropertyPanelNode } from "../../database/record-property-panel/record-property-panel-node";
 import type { ID } from "src/types";
 import { PageComment } from "src/features/comments/page-comment-node";
@@ -124,6 +125,7 @@ export function usePeekEditorExtensions(onNavigate?: (pageId: ID) => void) {
       PinnableExtension,
       BlockRefExtension,
       AudioExtension,
+      PdfExtension,
       RecordPropertyPanelNode,
       PageComment,
     ],

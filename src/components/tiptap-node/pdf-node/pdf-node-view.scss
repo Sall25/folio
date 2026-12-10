@@ -1,0 +1,207 @@
+// The PDF block: a toolbar over a scrolling reader, a page counter, a drag
+// bar under it to set the height, and a caption.
+
+.pdf-root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+  width: 100%;
+}
+
+.pdf-block {
+  position: relative;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-lg);
+  background: var(--tt-bg-color);
+  overflow: hidden;
+
+  &[data-resizing] {
+    user-select: none;
+  }
+}
+
+// Shown on hover or focus, over the top of the reader.
+.pdf-toolbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+  background: var(--tt-toolbar-bg-color, var(--tt-bg-color));
+  box-shadow: var(--tt-shadow-elevated-xs);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tt-transition-duration-short);
+
+  .pdf-block:hover &,
+  .pdf-block:focus-within & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+}
+
+.pdf-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--tt-gray-light-a-100, rgba(0, 0, 0, 0.04));
+
+  .dark & {
+    background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.05));
+  }
+}
+
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.pdf-page {
+  width: 100%;
+  background: #fff;
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.pdf-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  font-size: 13px;
+  color: var(--tt-text-secondary);
+
+  a {
+    color: var(--tt-brand-color-500);
+  }
+}
+
+.pdf-spin {
+  animation: pdf-spin 0.9s linear infinite;
+}
+
+@keyframes pdf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdf-pager {
+  position: absolute;
+  left: 12px;
+  bottom: 22px;
+  z-index: 2;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+// The bar under the reader: drag it to make the block taller or shorter.
+.pdf-resize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  border-top: 1px solid var(--tt-border-color);
+  background: var(--tt-bg-color);
+  cursor: row-resize;
+  touch-action: none;
+
+  &__grip {
+    width: 36px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--tt-gray-light-a-300);
+    opacity: 0;
+    transition: opacity var(--tt-transition-duration-short);
+
+    .dark & {
+      background: var(--tt-gray-dark-a-300);
+    }
+  }
+
+  &:hover &__grip,
+  .pdf-block:hover &__grip,
+  .pdf-block[data-resizing] &__grip {
+    opacity: 1;
+  }
+}
+
+.pdf-caption {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--tt-gray-light-a-500);
+  text-align: center;
+  padding: 2px 0;
+
+  .dark & {
+    color: var(--tt-gray-dark-a-500);
+  }
+
+  &::placeholder {
+    color: var(--tt-gray-light-a-300);
+
+    .dark & {
+      color: var(--tt-gray-dark-a-300);
+    }
+  }
+}
+
+// The empty block is a bar with a popover (image-add.scss). Selected, it gets
+// a ring while the popover is closed, not the editor's blue wash.
+.tiptap.ProseMirror
+  .react-renderer.node-pdf:is(
+    .is-block-selected,
+    .ProseMirror-selectednode
+  ):has(.image-add)
+  > :first-child::after {
+  display: none;
+}
+
+.tiptap.ProseMirror
+  .react-renderer.node-pdf:is(.is-block-selected, .ProseMirror-selectednode)
+  .image-add:not([data-open])
+  .image-add__row {
+  box-shadow: 0 0 0 2px var(--tt-selection-color);
+}

@@ -75,7 +75,9 @@ const kindOf = (file: File) =>
       ? "video"
       : file.type.startsWith("audio/")
         ? "audio"
-        : "file";
+        : file.type === "application/pdf"
+          ? "pdf"
+          : "file";
 
 export const FileDrop = Extension.create<FileDropOptions>({
   name: "fileDrop",
@@ -174,7 +176,7 @@ export const FileDrop = Extension.create<FileDropOptions>({
         let content: JSONContent;
         if (kind === "image") {
           content = { type: "image", attrs: { src: urls[0] } };
-        } else if (kind === "video" || kind === "audio") {
+        } else if (kind === "video" || kind === "audio" || kind === "pdf") {
           content = {
             type: kind,
             attrs: { src: urls[0], fileName: files[0].name },

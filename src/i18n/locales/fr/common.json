@@ -1401,6 +1401,10 @@
         "title": "Audio",
         "description": "Intégrer un extrait audio."
       },
+      "pdf": {
+        "title": "PDF",
+        "description": "Intégrer un PDF lisible dans la page."
+      },
       "callout": {
         "title": "Encadré",
         "description": "Faire ressortir du texte dans une boîte."
@@ -2305,6 +2309,7 @@
       "appendix": "Bloc dépliable",
       "video": "Vidéo",
       "audio": "Audio",
+      "pdf": "PDF",
       "file": "Fichier",
       "bookmark": "Signet",
       "diagram": "Diagramme",

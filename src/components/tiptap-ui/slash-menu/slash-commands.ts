@@ -3,6 +3,7 @@ import type { LucideIcon } from "src/components/icons";
 import type { TFunction } from "i18next";
 import {
   AtSign,
+  FileText,
   Bookmark,
   Radio,
   BookMarked,
@@ -428,6 +429,15 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
       description: t("slash.items.audio.description"),
       icon: Play,
       run: (e) => e.chain().focus().insertAudio().run(),
+    },
+    // ─── PDF ─────────────────────────────────────────────
+    {
+      id: "pdf",
+      type: "command",
+      title: t("slash.items.pdf.title"),
+      description: t("slash.items.pdf.description"),
+      icon: FileText,
+      run: (e) => e.chain().focus().insertPdf().run(),
     },
     // ─── Callout ─────────────────────────────────────────────
     {

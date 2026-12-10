@@ -1401,6 +1401,10 @@
         "title": "Audio",
         "description": "Embed an audio clip."
       },
+      "pdf": {
+        "title": "PDF",
+        "description": "Embed a PDF you can read in the page."
+      },
       "callout": {
         "title": "Callout",
         "description": "Make text stand out in a box."
@@ -2305,6 +2309,7 @@
       "appendix": "Toggle",
       "video": "Video",
       "audio": "Audio",
+      "pdf": "PDF",
       "file": "File",
       "bookmark": "Bookmark",
       "diagram": "Diagram",

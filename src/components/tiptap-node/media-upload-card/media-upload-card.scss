@@ -12,3 +12,15 @@
   font-size: 12px;
   color: var(--iuc-danger);
 }
+
+// The bar's spinner while a file uploads.
+.media-upload-card__spin {
+  flex: none;
+  animation: media-upload-spin 0.9s linear infinite;
+}
+
+@keyframes media-upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

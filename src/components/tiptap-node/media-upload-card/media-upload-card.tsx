@@ -1,9 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "src/components/icons";
-import { AlertCircle, ArrowDown, Link2, Upload, X } from "src/components/icons";
+import {
+  AlertCircle,
+  ArrowDown,
+  Link2,
+  Loader2,
+  Upload,
+  X,
+} from "src/components/icons";
 import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
+import { Card } from "src/components/tiptap-ui-primitive/card";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "src/components/tiptap-ui-primitive/popover";
 // Same look as the image and file blocks' card.
 import "src/components/tiptap-node/image-upload-node/image-upload-card.scss";
+// The bar and popover of the empty image block, for the blocks that ask for
+// it (layered over the card's file above).
+import "src/components/tiptap-node/image-upload-node/image-add.scss";
 import "./media-upload-card.scss";
 
 // The empty video or audio block: upload a file or paste a link. The block
@@ -41,6 +57,11 @@ export interface MediaUploadCardProps {
   /** A short label for a usable link ("YouTube video"), or null. */
   checkLink: (url: string) => string | null;
   onDone: (result: { src: string; fileName?: string | null }) => void;
+  /** Shows the empty block as a bar ("Add a PDF") that opens this card in a
+   *  popover, like the image block, instead of the card itself. */
+  barLabel?: string;
+  /** With barLabel: open the popover as the block appears (just added). */
+  autoOpen?: boolean;
 }
 
 function formatSize(bytes: number): string {
@@ -69,6 +90,7 @@ export function MediaUploadCard(props: MediaUploadCardProps) {
     null,
   );
   const [dragDepth, setDragDepth] = useState(0);
+  const [popOpen, setPopOpen] = useState(!!props.autoOpen);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Stop an upload still running when the block goes away.
@@ -123,46 +145,73 @@ export function MediaUploadCard(props: MediaUploadCardProps) {
 
   const dragging = dragDepth > 0 && !uploading;
 
-  return (
-    <div
-      className="image-upload-card media-upload-card"
-      tabIndex={-1}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      {canUpload && (
-        <div className="image-upload-card__head">
-          <ButtonGroup
-            orientation="horizontal"
-            className="image-upload-card__tabs"
-            role="tablist"
-            aria-label={`Add ${noun === "audio" ? "audio" : `a ${noun}`}`}
-          >
-            {(
-              [
-                ["upload", "Upload", Upload],
-                ["link", "Link", Link2],
-              ] as const
-            ).map(([id, label, TabIcon]) => (
-              <Button
-                key={id}
-                type="button"
-                role="tab"
-                variant="ghost"
-                aria-selected={tab === id}
-                data-active-state={tab === id ? "on" : "off"}
-                className="image-upload-card__tab"
-                onClick={() => {
-                  setTab(id);
-                  setError(null);
-                }}
-              >
-                <TabIcon className="tiptap-button-icon" />
-                <span className="tiptap-button-text">{label}</span>
-              </Button>
-            ))}
-          </ButtonGroup>
-        </div>
-      )}
+  const bar = !!props.barLabel;
+  const a = noun === "audio" ? "audio" : `a ${noun}`;
+
+  const tabs = bar ? (
+    <div className="image-add__tabs" role="tablist" aria-label={`Add ${a}`}>
+      {(
+        [
+          ["upload", "Upload"],
+          ["link", "Link"],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          data-active-state={tab === id ? "on" : "off"}
+          className="image-add__tab"
+          onClick={() => {
+            setTab(id);
+            setError(null);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : (
+    canUpload && (
+      <div className="image-upload-card__head">
+        <ButtonGroup
+          orientation="horizontal"
+          className="image-upload-card__tabs"
+          role="tablist"
+          aria-label={`Add ${a}`}
+        >
+          {(
+            [
+              ["upload", "Upload", Upload],
+              ["link", "Link", Link2],
+            ] as const
+          ).map(([id, label, TabIcon]) => (
+            <Button
+              key={id}
+              type="button"
+              role="tab"
+              variant="ghost"
+              aria-selected={tab === id}
+              data-active-state={tab === id ? "on" : "off"}
+              className="image-upload-card__tab"
+              onClick={() => {
+                setTab(id);
+                setError(null);
+              }}
+            >
+              <TabIcon className="tiptap-button-icon" />
+              <span className="tiptap-button-text">{label}</span>
+            </Button>
+          ))}
+        </ButtonGroup>
+      </div>
+    )
+  );
+
+  const card = (
+    <>
+      {tabs}
 
       {tab === "upload" && (
         <div className="image-upload-card__body">
@@ -254,6 +303,24 @@ export function MediaUploadCard(props: MediaUploadCardProps) {
                 Keep writing: the {noun} replaces this card when it's ready.
               </p>
             </div>
+          ) : bar ? (
+            <>
+              <button
+                type="button"
+                className="image-add__upload"
+                onClick={() => inputRef.current?.click()}
+              >
+                Upload file
+              </button>
+              <p className="image-upload-card__hint image-add__hint">
+                {formats}
+                {options.maxSize > 0
+                  ? ` · up to ${formatSize(options.maxSize)}`
+                  : ""}
+                <br />
+                or drop a file here
+              </p>
+            </>
           ) : (
             <button
               type="button"
@@ -307,19 +374,116 @@ export function MediaUploadCard(props: MediaUploadCardProps) {
       {tab === "link" && (
         <LinkPanel {...props} onAdd={(src) => onDone({ src })} />
       )}
+    </>
+  );
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept={`${mimePrefix}*`}
-        hidden
-        onClick={(e) => e.stopPropagation()}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void upload(file);
-        }}
-      />
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept={`${mimePrefix}*`}
+      hidden
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (file) void upload(file);
+      }}
+    />
+  );
+
+  if (!bar) {
+    return (
+      <div
+        className="image-upload-card media-upload-card"
+        tabIndex={-1}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {card}
+        {input}
+      </div>
+    );
+  }
+
+  const dropProps = {
+    onDragEnter: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragDepth((d) => d + 1);
+    },
+    onDragOver: (e: React.DragEvent) => e.preventDefault(),
+    onDragLeave: () => setDragDepth((d) => Math.max(0, d - 1)),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragDepth(0);
+      const file = e.dataTransfer.files?.[0];
+      if (file) void upload(file);
+    },
+  };
+
+  return (
+    <div
+      className="image-add"
+      data-open={popOpen || undefined}
+      data-file-drop-ignore
+    >
+      <Popover open={popOpen} onOpenChange={setPopOpen}>
+        <PopoverAnchor asChild>
+          <button
+            type="button"
+            className={`image-add__row${dragging ? " is-dragging" : ""}${uploading ? " is-uploading" : ""}`}
+            onClick={() => setPopOpen(true)}
+            {...dropProps}
+          >
+            {uploading ? (
+              <>
+                <Loader2 size={18} className="media-upload-card__spin" />
+                <span className="image-add__row-text">
+                  Uploading {uploading.file.name}…
+                </span>
+                <span className="image-add__row-pct">
+                  {uploading.progress}%
+                </span>
+                <span
+                  className="image-add__row-bar"
+                  style={{ width: `${uploading.progress}%` }}
+                />
+              </>
+            ) : (
+              <>
+                <Icon size={20} className="image-add__row-icon" />
+                <span className="image-add__row-text">
+                  {dragging ? "Drop to add it here" : props.barLabel}
+                </span>
+              </>
+            )}
+          </button>
+        </PopoverAnchor>
+
+        <PopoverContent
+          align="center"
+          sideOffset={6}
+          className="image-add__pop"
+          // The link field takes focus itself; the upload tab keeps it on the
+          // card, so no button wears a focus ring as the popover opens.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement)
+              .querySelector<HTMLElement>(".image-add__card")
+              ?.focus({ preventScroll: true });
+          }}
+        >
+          <Card
+            className="image-upload-card media-upload-card image-add__card"
+            tabIndex={-1}
+            onKeyDown={(e) => e.stopPropagation()}
+            {...dropProps}
+          >
+            {card}
+          </Card>
+        </PopoverContent>
+      </Popover>
+      {input}
     </div>
   );
 }

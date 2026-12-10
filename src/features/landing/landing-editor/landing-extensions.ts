@@ -41,6 +41,7 @@ import { TitleNode } from "src/components/tiptap-node/title-node";
 import { CodeBlockNode } from "src/components/tiptap-node/code-block-node";
 import { CalloutExtension } from "src/components/tiptap-node/callout-node";
 import { AudioExtension } from "src/components/tiptap-node/audio-node";
+import { PdfExtension } from "src/components/tiptap-node/pdf-node";
 import {
   VideoExtension,
   YoutubeExtension,
@@ -212,6 +213,7 @@ export function makeLandingExtensions({
       limit: 10,
     }),
     AudioExtension.configure({ upload: localUpload, maxSize: MAX_FILE_SIZE }),
+    PdfExtension.configure({ upload: localUpload, maxSize: MAX_FILE_SIZE }),
     YoutubeExtension,
     VideoExtension.configure({ upload: localUpload, maxSize: MAX_FILE_SIZE }),
     BookmarkNode,

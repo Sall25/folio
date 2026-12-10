@@ -197,6 +197,7 @@ function block(n: Node): string {
       return a.url ? `[${esc(String(a.title || a.url))}](${a.url})` : "";
     case "video":
     case "audio":
+    case "pdf":
       return a.src
         ? `[${esc(String(a.fileName || a.caption || a.src))}](${a.src})`
         : "";

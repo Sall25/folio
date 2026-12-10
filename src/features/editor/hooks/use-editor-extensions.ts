@@ -66,6 +66,7 @@ import { PinDropExtension, PinnableExtension } from "src/features/editor/pins";
 import { BlockRefExtension } from "src/components/tiptap-node/block-ref-node";
 import { PINNABLE_TYPES } from "src/features/editor/pins/pin-targets";
 import { AudioExtension } from "src/components/tiptap-node/audio-node";
+import { PdfExtension } from "src/components/tiptap-node/pdf-node";
 import {
   VideoExtension,
   YoutubeExtension,
@@ -272,6 +273,11 @@ export function useEditorExtensions(
       DatabaseNode,
       BoardDrag,
       AudioExtension.configure({
+        upload: handleImageUpload,
+        maxSize: MAX_FILE_SIZE,
+        onError: (error) => console.error("Upload failed:", error),
+      }),
+      PdfExtension.configure({
         upload: handleImageUpload,
         maxSize: MAX_FILE_SIZE,
         onError: (error) => console.error("Upload failed:", error),

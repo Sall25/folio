@@ -47,6 +47,7 @@ const KEYWORDS: Record<string, string> = {
   liveTiktok: "tiktok live stream video direct diffusion",
   "page-1": "page subpage new nested sous-page nouvelle",
   audio: "audio sound music podcast mp3 son musique",
+  pdf: "pdf document file embed viewer reader fichier lecteur integrer",
   callout:
     "callout note tip warning info box encadre astuce avertissement boite",
   appendix:

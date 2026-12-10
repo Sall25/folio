@@ -54,6 +54,7 @@ const NODE_LABELS: Record<string, string> = {
   image: "Image",
   video: "Video",
   audio: "Audio",
+  pdf: "PDF",
   file: "File",
   columnBlock: "Columns",
   column: "Column",
