@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import type { Editor } from "@tiptap/core";
 import { canCopyToClipboard, copyToClipboard } from "./utils";
 import { Check, CopyIcon, type IconComponent } from "src/components/icons";
-import { useCopyToast } from "src/hooks/use-copy-toast";
+import { useTranslation } from "react-i18next";
+import { useToast } from "src/features/shell/toast";
 
 export interface UseCopyToClipboardOptions {
   /** The Tiptap editor instance. */
@@ -42,7 +43,8 @@ export function useCopyToClipboard({
   resetDelay = 2000,
 }: UseCopyToClipboardOptions): UseCopyToClipboardReturn {
   const [isCopied, setIsCopied] = useState(false);
-  const { show } = useCopyToast();
+  const { t } = useTranslation();
+  const { show } = useToast();
 
   const canCopy = canCopyToClipboard(editor);
   const isVisible = hideWhenUnavailable ? canCopy : true;
@@ -54,9 +56,9 @@ export function useCopyToClipboard({
     if (success) {
       setIsCopied(true);
       onCopied?.();
-      show();
+      show(t("clipboard.copied"), "success");
     }
-  }, [editor, canCopy, copyWithFormatting, onCopied, show]);
+  }, [editor, canCopy, copyWithFormatting, onCopied, show, t]);
 
   // Reset after delay
   useEffect(() => {

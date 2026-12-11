@@ -2660,5 +2660,7 @@
   "invitationPill.join": "Rejoindre",
   "invitationPill.joinSpace": "Rejoindre {{space}}",
   "invitationPill.hide": "Masquer pour l’instant",
-  "invitationPill.messageRich": "<b>{{name}}</b> vous a invité à rejoindre <b>{{space}}</b>"
+  "invitationPill.messageRich": "<b>{{name}}</b> vous a invité à rejoindre <b>{{space}}</b>",
+  "clipboard.copied": "Copié dans le presse-papiers",
+  "clipboard.linkCopied": "Lien copié"
 }

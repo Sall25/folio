@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
+import { useToast } from "src/features/shell/toast";
 import { canCopyAnchorLink, copyAnchorLink } from "./utils";
 
 interface UseCopyAnchorLinkOptions {
@@ -19,6 +21,8 @@ export function useCopyAnchorLink({
   onExtractedNodeId,
 }: UseCopyAnchorLinkOptions) {
   const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
+  const { show } = useToast();
 
   const onCopiedRef = useRef(onCopied);
   const onNodeIdNotFoundRef = useRef(onNodeIdNotFound);
@@ -51,9 +55,10 @@ export function useCopyAnchorLink({
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      show(t("clipboard.linkCopied"), "success");
     }
     return success;
-  }, [editor]); // callbacks removed from deps
+  }, [editor, show, t]); // callbacks removed from deps
 
   useEffect(() => {
     const handleKeydown = (e: KeyboardEvent) => {
