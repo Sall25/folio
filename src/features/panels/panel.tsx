@@ -1,9 +1,15 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import { ChevronLeft, ChevronRight, GripVertical, X } from "src/components/icons";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GripVertical,
+  X,
+} from "src/components/icons";
 import { setPanelPose, usePanelPose } from "./panel-pose";
+import { claimDocked, claimTab, releaseDocked, releaseTab } from "./panel-room";
 import { stackHost, subscribeStacks } from "./panel-stack-host";
 import { usePanelGestures } from "./use-panel-gestures";
 import "./panel.scss";
@@ -65,6 +71,23 @@ export function Panel({
     () => null,
   );
 
+  // What it takes out of the page, while it is on screen: its width when it
+  // is docked on the right, a place in the rail when it is put away there.
+  // Carried, it is loose, and the page gets its room back.
+  const docked = !pose.collapsed && pose.edge === "right" && !gestures.moving;
+  const tabbed = pose.collapsed && edge === "right";
+  const { width } = pose;
+  useEffect(() => {
+    if (docked) claimDocked(id, width);
+    else releaseDocked(id);
+    return () => releaseDocked(id);
+  }, [docked, id, width]);
+  useEffect(() => {
+    if (tabbed) claimTab(id);
+    else releaseTab(id);
+    return () => releaseTab(id);
+  }, [tabbed, id]);
+
   // Put away: a tab on the side it was left at, carrying its icon and its
   // title. It points the way it opens, so it reads as the panel put aside
   // rather than as some new control.
@@ -78,7 +101,9 @@ export function Panel({
         style={stack || pose.edge ? undefined : { top: pose.y }}
         contentEditable={false}
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => (onOpen ? onOpen() : setPanelPose(id, { collapsed: false }))}
+        onClick={() =>
+          onOpen ? onOpen() : setPanelPose(id, { collapsed: false })
+        }
         title={`${title} — open it again`}
       >
         {edge === "left" ? (
@@ -115,7 +140,7 @@ export function Panel({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="folio-panel__grip" {...gestures.carry}>
-          <GripVertical className="tiptap-button-icon" size={15} />
+          <GripVertical className="folio-panel__dots" size={14} />
           {icon}
           <span className="folio-panel__title">{title}</span>
           {note && <span className="folio-panel__note">{note}</span>}

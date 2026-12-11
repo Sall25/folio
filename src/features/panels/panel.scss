@@ -2,35 +2,47 @@
 // What it holds brings its own styles; none of them are here.
 
 .folio-panel {
+  // What the card and whatever sits in it are filled with.
+  --folio-panel-bg: var(--tt-gray-light-50);
+
   position: fixed;
   z-index: 50;
   right: 16px;
   display: flex;
   flex-direction: column;
+  // The card primitive centres what it holds, which left the header and the
+  // body as wide as their contents, in the middle: they take the whole width.
+  align-items: stretch;
   padding: 0 !important;
   border: 1px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-md) !important;
-  background: var(--tt-gray-light-50);
+  border-radius: 12px !important;
+  background: var(--folio-panel-bg);
   box-shadow: var(--tt-shadow-elevated-md);
   overflow: hidden;
   user-select: none;
   animation: folio-panel-in 120ms ease;
 
   .dark & {
-    background: var(--tt-gray-dark-100);
+    --folio-panel-bg: var(--tt-gray-dark-100);
   }
 
-  // Stuck to a side: a straight edge against it, and no gap.
+  // In its place beside the page it is the page's own colour with a line
+  // round it, like the panes on that side, not a lifted card.
+  &[data-dock]:not([data-moving]) {
+    --folio-panel-bg: var(--tt-bg-color);
+    box-shadow: none;
+  }
+
+  // Stuck to a side: a card with a little air around it, not a bar. The
+  // page makes room for it (panel-room-host.tsx), so nothing is covered.
   &[data-dock="right"] {
-    right: 0;
+    right: calc(var(--folio-rail-right, 0px) + 8px);
     left: auto;
-    border-radius: var(--tt-radius-md) 0 0 var(--tt-radius-md) !important;
   }
 
   &[data-dock="left"] {
-    left: 0;
+    left: 8px;
     right: auto;
-    border-radius: 0 var(--tt-radius-md) var(--tt-radius-md) 0 !important;
   }
 
   // Carried: no animation under the pointer, and above everything.
@@ -47,9 +59,10 @@
 .folio-panel__grip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: none;
-  padding: 6px 4px 6px 8px;
+  height: 40px;
+  padding: 0 6px 0 10px;
   border-bottom: 1px solid var(--tt-border-color);
   cursor: grab;
   touch-action: none;
@@ -60,10 +73,23 @@
   }
 }
 
+// The handle says it is one only to whoever goes near it.
+.folio-panel__dots {
+  flex: none;
+  margin-left: -4px;
+  opacity: 0.3;
+  transition: opacity 120ms ease;
+
+  .folio-panel__grip:hover &,
+  .folio-panel[data-moving] & {
+    opacity: 0.75;
+  }
+}
+
 .folio-panel__title {
   flex: 1 1 auto;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--tt-text-primary);
   white-space: nowrap;
@@ -72,7 +98,7 @@
 }
 
 .folio-panel__note {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
   white-space: nowrap;
   overflow: hidden;
@@ -90,8 +116,14 @@
 .folio-panel__body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 6px;
+  // The one scroller in a panel: what it holds does not scroll inside it.
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 119, 116, 0.35) transparent;
+  // No padding under it: what sticks to the bottom of it sticks to the
+  // edge, with nothing showing through below.
+  padding: 6px 8px 0;
 }
 
 .folio-panel__footer {
@@ -165,7 +197,7 @@
   }
 
   &[data-edge="right"] {
-    right: 0;
+    right: calc(var(--folio-rail-right, 0px) + 8px);
   }
 }
 
@@ -307,14 +339,17 @@ button.folio-panel-tab--stacked {
   right: auto;
 }
 
-// A panel docked on the side the stack is on stops short of it, so the
-// tabs are never buried by what they opened.
-.folio-panel[data-dock="right"] {
-  right: 34px;
+// The page's area leaves what the panels use, so a docked panel sits beside
+// it instead of over it.
+body .simple-editor-main {
+  margin-right: var(--folio-panel-push, 0px);
+  transition: margin-right 0.2s ease;
 }
 
-.folio-panel-dock[data-edge="right"] {
-  right: 34px;
+@media (max-width: 640px) {
+  body .simple-editor-main {
+    margin-right: 0;
+  }
 }
 
 .folio-panel__empty {

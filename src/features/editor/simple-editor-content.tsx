@@ -86,7 +86,17 @@ function useColumnPlacement(
           mainLeft: main.getBoundingClientRect().left,
           wrapperLeft: wrapper.getBoundingClientRect().left,
           mainWidth: main.clientWidth,
-          peekRoom: parseFloat(getComputedStyle(main).marginRight) || 0,
+          // The panels' share of that margin is not a side view's: it
+          // does move the page (panels/panel-room-host.tsx).
+          peekRoom: Math.max(
+            0,
+            (parseFloat(getComputedStyle(main).marginRight) || 0) -
+              (parseFloat(
+                getComputedStyle(document.documentElement).getPropertyValue(
+                  "--folio-panel-push",
+                ),
+              ) || 0),
+          ),
           coveredUntil: dockedSidebarRight(main),
           columnWidth,
           preferred,

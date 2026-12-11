@@ -220,19 +220,17 @@ button.db-selection-toolbar__chip {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
+    min-height: 100%;
   }
 
-  // The rules between the bar's own groups are horizontal here — those
-  // ones only. The ones between the buttons inside a group stay upright,
-  // or every action lands on a line of its own.
+  // Each part is a group of its own; space between them says so, a rule
+  // between every pair did not. The only rule is the one over the actions.
   > .folio-panel__body
     > .db-selection-toolbar__row
     > .tiptap-separator[data-orientation="vertical"] {
-    width: 100%;
-    height: 1px;
-    align-self: stretch;
+    display: none;
   }
 
   .db-selection-toolbar__lead,
@@ -243,11 +241,13 @@ button.db-selection-toolbar__chip {
     flex: 0 0 auto;
   }
 
+  // Nothing in here scrolls: the panel's body does, once, so there is one
+  // bar and not one for every group.
   .db-selection-toolbar__scroll {
     flex: 1 1 auto;
     align-items: stretch;
     min-height: 0;
-    overflow-y: auto;
+    overflow: visible;
   }
 
   .db-selection-toolbar__lead {
@@ -257,14 +257,9 @@ button.db-selection-toolbar__chip {
     gap: 6px;
 
     // The count lives in the panel's own grip here, so this is empty
-    // unless the view has been cut down to a working set — and an empty
-    // row with a rule under it is the stray line across the top.
+    // unless the view has been cut down to a working set.
     &:empty {
       display: none;
-
-      + .tiptap-separator {
-        display: none;
-      }
     }
   }
 
@@ -276,17 +271,11 @@ button.db-selection-toolbar__chip {
     align-items: stretch;
     flex-wrap: nowrap;
     gap: 1px;
-    overflow-x: visible;
-    // Takes the panel's width, rather than its own contents'. It sits in a
-    // wrapping row that sizes its children to what they hold, so without
-    // this the properties stayed 203px wide however wide the panel was
-    // dragged — and stretching a panel to gain empty space is no reason to
-    // have given it a handle.
+    overflow: visible;
+    // Takes the panel's width, rather than its own contents'.
     width: 100%;
     flex: 1 1 auto;
 
-    // No rules between them: a column of rows needs none, and one every
-    // other chip is what made it look like spilled type.
     > .tiptap-separator {
       display: none;
     }
@@ -295,14 +284,17 @@ button.db-selection-toolbar__chip {
     button.db-selection-toolbar__chip {
       width: 100%;
       height: auto;
-      min-height: 26px;
-      padding: 3px 7px;
+      min-height: 34px;
+      padding: 5px 8px;
+      gap: 10px;
       justify-content: flex-start;
       white-space: normal;
+      font-size: 14px;
     }
 
     .db-selection-toolbar__chip-name {
       max-width: none;
+      font-size: 13.5px;
       color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
       flex: 0 1 auto;
     }
@@ -317,7 +309,7 @@ button.db-selection-toolbar__chip {
   // and set apart from a value.
   .db-selection-toolbar__chip-value {
     margin-left: auto;
-    padding-left: 10px;
+    padding-left: 12px;
     max-width: 62%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -331,16 +323,21 @@ button.db-selection-toolbar__chip {
     }
   }
 
-  // One row along the bottom, as they are in the floating bar, with a rule
-  // over them: everything above is about the records, everything here is
-  // something done to them.
+  // Along the bottom, as they are in the floating bar, over a rule:
+  // everything above is about the records, everything here is something
+  // done to them. Stays in view while the properties scroll under it.
   .db-selection-toolbar__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    padding-top: 6px;
+    margin-top: auto;
+    padding: 6px 0 8px;
     border-top: 1px solid var(--tt-border-color);
+    background: var(--folio-panel-bg);
 
     // The rules between the buttons: upright, as in the floating bar.
     .tiptap-separator[data-orientation="vertical"] {
@@ -351,22 +348,21 @@ button.db-selection-toolbar__chip {
     }
   }
 
-  // The records in hand sit against the panel's own edges rather than
-  // floating in the middle of it.
-  .db-selection-toolbar__list {
-    margin: 0 -2px;
-    padding: 4px 2px;
-    max-height: 40%;
-  }
-
+  // The records in hand. A long set scrolls here without a bar of its own.
   .db-selection-toolbar__list {
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: 2px 0;
+    margin: 0;
+    padding: 0 0 6px;
+    max-height: 168px;
     overflow-y: auto;
-    border-top: 1px solid var(--tt-border-color);
-    border-bottom: 1px solid var(--tt-border-color);
+    scrollbar-width: none;
+    border: 0;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
@@ -382,13 +378,13 @@ button.db-selection-toolbar__pick {
   width: 100%;
   height: auto;
   min-height: 0;
-  padding: 4px 7px;
+  padding: 5px 8px;
   border: 0;
-  border-radius: var(--tt-radius-sm);
+  border-radius: 6px;
   background: transparent;
   color: var(--tt-text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -401,21 +397,18 @@ button.db-selection-toolbar__pick {
 
   > span:last-child:not(:first-child) {
     margin-left: auto;
-    font-size: 11.5px;
+    font-size: 12.5px;
     color: var(--tt-text-secondary, rgba(120, 119, 116, 1));
     white-space: nowrap;
   }
 
   &:hover {
-    background: var(--tt-gray-light-a-100, rgba(0, 0, 0, 0.04));
+    background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
   }
 
-  .dark &:hover {
-    background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.06));
-  }
-
+  // Which one is in hand: a quiet fill, not the selection's own colour.
   &[data-on] {
-    background: var(--tt-selection-color);
+    background: color-mix(in srgb, var(--tt-text-primary) 9%, transparent);
   }
 
   &--all {

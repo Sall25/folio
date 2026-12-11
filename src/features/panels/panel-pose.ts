@@ -29,13 +29,13 @@ export const RESTING: PanelPose = {
   edge: "right",
   x: 0,
   y: 96,
-  width: 252,
+  width: 360,
   height: 420,
 };
 
 /** What a panel may be stretched to, so it can always be caught again. */
 export const PANEL_LIMITS = {
-  minWidth: 220,
+  minWidth: 300,
   maxWidth: 560,
   minHeight: 180,
   maxHeight: 900,
@@ -70,7 +70,15 @@ function clean(held: Partial<PanelPose>): PanelPose {
         : RESTING.edge,
     x: typeof held.x === "number" ? held.x : RESTING.x,
     y: typeof held.y === "number" ? held.y : RESTING.y,
-    width: typeof held.width === "number" ? held.width : RESTING.width,
+    // Kept inside what it may be stretched to, so one left narrower than
+    // today's smallest comes back at the smallest.
+    width:
+      typeof held.width === "number"
+        ? Math.min(
+            PANEL_LIMITS.maxWidth,
+            Math.max(PANEL_LIMITS.minWidth, held.width),
+          )
+        : RESTING.width,
     height: typeof held.height === "number" ? held.height : RESTING.height,
   };
 }

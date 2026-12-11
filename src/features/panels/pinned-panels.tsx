@@ -5,6 +5,7 @@ import { useChatRoom } from "src/hooks/use-chat";
 import { RoomContent } from "../chat/chat-room-view";
 import { Panel } from "./panel";
 import { panelPose, setPanelPose } from "./panel-pose";
+import { PanelRoom } from "./panel-room-host";
 import { PanelStacks } from "./panel-stacks";
 import { panelIdOf, renamePin, unpin, usePins, type Pin } from "./pins";
 import "./panel.scss";
@@ -45,6 +46,8 @@ export function PinnedPanels() {
     <>
       {/* The columns the tabs go in, one a side. */}
       <PanelStacks />
+      {/* The room they take out of the page. */}
+      <PanelRoom />
       {pins.map((pin) => (
         <PinnedPanel key={panelIdOf(pin)} pin={pin} pins={pins} />
       ))}
