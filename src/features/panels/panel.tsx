@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -77,12 +77,14 @@ export function Panel({
   const docked = !pose.collapsed && pose.edge === "right" && !gestures.moving;
   const tabbed = pose.collapsed && edge === "right";
   const { width } = pose;
-  useEffect(() => {
+  // Before the first paint, so the page starts making room in the very
+  // frame the panel appears, not one frame after it.
+  useLayoutEffect(() => {
     if (docked) claimDocked(id, width);
     else releaseDocked(id);
     return () => releaseDocked(id);
   }, [docked, id, width]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (tabbed) claimTab(id);
     else releaseTab(id);
     return () => releaseTab(id);

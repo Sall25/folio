@@ -1,6 +1,11 @@
 // A panel: the box, its grip, its handles, and the tab it leaves behind.
 // What it holds brings its own styles; none of them are here.
 
+// One timing for everything that moves when a panel docks or leaves: the
+// card sliding, the page's area giving up its margin, the column sliding to
+// where it will sit. Different ones were why they never moved together.
+$panel-move: 150ms ease;
+
 .folio-panel {
   // What the card and whatever sits in it are filled with.
   --folio-panel-bg: var(--tt-gray-light-50);
@@ -43,6 +48,15 @@
   &[data-dock="left"] {
     left: 8px;
     right: auto;
+  }
+
+  // Docking slides it in from its side, in step with the page.
+  &[data-dock="right"]:not([data-moving]) {
+    animation: folio-panel-dock-right $panel-move;
+  }
+
+  &[data-dock="left"]:not([data-moving]) {
+    animation: folio-panel-dock-left $panel-move;
   }
 
   // Carried: no animation under the pointer, and above everything.
@@ -263,6 +277,30 @@ button.folio-panel-tab {
   }
 }
 
+@keyframes folio-panel-dock-right {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes folio-panel-dock-left {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-100% - 24px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @keyframes folio-panel-in {
   from {
     opacity: 0;
@@ -276,8 +314,17 @@ button.folio-panel-tab {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .folio-panel {
+  .folio-panel,
+  .folio-panel[data-dock]:not([data-moving]) {
     animation: none;
+  }
+
+  body .simple-editor-main {
+    transition: none;
+  }
+
+  html[data-panel-settling] .editor-column {
+    transition: none;
   }
 }
 
@@ -343,7 +390,21 @@ button.folio-panel-tab--stacked {
 // it instead of over it.
 body .simple-editor-main {
   margin-right: var(--folio-panel-push, 0px);
-  transition: margin-right 0.2s ease;
+  transition: margin-right $panel-move;
+}
+
+// The column's offset from the left, as a length, so it can slide: a plain
+// custom property changes in one step. Only while a panel is arriving or
+// leaving (panel-room-host.tsx) — a window being dragged narrower should
+// not lag behind itself.
+@property --block-margin-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+html[data-panel-settling] .editor-column {
+  transition: --block-margin-left $panel-move;
 }
 
 @media (max-width: 640px) {

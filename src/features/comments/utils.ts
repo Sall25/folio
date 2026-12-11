@@ -46,6 +46,14 @@ export function useNotifyMentions() {
             ? `${person.name} mentioned you in a comment · ${page}`
             : `${person.name} mentioned you in a comment`,
           message: quote || `${person.name} mentioned you in a comment.`,
+          i18nKey: page
+            ? "notif.commentMention.titleIn"
+            : "notif.commentMention.title",
+          i18nParams: {
+            who: person.name,
+            page,
+            ...(quote ? {} : { _message: "notif.commentMention.message" }),
+          },
           recipientId: personId,
           dedupKey: `comment-mention:${commentId}:${personId}`,
           sourcePageId: activePageId ?? undefined,

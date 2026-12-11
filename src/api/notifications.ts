@@ -36,6 +36,10 @@ export interface NotificationRecord {
   mentionId: string | null;
   mentionLabel: string | null;
   dedupKey: string | null;
+  /** The title's translation key and what goes in it (see
+   *  features/inbox/notification/notification-text.ts). */
+  i18nKey?: string | null;
+  i18nParams?: Record<string, unknown> | null;
   createdAt: number;
 }
 
@@ -79,6 +83,8 @@ export function makeNotification(input: {
   mentionId?: string | null;
   mentionLabel?: string | null;
   dedupKey?: string | null;
+  i18nKey?: string | null;
+  i18nParams?: Record<string, unknown> | null;
 }): NotificationRecord {
   return {
     id: newId(),
@@ -95,6 +101,8 @@ export function makeNotification(input: {
     mentionId: input.mentionId ?? null,
     mentionLabel: input.mentionLabel ?? null,
     dedupKey: input.dedupKey ?? null,
+    i18nKey: input.i18nKey ?? null,
+    i18nParams: input.i18nParams ?? null,
     createdAt: Date.now(),
   };
 }

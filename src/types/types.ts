@@ -1194,6 +1194,11 @@ export interface Notification {
   mentionId?: string;
   targetNodeId?: string;
   sourceRoomId?: string;
+  /** What the title is made of, so it can be written in the language of
+   *  whoever reads it: its translation key, and what goes in it. Older
+   *  notifications have neither, and are shown as they were stored. */
+  i18nKey?: string;
+  i18nParams?: Record<string, unknown>;
 }
 
 export interface NotificationContextValue {

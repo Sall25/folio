@@ -54,6 +54,8 @@ const JSONB_PASSTHROUGH = new Set([
   "views",
   "savedViews",
   "rowTemplates",
+  "i18nParams",
+  "i18n_params",
 ]);
 
 const toSnake = (s: string) =>

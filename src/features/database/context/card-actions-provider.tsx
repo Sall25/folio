@@ -187,6 +187,8 @@ export function CardActionsProvider({ children }: { children: ReactNode }) {
             who: me?.name || t("database.askToLook.someone"),
           }),
           message: name,
+          i18nKey: "database.askToLook.notifTitle",
+          i18nParams: { who: me?.name },
           sourcePageId: recordId,
           sourcePageTitle: name,
           mentionId: recordId,

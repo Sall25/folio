@@ -108,6 +108,12 @@ export const CommentCard = ({
         type: "comment-mention", // reuse the comment notification type
         title: "Reaction on your comment",
         message: `${resolveName(person.id)} reacted ${emoji} to your comment.`,
+        i18nKey: "notif.reaction.title",
+        i18nParams: {
+          who: resolveName(person.id),
+          emoji,
+          _message: "notif.reaction.message",
+        },
         recipientId: authorId,
         dedupKey: `reaction:${commentId}:${person.id}:${emoji}`,
         sourcePageId: pageId,

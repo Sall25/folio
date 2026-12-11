@@ -37,6 +37,7 @@ import { calculateSidebarWidth } from "src/lib/utils";
 import { StarIcon } from "src/components/tiptap-icons";
 import { useSearch } from "./search/search-context";
 import { HomeToolbar } from "../home/home-toolbar";
+import { InvitationPill } from "../inbox/invitation-pill/invitation-pill";
 import { requestTeamspaceMove } from "../pages/teamspace-move";
 import { isPageWindow } from "../desktop/page-window/page-window";
 
@@ -280,6 +281,7 @@ export const DesktopToolbarContent = ({ view }: ContentProps) => {
       <Spacer />
 
       <ToolbarGroup>
+        <InvitationPill />
         {view === "page" && <PinTopSlot />}
         <ToolbarPresence />
 
@@ -325,6 +327,7 @@ export const TabletToolbarContent = ({ view }: ContentProps) => {
       <Spacer />
 
       <ToolbarGroup>
+        <InvitationPill compact />
         <ToolbarPresence max={2} />
         {view !== "home" && activePage && (
           <>
@@ -360,6 +363,7 @@ export const MobileToolbarContent = ({ view }: ContentProps) => {
       <Spacer />
 
       <ToolbarGroup>
+        <InvitationPill compact />
         <ToolbarPresence max={1} />
         <SyncStatus compact />
         {view === "page" && (

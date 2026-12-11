@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Notification, NotificationType } from "src/types";
 
 import "./notification-bell.scss";
+// The invitations in the list are the inbox's own, with its styles.
+import "../inbox-panel/inbox-panel.scss";
 import {
   Card,
   CardBody,
@@ -18,6 +21,10 @@ import {
 import { Bell } from "src/components/icons";
 import { useNotifications } from "./notification-context";
 import { useOpenNotification } from "../inbox-panel/use-open-notification";
+import { WorkspaceInvites } from "../inbox-panel/workspace-invites";
+import { TeamspaceInvites } from "../inbox-panel/teamspace-invites";
+import { formatRelativeTime } from "src/utils/format-relative";
+import { usePendingInvitations } from "./use-invitations";
 
 // ── Icons (inline SVG, no extra dep) ──────────────────────────────────────
 function BellIcon() {
@@ -111,23 +118,17 @@ function typeIcon(type: NotificationType) {
   return <CalendarIcon />;
 }
 
-function relativeTime(date: Date): string {
-  const diff = Date.now() - date.getTime();
-  const secs = Math.floor(diff / 1000);
-  if (secs < 60) return "just now";
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
 // ── Component ─────────────────────────────────────────────────────────────
 
 export function NotificationBell() {
+  const { t, i18n } = useTranslation();
   // Already scoped to this workspace and to your notification settings.
   const { notifications, unreadCount, markAllRead, dismiss, dismissAll } =
     useNotifications();
+  // An invitation is too important to wait for the right workspace: it is
+  // here, and counted, wherever you are.
+  const invitations = usePendingInvitations();
+  const badge = unreadCount + invitations.length;
   const [open, setOpen] = useState(false);
   // Same handler as the inbox; closes the popover once it navigates.
   const openNotification = useOpenNotification(() => setOpen(false));
@@ -139,12 +140,16 @@ export function NotificationBell() {
           <Button
             variant="ghost"
             className="notif-bell-btn"
-            aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+            aria-label={
+              badge > 0
+                ? `${t("notif.bell.title")}, ${badge}`
+                : t("notif.bell.title")
+            }
           >
             <Bell className="tiptap-button-icon" />
-            {unreadCount > 0 && (
+            {badge > 0 && (
               <span className="notif-badge" aria-hidden="true">
-                {unreadCount > 99 ? "99+" : unreadCount}
+                {badge > 99 ? "99+" : badge}
               </span>
             )}
           </Button>
@@ -153,18 +158,18 @@ export function NotificationBell() {
           <Card
             className="notif-dropdown"
             role="dialog"
-            aria-label="Notifications"
+            aria-label={t("notif.bell.title")}
           >
             {/* Header */}
             <CardHeader className="notif-header">
-              <h3>Notifications</h3>
+              <h3>{t("notif.bell.title")}</h3>
               <div className="notif-header-actions">
                 {unreadCount > 0 && (
                   <button
                     className="notif-action-btn"
                     onClick={() => markAllRead()}
                   >
-                    Mark all read
+                    {t("inbox.markAllRead")}
                   </button>
                 )}
                 {notifications.length > 0 && (
@@ -172,7 +177,7 @@ export function NotificationBell() {
                     className="notif-action-btn"
                     onClick={() => dismissAll()}
                   >
-                    Clear all
+                    {t("notif.bell.clearAll")}
                   </button>
                 )}
               </div>
@@ -180,10 +185,12 @@ export function NotificationBell() {
 
             {/* List */}
             <CardBody className="notif-list" role="list">
-              {notifications.length === 0 ? (
+              <WorkspaceInvites onDone={() => setOpen(false)} />
+              <TeamspaceInvites onDone={() => setOpen(false)} />
+              {notifications.length === 0 && invitations.length === 0 ? (
                 <CardGroupLabel className="notif-empty">
                   <BellIcon />
-                  <span>No notifications yet</span>
+                  <span>{t("inbox.empty")}</span>
                 </CardGroupLabel>
               ) : (
                 notifications.map((n: Notification) => (
@@ -204,7 +211,11 @@ export function NotificationBell() {
                       <div className="notif-title">{n.title}</div>
                       <div className="notif-message">{n.message}</div>
                       <div className="notif-time">
-                        {relativeTime(n.timestamp)}
+                        {formatRelativeTime(
+                          n.timestamp.getTime(),
+                          t,
+                          i18n.language,
+                        )}
                       </div>
                     </div>
 
@@ -217,7 +228,7 @@ export function NotificationBell() {
                     <Button
                       variant="ghost"
                       className="notif-dismiss"
-                      aria-label="Dismiss notification"
+                      aria-label={t("notif.bell.dismiss")}
                       onClick={(e) => {
                         e.stopPropagation();
                         dismiss(n.id);

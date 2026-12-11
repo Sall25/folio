@@ -152,6 +152,20 @@ export function useDatabaseDateReminders() {
                 : daysLeft === 1
                   ? t("database.reminder.tomorrow", vars)
                   : t("database.reminder.inDays", vars),
+            i18nKey: "database.reminder.title",
+            i18nParams: {
+              property: prop.name,
+              // Empty for a row with no title: said as "Untitled" in the
+              // reader's language by the text it goes into.
+              title: row.title || "",
+              count: daysLeft,
+              _message:
+                daysLeft === 0
+                  ? "database.reminder.today"
+                  : daysLeft === 1
+                    ? "database.reminder.tomorrow"
+                    : "database.reminder.inDays",
+            },
             dedupKey: key,
             sourcePageId: row.id,
             sourcePageTitle: row.title || undefined,

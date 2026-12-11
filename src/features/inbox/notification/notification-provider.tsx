@@ -16,12 +16,14 @@ import {
   type NotificationRecord,
 } from "src/api/notifications";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { queryKeys } from "src/lib/queryKeys";
 import { supabase } from "src/api/supabase-client";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { usePagesBase } from "src/hooks/use-pages";
 import { useChatRooms } from "src/hooks/use-chat";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
+import { localizeNotification } from "./notification-text";
 import {
   NotificationActionsContext,
   NotificationStateContext,
@@ -47,6 +49,8 @@ function recordToNotification(r: RecordWithRoom): Notification {
     mentionId: r.mentionId ?? undefined,
     mentionLabel: r.mentionLabel ?? undefined,
     sourceRoomId: r.sourceRoomId ?? undefined,
+    i18nKey: r.i18nKey ?? undefined,
+    i18nParams: r.i18nParams ?? undefined,
   };
 }
 
@@ -65,6 +69,8 @@ interface NotificationRow {
   mention_id: string | null;
   mention_label: string | null;
   source_room_id: string | null;
+  i18n_key?: string | null;
+  i18n_params?: Record<string, unknown> | null;
 }
 
 function rowToNotification(r: NotificationRow): Notification {
@@ -81,6 +87,8 @@ function rowToNotification(r: NotificationRow): Notification {
     mentionId: r.mention_id ?? undefined,
     mentionLabel: r.mention_label ?? undefined,
     sourceRoomId: r.source_room_id ?? undefined,
+    i18nKey: r.i18n_key ?? undefined,
+    i18nParams: r.i18n_params ?? undefined,
   };
 }
 
@@ -230,6 +238,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         mentionId: payload.mentionId ?? null,
         mentionLabel: payload.mentionLabel ?? null,
         dedupKey: payload.dedupKey ?? null,
+        i18nKey: payload.i18nKey ?? null,
+        i18nParams: payload.i18nParams ?? null,
       });
 
       // Your own (e.g. a reminder) shows right away, under the SAME id the
@@ -256,6 +266,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const { data: pages } = usePagesBase(allPagesLens);
   const { all: rooms, isLoading: roomsLoading } = useChatRooms();
   const settings = person?.notificationSettings;
+  // Written in the language it is read in: the title and message of a
+  // notification that says what it is made of are put together here, so a
+  // change of language reaches the ones already in the list.
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
 
   // A notification can point at a page this device's page list doesn't hold
   // yet: the page was made or shared after the list was fetched (nothing
@@ -308,8 +323,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const here: Notification[] = [];
     const elsewhere: Notification[] = [];
-    for (const n of notifications) {
-      if (settings?.[n.type] === false) continue; // turned off in settings
+    for (const stored of notifications) {
+      if (settings?.[stored.type] === false) continue; // turned off in settings
+      const n = localizeNotification(stored, t, language);
       if (isHere(n)) here.push(n);
       else if (
         n.sourcePageId != null &&
@@ -327,6 +343,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     workspaceId,
     settings,
     refreshed,
+    t,
+    language,
   ]);
 
   const hereRef = useRef(here);

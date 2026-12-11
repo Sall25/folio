@@ -9,12 +9,10 @@ export const RECENT_MS = 60_000;
 /** A burst (a page shared with you and five mentions…) shows this many. */
 export const MAX_AT_ONCE = 3;
 
-export function newNotifications(
-  all: Notification[],
-  shown: Set<string>,
-  startedAt: number,
-): Notification[] {
-  const fresh: Notification[] = [];
+export function newNotifications<
+  T extends Pick<Notification, "id" | "read" | "timestamp">,
+>(all: T[], shown: Set<string>, startedAt: number): T[] {
+  const fresh: T[] = [];
   for (const n of all) {
     if (shown.has(n.id)) continue;
     shown.add(n.id);

@@ -33,6 +33,8 @@ export function useAssignNotifications() {
             who: me?.name || t("database.askToLook.someone"),
           }),
           message: title,
+          i18nKey: "database.assign.notifTitle",
+          i18nParams: { who: me?.name },
           sourcePageId: row.id,
           sourcePageTitle: title,
           mentionId: row.id,

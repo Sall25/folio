@@ -82,21 +82,23 @@ function useColumnPlacement(
       raf = requestAnimationFrame(() => {
         // Without its scrollbar; a side view's margin (peek-toolbar.scss)
         // is handed over so it doesn't move the page (column-placement.ts).
+        // While the panels' margin is still sliding the visible area is
+        // not as wide as it is about to be; the column goes where it will
+        // end up, once, instead of being chased frame by frame.
+        const marginRight = parseFloat(getComputedStyle(main).marginRight) || 0;
+        const push =
+          parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue(
+              "--folio-panel-push",
+            ),
+          ) || 0;
         const next = placeColumn({
           mainLeft: main.getBoundingClientRect().left,
           wrapperLeft: wrapper.getBoundingClientRect().left,
-          mainWidth: main.clientWidth,
-          // The panels' share of that margin is not a side view's: it
-          // does move the page (panels/panel-room-host.tsx).
-          peekRoom: Math.max(
-            0,
-            (parseFloat(getComputedStyle(main).marginRight) || 0) -
-              (parseFloat(
-                getComputedStyle(document.documentElement).getPropertyValue(
-                  "--folio-panel-push",
-                ),
-              ) || 0),
-          ),
+          mainWidth: main.clientWidth - Math.max(0, push - marginRight),
+          // The panels' share of that margin is not a side view's: it does
+          // move the page (panels/panel-room-host.tsx).
+          peekRoom: Math.max(0, marginRight - push),
           coveredUntil: dockedSidebarRight(main),
           columnWidth,
           preferred,
@@ -331,6 +333,7 @@ const StableShell = React.memo(function StableShell() {
         </div>
         <div
           ref={editorWrapperRef}
+          className="editor-column"
           style={
             {
               width: isMobile ? "100%" : `calc(100vw)`,

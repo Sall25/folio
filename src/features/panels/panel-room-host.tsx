@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   useEditorLayoutActions,
   useEditorLayoutState,
@@ -9,6 +9,9 @@ import { RAIL_WIDTH, roomPush, useRoomTaken } from "./panel-room";
 
 /** The least the page may be left with before the sidebar gives way. */
 export const MIN_PAGE_WIDTH = 880;
+
+/** A little longer than the slide itself (panel.scss). */
+const SETTLE_MS = 260;
 
 // Making the room.
 //
@@ -26,14 +29,28 @@ export function PanelRoom() {
   const { expandedWidth } = useEditorLayoutTransient();
   const mine = useRef(false);
 
-  useEffect(() => {
+  const first = useRef(true);
+  useLayoutEffect(() => {
     const root = document.documentElement;
+    // The page slides to its new place when a panel arrives or leaves, not
+    // on a first load, and not on every other change of its size.
+    let settle = 0;
+    if (!first.current) {
+      root.setAttribute("data-panel-settling", "");
+      settle = window.setTimeout(
+        () => root.removeAttribute("data-panel-settling"),
+        SETTLE_MS,
+      );
+    }
+    first.current = false;
     root.style.setProperty("--folio-panel-push", `${push}px`);
     root.style.setProperty(
       "--folio-rail-right",
       `${room.tabs > 0 ? RAIL_WIDTH : 0}px`,
     );
     return () => {
+      window.clearTimeout(settle);
+      root.removeAttribute("data-panel-settling");
       root.style.removeProperty("--folio-panel-push");
       root.style.removeProperty("--folio-rail-right");
     };

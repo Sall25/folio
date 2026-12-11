@@ -8,6 +8,11 @@ import { notifyPageMentionAll } from "src/api/mention-all";
 // if the mention leaves the screen first (the page is closed…).
 const MENTION_DELAY_MS = 8000;
 
+/** "2026-12-04": the calendar day as the person sees it, so a reminder keeps
+ *  its date whatever the timezone (toISOString would shift it). */
+const localDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 // PATCHED useMentionNotification — user mentions now target the MENTIONED
 // PERSON as recipient (so it lands in THEIR bell, cross-user), with a DB-level
 // dedupKey. Date reminders stay self-directed (no recipientId → defaults to the
@@ -57,6 +62,9 @@ export function useMentionNotification({
   /** "Reminder due today · Lab report", so the list says where. */
   const inPage = (title: string) =>
     sourcePageTitle ? `${title} · ${sourcePageTitle}` : title;
+  /** The same title's key, for the one that says where. */
+  const reminderKey = (kind: string) =>
+    sourcePageTitle ? `notif.reminder.${kind}In` : `notif.reminder.${kind}`;
 
   // ── User mention → notify the MENTIONED PERSON ──────────────────────────
   useEffect(() => {
@@ -72,12 +80,21 @@ export function useMentionNotification({
     const send = () => {
       if (sent) return;
       sent = true;
+      const said = quote() || firstQuote;
       addNotification({
         type: "user-mention",
         title: authorName
           ? `${authorName} mentioned you in ${page}`
           : `You were mentioned in ${page}`,
-        message: quote() || firstQuote || `You were mentioned in ${page}.`,
+        message: said || `You were mentioned in ${page}.`,
+        // The sentence is theirs, kept as it is; the title (and the message
+        // when there is no sentence) is written in the reader's language.
+        i18nKey: authorName ? "notif.mention.title" : "notif.mention.titleAnon",
+        i18nParams: {
+          who: authorName,
+          page: sourcePageTitle,
+          ...(said ? {} : { _message: "notif.mention.message" }),
+        },
         recipientId: mentionId,
         dedupKey: key,
         mentionId,
@@ -123,6 +140,12 @@ export function useMentionNotification({
             day: "numeric",
             year: "numeric",
           })} is past due.`,
+        i18nKey: reminderKey("overdue"),
+        i18nParams: {
+          page: sourcePageTitle,
+          iso: localDay(d),
+          ...(quote() ? {} : { _message: "notif.reminder.overdue.message" }),
+        },
         dedupKey: key,
         mentionId,
         mentionLabel,
@@ -138,6 +161,12 @@ export function useMentionNotification({
         type: "date-due",
         title: inPage("Reminder due today"),
         message: quote() || `Your reminder for today is due.`,
+        i18nKey: reminderKey("today"),
+        i18nParams: {
+          page: sourcePageTitle,
+          iso: localDay(d),
+          ...(quote() ? {} : { _message: "notif.reminder.today.message" }),
+        },
         dedupKey: key,
         mentionId,
         mentionLabel,
@@ -153,6 +182,12 @@ export function useMentionNotification({
         type: "date-due",
         title: inPage("Reminder due tomorrow"),
         message: quote() || `You have a reminder set for tomorrow.`,
+        i18nKey: reminderKey("tomorrow"),
+        i18nParams: {
+          page: sourcePageTitle,
+          iso: localDay(d),
+          ...(quote() ? {} : { _message: "notif.reminder.tomorrow.message" }),
+        },
         dedupKey: key,
         mentionId,
         mentionLabel,
@@ -196,6 +231,14 @@ export function useMentionNotification({
               (remind === "on_day"
                 ? `Reminder for ${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
                 : `${remindLabels[remind]} reminder for ${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`),
+            i18nKey: reminderKey("remind"),
+            i18nParams: {
+              page: sourcePageTitle,
+              iso: localDay(d),
+              ...(quote()
+                ? {}
+                : { _message: `notif.reminder.remind.${remind}` }),
+            },
             dedupKey: key,
             mentionId,
             mentionLabel,

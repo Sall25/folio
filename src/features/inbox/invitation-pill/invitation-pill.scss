@@ -1,0 +1,104 @@
+// The invitation in the toolbar: a tinted pill, then a Join button.
+.invitation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 2.25rem;
+  margin-right: 0.5rem;
+  padding: 0 0.35rem 0 0.4rem;
+  border-radius: 10px;
+  border: 1px solid
+    color-mix(in srgb, var(--tt-brand-color-500) 35%, var(--tt-border-color));
+  background: color-mix(
+    in srgb,
+    var(--tt-brand-color-500) 10%,
+    var(--tt-bg-color)
+  );
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-size: 0.8125rem;
+  color: var(--tt-theme-text);
+
+  // The envelope in a tinted disc, like a notification's leading icon.
+  &__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--tt-brand-color-500);
+    color: #fff;
+  }
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    b {
+      font-weight: 600;
+    }
+  }
+
+  &__hide {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 1;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+  }
+}
+
+.invitation-pill__join {
+  flex: none;
+  height: 1.625rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tt-brand-color-500);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--tt-brand-color-600, var(--tt-brand-color-500));
+    filter: brightness(1.08);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  // Tablet and phone: just the button, in the pill's tint.
+  &--compact {
+    max-width: 10rem;
+    margin-right: 0.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// Narrow windows: the message gives way, the button stays.
+@media (max-width: 1180px) {
+  .invitation-pill__text {
+    display: none;
+  }
+  .invitation-pill {
+    padding-left: 0.4rem;
+  }
+}

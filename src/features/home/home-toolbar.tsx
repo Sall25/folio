@@ -20,8 +20,10 @@ import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { DynamicIcon } from "../pages/cover/dynamic-icon";
 import { PageItemIcon } from "../pages/page-item/page-item-icon";
+import { InvitationPill } from "../inbox/invitation-pill/invitation-pill";
 import { useHomeActions } from "./use-home-actions";
 import { useSpaceAccent } from "../shell/space-accent/space-accent";
+import { isDesktopApp } from "src/lib/desktop";
 import "./home-toolbar.scss";
 
 // The app toolbar on the home view: Home / teamspace / today's date on the
@@ -29,6 +31,8 @@ import "./home-toolbar.scss";
 // sidebar's search bar.
 //   • `leading`: what the shell puts first (the sidebar toggle when collapsed).
 //   • tablet / mobile: no date, icon-only buttons.
+//   • the desktop app: just "Home" (and the teamspace): its Home shows the
+//     date and the actions itself (desktop-home.tsx).
 export function HomeToolbar({
   leading,
   size = "desktop",
@@ -37,21 +41,24 @@ export function HomeToolbar({
   size?: "desktop" | "tablet" | "mobile";
 }) {
   const compact = size !== "desktop";
+  // The desktop app's own Home (not on a phone-sized window).
+  const desktopHome = isDesktopApp && size !== "mobile";
   // Inside a teamspace, New page wears its colour.
   const accent = useSpaceAccent();
   return (
     <>
       <ToolbarGroup className="home-toolbar__side">
         {leading}
-        <HomeCrumbs showDate={!compact} />
+        <HomeCrumbs showDate={!compact && !desktopHome} />
       </ToolbarGroup>
       <Spacer />
       <ToolbarGroup
         className={`home-toolbar__side home-toolbar__actions${compact ? " home-toolbar__actions--compact" : ""}${accent ? ` ${accent.className}` : ""}`}
         style={accent?.style}
       >
+        <InvitationPill compact={compact} />
         <HomePresence />
-        <HomeActions compact={compact} />
+        {!desktopHome && <HomeActions compact={compact} />}
       </ToolbarGroup>
     </>
   );
