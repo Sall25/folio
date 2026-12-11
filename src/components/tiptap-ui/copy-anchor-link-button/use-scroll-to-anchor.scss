@@ -1,10 +1,18 @@
-/* globals.css or your editor stylesheet */
+// While a link to a block scrolls to it: leave room above it, so it does not
+// sit under the toolbar.
+.anchor-target {
+  scroll-margin-top: 96px;
+}
+
 .anchor-highlight {
-  animation: anchor-flash 1.5s ease-out forwards;
-  background-color: var(--tt-selection-color);
+  animation: anchor-flash 1.8s ease-out forwards;
 }
 
 @keyframes anchor-flash {
-  0%   { background-color: rgb(254 240 138 / 0.6); } /* yellow-200 */
-  100% { background-color: transparent; }
+  0% {
+    background-color: rgb(254 240 138 / 0.6); /* yellow-200 */
+  }
+  100% {
+    background-color: transparent;
+  }
 }

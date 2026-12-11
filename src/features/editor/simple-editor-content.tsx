@@ -25,6 +25,7 @@ import { useRecordPropertyPanel } from "../database/record-property-panel/use-re
 import { useEditorSync } from "./context/editor-sync-context";
 import { EditorBodySkeleton } from "../shell/skeletons";
 import { usePageComment } from "../comments/page-comment-node/use-page-comment";
+import { useScrollToAnchor } from "src/components/tiptap-ui/copy-anchor-link-button/use-scroll-to-anchor";
 import { DiscussionPane } from "src/features/comments/discussion-pane";
 import { CommentThreadPopover } from "src/features/comments/components/comment-thread-popover";
 import { useSyncThreadsToEditor } from "src/features/comments/hooks/use-sync-threads-to-editor";
@@ -168,6 +169,8 @@ const EditorContentMemo = React.memo(function EditorContentMemo({
 
   useRecordPropertyPanel(editor, activePage ?? null);
   usePageComment(editor, activePage ?? null);
+  // A link to a block (#id) scrolls to it once the page's content is there.
+  useScrollToAnchor({ editor, pageKey: activePage?.id ?? null });
 
   if (unavailableOffline && !editor) return <UnavailableOffline />;
   if (stalled && !editor)
