@@ -665,7 +665,8 @@
       "teamspace": "Teamspace",
       "inPage": "In page",
       "date": "Date"
-    }
+    },
+    "otherWorkspacesFailed": "Couldn't search your other workspaces."
   },
   "done": "Done",
   "recents": {
@@ -974,6 +975,7 @@
     "teamspaces": "Teamspaces",
     "notBuilt": "This section isn’t built yet.",
     "modalAria": "Workspace settings",
+    "searchSettings": "Search settings",
     "closeAria": "Close",
     "getUnlimitedAi": "Get unlimited AI",
     "appearanceNames": {

@@ -528,7 +528,8 @@
       "teamspace": "Espace d'équipe",
       "inPage": "Dans la page",
       "date": "Date"
-    }
+    },
+    "otherWorkspacesFailed": "Impossible de rechercher dans vos autres espaces de travail."
   },
   "done": "Terminé",
   "recents": {
@@ -906,6 +907,7 @@
     "teamspaces": "Espaces d'équipe",
     "notBuilt": "Cette section n’est pas encore disponible.",
     "modalAria": "Paramètres de l’espace de travail",
+    "searchSettings": "Rechercher dans les paramètres",
     "closeAria": "Fermer",
     "getUnlimitedAi": "Passer à l’IA illimitée",
     "appearanceNames": {

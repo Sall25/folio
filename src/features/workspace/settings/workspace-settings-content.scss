@@ -15,8 +15,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 14px 2px;
+  gap: 32px;
+  padding: 12px 2px;
 
  
 
@@ -29,13 +29,13 @@
 
   &__label {
     font-size: 14px;
-    font-weight: 500;
-    color: var(--tt-text-color);
+    font-weight: 600;
+    color: var(--tt-text-primary, var(--tt-text-color));
   }
 
   &__desc {
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.45;
     color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent));
   }
 
@@ -53,8 +53,9 @@
 // ── Toggle ────────────────────────────────────────────────────────────────
 .ws-toggle {
   position: relative;
-  width: 36px;
-  height: 20px;
+  flex: none;
+  width: 40px;
+  height: 22px;
   border-radius: 999px;
   border: none;
   cursor: pointer;
@@ -75,27 +76,28 @@
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #fff;
     transition: transform 0.15s ease;
   }
 
   &.is-on &__thumb {
-    transform: translateX(16px);
+    transform: translateX(18px);
   }
 }
 
 // ── Select ────────────────────────────────────────────────────────────────
 .ws-select {
   appearance: none;
-  font-size: 13px;
-  color: var(--tt-text-color);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--tt-text-primary, var(--tt-text-color));
   background: var(--tt-bg-color);
-  border: 0.5px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-md, 6px);
-  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 8px;
+  padding: 6px 30px 6px 12px;
   cursor: pointer;
 
   // caret

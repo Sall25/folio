@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Sparkles, X } from "src/components/icons";
+import { ChevronLeft, Search, Sparkles, X } from "src/components/icons";
 import {
   DEFAULT_SETTINGS_NAV,
   type SettingsNavItem,
@@ -81,6 +81,20 @@ export function WorkspaceSettingsModal({
     if (open) setMobileShowContent(false);
   }, [open]);
 
+  // "Search settings": narrows the nav to the items whose name matches.
+  const [navQuery, setNavQuery] = useState("");
+  const q = navQuery.trim().toLowerCase();
+  const shownNav = q
+    ? nav
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((item) =>
+            (item.label ?? t(item.labelKey)).toLowerCase().includes(q),
+          ),
+        }))
+        .filter((section) => section.items.length > 0)
+    : nav;
+
   const select = (id: string) => {
     onSelect?.(id);
     if (activeId === undefined) setInternalActive(id);
@@ -160,8 +174,19 @@ export function WorkspaceSettingsModal({
             </div>
           </div>
 
+          <label className="ws-settings__nav-search">
+            <Search size={15} />
+            <input
+              type="text"
+              value={navQuery}
+              placeholder={t("settings.searchSettings")}
+              aria-label={t("settings.searchSettings")}
+              onChange={(e) => setNavQuery(e.target.value)}
+            />
+          </label>
+
           <div className="ws-settings__nav-scroll">
-            {nav.map((section, i) => (
+            {shownNav.map((section, i) => (
               <div
                 className="ws-settings__nav-section"
                 key={section.label ?? section.labelKey ?? i}

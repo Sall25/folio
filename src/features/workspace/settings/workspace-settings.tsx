@@ -33,15 +33,7 @@ const TEAMSPACE_IDS = new Set([TS_GENERAL, TS_MEMBERS]);
 const WORKSPACE_IDS = new Set(WORKSPACE_NAV_SECTION.items.map((i) => i.id));
 // Workspace panes only its owner can change. Hidden for everyone else, who
 // keep Teamspaces and People.
-const OWNER_ONLY_IDS = new Set([
-  "settings",
-  "sites",
-  "security",
-  "identity",
-  "connections",
-  "import",
-  "billing",
-]);
+const OWNER_ONLY_IDS = new Set(["settings"]);
 
 // activeId → content pane. Plug the rest in as they land on this branch.
 function SettingsPane({

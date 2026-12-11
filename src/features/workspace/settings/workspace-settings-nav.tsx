@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 import {
   Bell,
-  CreditCard,
-  Download,
-  Fingerprint,
   LayoutGrid,
   Link2,
-  Monitor,
   Settings,
-  Shield,
   SlidersHorizontal,
   UserCircle,
   Users,
@@ -79,36 +74,6 @@ export const WORKSPACE_NAV_SECTION: SettingsNavSection = {
       id: "people",
       labelKey: "settings.items.people",
       icon: <Users size={16} />,
-    },
-    {
-      id: "sites",
-      labelKey: "settings.items.sites",
-      icon: <Monitor size={16} />,
-    },
-    {
-      id: "security",
-      labelKey: "settings.items.security",
-      icon: <Shield size={16} />,
-    },
-    {
-      id: "identity",
-      labelKey: "settings.items.identity",
-      icon: <Fingerprint size={16} />,
-    },
-    {
-      id: "connections",
-      labelKey: "settings.items.connections",
-      icon: <Link2 size={16} />,
-    },
-    {
-      id: "import",
-      labelKey: "settings.items.import",
-      icon: <Download size={16} />,
-    },
-    {
-      id: "billing",
-      labelKey: "settings.items.billing",
-      icon: <CreditCard size={16} />,
     },
   ],
 };

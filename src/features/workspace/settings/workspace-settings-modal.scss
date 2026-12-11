@@ -34,15 +34,15 @@
   position: fixed;
   top: 50%;
   left: 50%;
-  width: min(1300px, 100vw);
-  height: min(800px, 90vh);
+  width: min(1440px, 94vw);
+  height: min(880px, 92vh);
   transform: translate(-50%, -50%);
   display: flex;
   overflow: hidden;
   background: var(--tt-card-bg-color, var(--tt-bg-color));
   border: 1px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-md, 12px);
-  box-shadow: var(--tt-shadow-elevated-md, 0 16px 48px rgba(0, 0, 0, 0.24));
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32);
   animation: ws-dialog-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -59,15 +59,46 @@
 
 // ── Left nav ──────────────────────────────────────────────────────────
 .ws-settings__nav {
-  width: 240px;
+  width: 252px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--tt-bg-subtle, rgba(0, 0, 0, 0.02));
   border-right: 1px solid var(--tt-border-color);
+  background: var(--tt-bg-subtle, rgba(0, 0, 0, 0.02));
 
   .dark & {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.025);
+  }
+}
+
+// "Search settings" at the top of the nav.
+.ws-settings__nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 8px 10px 2px;
+  padding: 0 10px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 8px;
+  background: var(--tt-bg-color);
+  color: var(--tt-text-secondary);
+  cursor: text;
+
+  &:focus-within {
+    border-color: var(--tt-brand-color-500, #2b7fff);
+  }
+
+  input {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--tt-text-primary);
+
+    &::placeholder {
+      color: var(--tt-text-secondary);
+    }
   }
 }
 
@@ -122,7 +153,7 @@
 .ws-settings__nav-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 8px 8px;
+  padding: 6px 8px 8px;
   // Slim pill like the app's other scroll areas. Only the ::-webkit rules:
   // scrollbar-width / scrollbar-color make Chrome ignore them.
   &::-webkit-scrollbar {
@@ -158,9 +189,10 @@
 }
 
 .ws-settings__nav-label {
-  padding: 6px 8px 4px;
-  font-size: 11px;
+  padding: 8px 10px 4px;
+  font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--tt-text-secondary);
 }
 
@@ -168,14 +200,16 @@
 .ws-nav-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 5px 8px;
+  min-height: 30px;
+  padding: 0 10px;
   border: none;
   background: transparent;
-  border-radius: var(--tt-radius-sm);
+  border-radius: 6px;
   font-family: inherit;
   font-size: 14px;
+  font-weight: 500;
   color: var(--tt-text-color);
   text-align: left;
   cursor: pointer;
@@ -200,7 +234,6 @@
   &.is-active {
     background: var(--tt-bg-hover, rgba(0, 0, 0, 0.07));
     color: var(--tt-text-primary);
-    font-weight: 600;
 
     .ws-nav-item__icon {
       color: var(--tt-text-primary);
@@ -233,14 +266,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 28px 12px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 40px 48px 4px;
   flex-shrink: 0;
 }
 
 .ws-settings__title {
   margin: 0;
-  font-size: 20px;
+  font-size: 28px;
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   color: var(--tt-text-primary);
 }
 
@@ -253,7 +291,7 @@
 .ws-settings__body {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 28px 28px;
+  padding: 8px 0 36px;
   // Slim pill like the app's other scroll areas. Only the ::-webkit rules:
   // scrollbar-width / scrollbar-color make Chrome ignore them.
   &::-webkit-scrollbar {
@@ -281,11 +319,18 @@
 
 }
 
+// The pane's content sits in the same centred column as the title.
+.ws-settings .ws-settings__body > * {
+  max-width: 920px;
+  margin-inline: auto;
+  padding-inline: 48px;
+}
+
 // Close button — top-right of the dialog.
 .ws-settings__close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 14px;
+  right: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -323,6 +368,18 @@
   // panel around. Kill the animation here; the base desktop dialog keeps
   // its own.
   animation: none;
+}
+
+.ws-settings--mobile .ws-settings__header {
+  padding: 16px 16px 4px;
+}
+
+.ws-settings--mobile .ws-settings__title {
+  font-size: 22px;
+}
+
+.ws-settings--mobile .ws-settings__body > * {
+  padding-inline: 16px;
 }
 
 .ws-settings--mobile .ws-settings__nav,
