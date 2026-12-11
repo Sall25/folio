@@ -1,3 +1,5 @@
+@use "../suggestion-menu" as sm;
+
 :root {
   --slash-item-border-color: var(--tt-gray-light-100);
   --slash-item-separator-color: var(--tt-gray-light-a-100);
@@ -24,6 +26,7 @@
 }
 
 .slash-menu {
+  @include sm.suggestion-surface;
   /* The Card is now a flex column: [scrolling list] + [pinned footer].
      Scroll moved to .slash-menu__scroll so the footer stays put. */
   display: flex;
@@ -32,22 +35,15 @@
   min-width: 17rem;
   max-width: calc(100vw - 24px);
   max-height: 340px;
-  border-radius: 12px;
   margin: 6px -12px;
   padding: 0 !important;              /* inner regions own their padding now */
   overflow: hidden;        /* clip list + footer to the Card's rounded corners */
 
-  /* Anchor the scale to where the menu "grows from" */
-  transform-origin: top left;
-
-  will-change: opacity, transform;
-  opacity: 0;
+  @include sm.suggestion-enter-from;
   z-index: 400;
 
   &[data-slash-menu-open="true"] {
-    animation:
-      slashFadeIn     150ms linear forwards,
-      slashSlideScale 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    @include sm.suggestion-enter-to;
   }
 
   /* ── scrolling list region ── */
@@ -113,7 +109,7 @@
 
     &:hover,
     &[data-active-state="on"] {
-      background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+      @include sm.suggestion-row-highlight;
     }
   }
 

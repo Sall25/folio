@@ -1,0 +1,37 @@
+// What the "/", "@" and ":" menus share, so they read as one family: the same
+// surface, the same highlighted row and the same entrance. Change it here.
+//
+// (The slashFadeIn / slashSlideScale keyframes live in
+// slash-menu/slash-command-list.scss.)
+
+$suggestion-radius: 12px;
+$suggestion-enter-ms: 150ms;
+$suggestion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+// The menu's own box.
+@mixin suggestion-surface {
+  background: var(--tiptap-card-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: $suggestion-radius;
+  box-shadow: var(--tt-shadow-elevated-md);
+  color: var(--tt-text-primary);
+}
+
+// A row that is hovered or chosen with the keyboard.
+@mixin suggestion-row-highlight {
+  background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+}
+
+// Closed → open. Put the `open` selector on the rule that includes this.
+@mixin suggestion-enter-from {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top left;
+  will-change: opacity, transform;
+}
+
+@mixin suggestion-enter-to {
+  animation:
+    slashFadeIn $suggestion-enter-ms linear forwards,
+    slashSlideScale $suggestion-enter-ms $suggestion-ease forwards;
+}
