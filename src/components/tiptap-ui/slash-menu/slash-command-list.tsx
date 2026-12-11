@@ -8,7 +8,19 @@ import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
 import "./slash-command-list.scss";
 import { useMenuNavigation } from "src/hooks/use-menu-navigation";
 import type { SlashCommand as SlashItem } from "./slash-commands";
-import { Badge } from "src/components/tiptap-ui-primitive/badge";
+
+// The Markdown you could have typed instead, shown at the end of the row.
+const MARKDOWN_HINTS: Record<string, string> = {
+  h1: "#",
+  h2: "##",
+  h3: "###",
+  bulletList: "-",
+  orderedList: "1.",
+  taskList: "[]",
+  quote: '"',
+  codeBlock: "```",
+  separator: "---",
+};
 
 type Props = SuggestionProps<SlashItem> & {
   selectedIndex?: number;
@@ -146,6 +158,7 @@ export default function SlashList(props: Props) {
                   // data-highlighted={highlighted}
                   data-active-state={highlighted ? "on" : "off"}
                   className="slash-item"
+                  title={item.description}
                 >
                   <span
                     className={`slash-item__icon${
@@ -177,28 +190,16 @@ export default function SlashList(props: Props) {
                       </span>
                     )}
                   </span>
+                  {MARKDOWN_HINTS[item.id] && (
+                    <span className="slash-item__hint">
+                      {MARKDOWN_HINTS[item.id]}
+                    </span>
+                  )}
                 </Button>
               )}
             </ButtonGroup>
           );
         })}
-      </div>
-
-      <div className="slash-menu__footer">
-        <Button
-          type="button"
-          className="slash-menu__close"
-          aria-label={t("slash.closeAria")}
-          onMouseDown={(e) => {
-            // preventDefault keeps editor focus so onClose can exit cleanly
-            e.preventDefault();
-            onClose?.();
-          }}
-        >
-          <span className="tiptap-button-text">{t("actions.close")}</span>
-          <Badge>Esc</Badge>
-          {/* <kbd className="slash-menu__kbd">Esc</kbd> */}
-        </Button>
       </div>
     </Card>
   );
