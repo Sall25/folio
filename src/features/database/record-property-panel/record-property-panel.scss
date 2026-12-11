@@ -141,15 +141,37 @@
     }
   }
 }
+// Said beside a value when the records being read do not agree on it.
+.record-prop-panel__mixed {
+  flex: none;
+  margin-right: 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--tt-text-secondary);
+}
+
+// The same rows inside a panel (the selection's): no rule under them, no
+// room after them, and the name stays beside the value however narrow the
+// panel is — it is a column of properties, which is what it is for.
+.record-prop-panel--side {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+
+  .record-prop-panel__row {
+    grid-template-columns: minmax(92px, 132px) minmax(0, 1fr);
+  }
+}
+
 // Narrow: each name above its value instead of beside it.
 @container record-props (max-width: 480px) {
-  .record-prop-panel__row {
+  .record-prop-panel:not(.record-prop-panel--side) .record-prop-panel__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     padding-bottom: 4px;
   }
 
-  .record-prop-panel__label {
+  .record-prop-panel:not(.record-prop-panel--side) .record-prop-panel__label {
     height: 24px;
     font-size: 12px;
   }

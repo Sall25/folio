@@ -10,6 +10,7 @@ import { useDeleteRecords } from "../../hooks/use-delete-records";
 import { removeRecordNodes } from "../../utils/remove-record-nodes";
 import { SelectionCount } from "./selection-count";
 import { PropertyControls } from "./property-controls";
+import { SelectionPropertyRows } from "./selection-property-rows";
 import { DeleteButton } from "./delete-button";
 import { ActionMenu } from "./action-menu";
 import { ClearSelectionButton } from "./clear-selection-button";
@@ -166,64 +167,77 @@ export function SelectionToolbar({
 
   // The rows and the chips, which are the same in either place.
   const contents = (
-      <div className="db-selection-toolbar__row">
-        {/* Fixed left — never scrolls */}
-        <div className="db-selection-toolbar__lead">
-          {!rail && <SelectionCount count={recordIds.length} />}
-          {set && (
-            <button
-              type="button"
-              className="db-selection-toolbar__set"
-              onClick={onDropSet}
-              title={
-                pinned
-                  ? "Pinned to this view — drop it and show every record"
-                  : "Show every record again"
-              }
-            >
-              <ListFilter className="tiptap-button-icon" size={14} />
-              <span>
-                {pinned ? "Pinned" : "Only these"} · {set.length}
-              </span>
-            </button>
-          )}
-        </div>
-        <Separator orientation="vertical" />
+    <div className="db-selection-toolbar__row">
+      {/* Fixed left — never scrolls */}
+      <div className="db-selection-toolbar__lead">
+        {!rail && <SelectionCount count={recordIds.length} />}
+        {set && (
+          <button
+            type="button"
+            className="db-selection-toolbar__set"
+            onClick={onDropSet}
+            title={
+              pinned
+                ? "Pinned to this view — drop it and show every record"
+                : "Show every record again"
+            }
+          >
+            <ListFilter className="tiptap-button-icon" size={14} />
+            <span>
+              {pinned ? "Pinned" : "Only these"} · {set.length}
+            </span>
+          </button>
+        )}
+      </div>
+      <Separator orientation="vertical" />
 
-        {/* Which ones are in hand. Only in the rail: a column is the one
+      {/* Which ones are in hand. Only in the rail: a column is the one
             place with the room to name them, and picking eight records
             across four views is when you stop being sure. */}
-        {rail && records.length > 0 && (
-          <div className="db-selection-toolbar__list">
+      {rail && records.length > 0 && (
+        <div className="db-selection-toolbar__list">
+          <button
+            type="button"
+            className="db-selection-toolbar__pick db-selection-toolbar__pick--all"
+            data-on={focus ? undefined : ""}
+            onClick={() => setFocusId(null)}
+          >
+            <span>All {recordIds.length}</span>
+            <span>{focus ? "" : "editing every one"}</span>
+          </button>
+          {records.map((record) => (
             <button
+              key={record.id}
               type="button"
-              className="db-selection-toolbar__pick db-selection-toolbar__pick--all"
-              data-on={focus ? undefined : ""}
-              onClick={() => setFocusId(null)}
+              className="db-selection-toolbar__pick"
+              data-on={focus === record.id ? "" : undefined}
+              title={record.title || "Untitled"}
+              onClick={() => setFocusId(focus === record.id ? null : record.id)}
             >
-              <span>All {recordIds.length}</span>
-              <span>{focus ? "" : "editing every one"}</span>
+              <span>{record.title || "Untitled"}</span>
             </button>
-            {records.map((record) => (
-              <button
-                key={record.id}
-                type="button"
-                className="db-selection-toolbar__pick"
-                data-on={focus === record.id ? "" : undefined}
-                title={record.title || "Untitled"}
-                onClick={() =>
-                  setFocusId(focus === record.id ? null : record.id)
-                }
-              >
-                <span>{record.title || "Untitled"}</span>
-              </button>
-            ))}
-          </div>
-        )}
+          ))}
+        </div>
+      )}
 
-        {/* Scrollable middle — property chips grow here and scroll when they
+      {/* Scrollable middle — property chips grow here and scroll when they
             overflow, so they never collide with the trailing actions. */}
-        <div className="db-selection-toolbar__scroll">
+      <div className="db-selection-toolbar__scroll">
+        {rail ? (
+          // Read as a record's page reads them. Computed properties are
+          // only meaningful for one record, so they are shown for one.
+          <SelectionPropertyRows
+            properties={
+              focusRecords.length === 1
+                ? properties
+                : properties.filter(
+                    (p) => !READONLY_TYPES.includes(p.config.type),
+                  )
+            }
+            records={focusRecords}
+            onSetValue={onSetValue}
+          />
+        ) : (
           <PropertyControls
             properties={editable}
             records={focusRecords}
@@ -234,64 +248,65 @@ export function SelectionToolbar({
             onSetValue={onSetValue}
             withValues={rail}
           />
-        </div>
-
-        {/* Fixed right — always visible */}
-        <div className="db-selection-toolbar__actions">
-          {recordIds.length > 0 && (
-            <>
-              <Button
-                variant="ghost"
-                tooltip={set ? "Show every record" : "Show only these"}
-                onClick={set ? onDropSet : onlyThese}
-                data-active-state={set ? "on" : "off"}
-              >
-                <ListFilter className="tiptap-button-icon" size={16} />
-              </Button>
-              <Button
-                variant="ghost"
-                tooltip={
-                  pinned
-                    ? "Unpin — the set goes when this tab does"
-                    : "Pin to this view, so it is still here after a reload"
-                }
-                onClick={onPin}
-                data-active-state={pinned ? "on" : "off"}
-              >
-                <Pin className="tiptap-button-icon" size={16} />
-              </Button>
-              <Separator orientation="vertical" />
-            </>
-          )}
-          <Button
-            variant="ghost"
-            tooltip={place === "rail" ? "Put the bar below" : "Put it beside"}
-            onClick={() =>
-              setSelectionBarPlace(place === "rail" ? "float" : "rail")
-            }
-          >
-            {place === "rail" ? (
-              <Rows3 className="tiptap-button-icon" size={16} />
-            ) : (
-              <PanelRight className="tiptap-button-icon" size={16} />
-            )}
-          </Button>
-          <Separator orientation="vertical" />
-          <DeleteButton count={recordIds.length} onDelete={onDeleteSelection} />
-          <Separator orientation="vertical" />
-          <ActionMenu
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            recordIds={recordIds}
-            properties={properties}
-            onSetValue={onSetValue}
-            onDelete={onDelete}
-            onDuplicate={onDuplicate}
-          />
-          <Separator orientation="vertical" />
-          <ClearSelectionButton onClick={onClearSelection} />
-        </div>
+        )}
       </div>
+
+      {/* Fixed right — always visible */}
+      <div className="db-selection-toolbar__actions">
+        {recordIds.length > 0 && (
+          <>
+            <Button
+              variant="ghost"
+              tooltip={set ? "Show every record" : "Show only these"}
+              onClick={set ? onDropSet : onlyThese}
+              data-active-state={set ? "on" : "off"}
+            >
+              <ListFilter className="tiptap-button-icon" size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              tooltip={
+                pinned
+                  ? "Unpin — the set goes when this tab does"
+                  : "Pin to this view, so it is still here after a reload"
+              }
+              onClick={onPin}
+              data-active-state={pinned ? "on" : "off"}
+            >
+              <Pin className="tiptap-button-icon" size={16} />
+            </Button>
+            <Separator orientation="vertical" />
+          </>
+        )}
+        <Button
+          variant="ghost"
+          tooltip={place === "rail" ? "Put the bar below" : "Put it beside"}
+          onClick={() =>
+            setSelectionBarPlace(place === "rail" ? "float" : "rail")
+          }
+        >
+          {place === "rail" ? (
+            <Rows3 className="tiptap-button-icon" size={16} />
+          ) : (
+            <PanelRight className="tiptap-button-icon" size={16} />
+          )}
+        </Button>
+        <Separator orientation="vertical" />
+        <DeleteButton count={recordIds.length} onDelete={onDeleteSelection} />
+        <Separator orientation="vertical" />
+        <ActionMenu
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          recordIds={recordIds}
+          properties={properties}
+          onSetValue={onSetValue}
+          onDelete={onDelete}
+          onDuplicate={onDuplicate}
+        />
+        <Separator orientation="vertical" />
+        <ClearSelectionButton onClick={onClearSelection} />
+      </div>
+    </div>
   );
 
   // Beside the view: a panel like any other, which carries, stretches and

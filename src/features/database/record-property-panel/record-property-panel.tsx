@@ -123,12 +123,14 @@ function AddPropertyRow({ sourceId }: { sourceId: string }) {
   );
 }
 
-function PropertyRow({
+export function PropertyRow({
   prop,
   page,
   value,
   onChange,
   allProperties,
+  mixed = false,
+  comments = true,
 }: {
   prop: DatabaseProperty;
   page: Page;
@@ -136,6 +138,12 @@ function PropertyRow({
   onChange: (v: CellValue) => void;
   /** the whole schema — a rollup resolves its relation through it */
   allProperties: DatabaseProperty[];
+  /** Said beside the value when several records are read at once and do
+   *  not agree: the value shown is then empty, and setting one sets all. */
+  mixed?: boolean;
+  /** Comments on this record's value. Off when the row stands for several
+   *  records, which have no one thread to open. */
+  comments?: boolean;
 }) {
   // The property's own icon when it has one, else its type's.
   const iconName = PROPERTY_TYPE_ICONS[prop.config.type];
@@ -165,6 +173,16 @@ function PropertyRow({
 
   const rendered = (() => {
     switch (prop.config.type) {
+      // The page's own title: not a row on a record's page (it is the
+      // heading), but the selection panel reads it with the rest.
+      case "title":
+        return (
+          <TextCellDisplay
+            value={value as CellValueMap["text"]}
+            onChange={(v) => onChange(v as CellValue)}
+          />
+        );
+
       case "text":
         return (
           <TextCellDisplay
@@ -389,25 +407,30 @@ function PropertyRow({
         <span className="record-prop-panel__label-text">{prop.name}</span>
       </div>
       <div className="record-prop-panel__value-wrapper">
+        {mixed && <span className="record-prop-panel__mixed">Mixed</span>}
         {rendered}
         {/* The count, when there is one; otherwise a bubble on hover. Both
             open the same popover (the stylesheet hides this one when the
             count is there). */}
-        <button
-          type="button"
-          className="record-prop-panel__comment"
-          aria-label="Comment"
-          title="Comment"
-          onClick={() => setCommentsOpen(true)}
-        >
-          <MessageSquareText size={14} aria-hidden />
-        </button>
-        <CellComments
-          recordId={page.id}
-          propertyId={prop.id}
-          open={commentsOpen}
-          onOpenChange={setCommentsOpen}
-        />
+        {comments && (
+          <>
+            <button
+              type="button"
+              className="record-prop-panel__comment"
+              aria-label="Comment"
+              title="Comment"
+              onClick={() => setCommentsOpen(true)}
+            >
+              <MessageSquareText size={14} aria-hidden />
+            </button>
+            <CellComments
+              recordId={page.id}
+              propertyId={prop.id}
+              open={commentsOpen}
+              onOpenChange={setCommentsOpen}
+            />
+          </>
+        )}
       </div>
     </div>
   );
