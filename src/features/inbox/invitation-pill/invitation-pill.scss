@@ -3,6 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: none;
   min-width: 0;
   height: 2.25rem;
   margin-right: 0.5rem;
@@ -33,6 +34,7 @@
 
   &__text {
     min-width: 0;
+    max-width: 24rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

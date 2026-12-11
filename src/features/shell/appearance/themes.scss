@@ -1172,24 +1172,83 @@ html:root[data-theme="midnight"] {
     color: var(--nb-pencil);
   }
 
-  // Navigation: paper tabs down the side, the open one yellow and pulled
-  // out of the stack. They were a row of index tabs along the bottom; the
-  // rows are a column now, so the tab sticks out to the right instead of
-  // up, and keeps its torn-paper edge on the left.
-  .sb-nav .sb-nav-row {
-    border-radius: 0 8px 8px 0;
-    background: var(--nb-paper);
-    box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.28), -2px 0 6px rgba(36, 50, 79, 0.06);
-    transition: transform 0.12s ease;
+  // Navigation. The three tabs (Home · Inbox · Chats) are paper index tabs
+  // on one rule, the open one yellow and taller, like the tabs on Home. The
+  // quick actions under them (New page, Library, Templates) are lines in a
+  // list, ruled with dots; the pencil lands on one when you hover it.
+  .sb-nav__tabs {
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0 4px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 -1.5px 0 rgba(36, 50, 79, 0.4);
 
-    &:hover {
-      transform: translateX(2px);
+    .sb-tab {
+      --tt-button-default-bg-color: #dfe8f6;
+      --tt-button-hover-bg-color: #cfdcf1;
+      height: 30px;
+      border-radius: 8px 8px 0 0;
+      background: #dfe8f6;
+      box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.2);
+      color: #34405e;
+
+      &:hover {
+        background: #cfdcf1;
+      }
+
+      &:nth-child(3n) {
+        --tt-button-default-bg-color: #f3dfd6;
+        --tt-button-hover-bg-color: #ecd0c3;
+        background: #f3dfd6;
+
+        &:hover {
+          background: #ecd0c3;
+        }
+      }
+
+      .tiptap-button-text {
+        font-family: var(--nb-display);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      &[data-active-state="on"]:not([disabled]),
+      &[data-active-state="on"]:not([disabled]):hover {
+        height: 34px;
+        background: #ffd54f;
+        color: var(--nb-ink);
+        box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.3);
+
+        .tiptap-button-icon {
+          color: var(--nb-ink);
+        }
+      }
+    }
+  }
+
+  .sb-nav__bar {
+    padding-bottom: 12px;
+  }
+
+  .sb-nav__quick {
+    padding-top: 12px;
+
+    .sb-nav-row {
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      border-bottom: 1.5px dotted rgba(36, 50, 79, 0.22);
+      transition: background 0.12s ease;
+
+      &:hover {
+        transform: none;
+        background: rgba(255, 213, 79, 0.28);
+      }
     }
 
-    &.is-active {
-      background: #ffd54f;
-      box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.3), -2px 0 6px rgba(36, 50, 79, 0.08);
-      transform: translateX(6px);
+    .sb-nav-row__icon {
+      color: var(--nb-blue);
     }
   }
 
@@ -1409,6 +1468,171 @@ html:root[data-theme="midnight"] {
         box-shadow: inset 0 0 0 1px rgba(36, 50, 79, 0.3);
       }
     }
+  }
+
+  // ── Home sections ──
+  // Headings are written by hand, the cards are index cards on the page:
+  // paper white, a hairline of ink, a soft lift; nothing greyed or rounded.
+  .home-recent__title {
+    gap: 10px;
+    font-family: var(--nb-hand);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--nb-blue);
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .home-recent__card,
+  .home-spaces__card,
+  .home-view {
+    border: 1px solid rgba(36, 50, 79, 0.2);
+    border-radius: 3px;
+    background: var(--nb-card);
+    box-shadow: var(--nb-lift);
+  }
+
+  .home-recent__card {
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:nth-child(odd) {
+      transform: rotate(-0.4deg);
+    }
+
+    &:nth-child(even) {
+      transform: rotate(0.3deg);
+    }
+
+    &:hover {
+      background: var(--nb-card);
+      transform: translateY(-3px) rotate(0deg);
+      box-shadow: 0 2px 3px rgba(36, 50, 79, 0.14), 0 16px 28px rgba(36, 50, 79, 0.14);
+    }
+  }
+
+  // Without a cover the strip is a blank sheet with a ruled line.
+  .home-recent__cover:not(.has-cover) {
+    background: var(--nb-rules) 0 8px / 100% 100% repeat-y, var(--nb-paper);
+    border-bottom: 1.5px solid rgba(214, 90, 90, 0.4);
+  }
+
+  .home-recent__cover.has-cover .home-recent__icon {
+    border-radius: 3px;
+    background: var(--nb-card);
+    box-shadow: 0 0 0 1px rgba(36, 50, 79, 0.25);
+  }
+
+  .home-recent__icon {
+    color: var(--nb-blue);
+  }
+
+  .home-recent__name {
+    font-family: var(--nb-display);
+    font-weight: 600;
+    color: var(--nb-ink);
+  }
+
+  .home-recent__meta {
+    font-family: var(--nb-hand);
+    font-size: 17px;
+    color: var(--nb-pencil);
+  }
+
+  // Spaces: a ruled card with the red margin line after the tile.
+  .home-spaces__card {
+    background:
+      linear-gradient(90deg, transparent 62px, rgba(214, 90, 90, 0.45) 62px 63.5px, transparent 63.5px),
+      var(--nb-card);
+
+    &:hover:not(:disabled) {
+      background:
+        linear-gradient(90deg, transparent 62px, rgba(214, 90, 90, 0.45) 62px 63.5px, transparent 63.5px),
+        #fff9e3;
+    }
+
+    &.is-current {
+      border-color: var(--nb-blue);
+      box-shadow: inset 0 0 0 1px var(--nb-blue), var(--nb-lift);
+    }
+  }
+
+  .home-spaces__tile {
+    border-radius: 3px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px rgba(36, 50, 79, 0.3);
+    color: var(--nb-blue);
+  }
+
+  .home-spaces__name {
+    font-family: var(--nb-display);
+    font-weight: 600;
+    color: var(--nb-ink);
+  }
+
+  .home-spaces__meta {
+    font-family: var(--nb-hand);
+    font-size: 17px;
+    color: var(--nb-pencil);
+  }
+
+  // "You are here", stamped in red pen.
+  .home-spaces__here {
+    padding: 0 9px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--nb-red);
+    transform: rotate(-3deg);
+    font-family: var(--nb-hand);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--nb-red);
+  }
+
+  // Messages and pinned views: the same card, a hand-written head.
+  .home-view__head {
+    border-bottom: 1.5px solid rgba(214, 90, 90, 0.4);
+  }
+
+  .home-view__title {
+    font-family: var(--nb-display);
+    font-weight: 600;
+  }
+
+  .home-view__rows,
+  .home-msgs__list {
+    li + li {
+      border-top: 1.5px dotted rgba(36, 50, 79, 0.25);
+    }
+  }
+
+  .home-msgs__row {
+    border-radius: 0;
+
+    &:hover {
+      background: rgba(255, 213, 79, 0.25);
+    }
+  }
+
+  .home-msgs__room {
+    font-family: var(--nb-display);
+  }
+
+  .home-msgs__when {
+    font-family: var(--nb-hand);
+    font-size: 17px;
+  }
+
+  .home-msgs__badge {
+    font-family: var(--nb-hand);
+    font-size: 16px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--nb-red);
+    color: var(--nb-red);
   }
 
   // ── Page content ──
