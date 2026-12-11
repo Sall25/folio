@@ -36,7 +36,6 @@ import { useLayoutMode } from "./hooks/use-layout-mode";
 import { calculateSidebarWidth } from "src/lib/utils";
 import { StarIcon } from "src/components/tiptap-icons";
 import { useSearch } from "./search/search-context";
-import { requestFindFocus } from "src/lib/find-store";
 import { HomeToolbar } from "../home/home-toolbar";
 import { requestTeamspaceMove } from "../pages/teamspace-move";
 import { isPageWindow } from "../desktop/page-window/page-window";
@@ -408,7 +407,6 @@ export const SimpleEditorToolbar = ({ view }: SimpleEditorToolbarProps) => {
   const [mobileView, setMobileView] = useState<MobileView>("main");
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const { collapsed, discussionOpen, pinsOpen } = useEditorLayoutState();
-  const { onCollapsedChange, setSidebarView } = useEditorLayoutActions();
   const { isMobile } = useLayoutMode();
   const { expandedWidth } = useEditorLayoutTransient();
   const { mode } = useLayoutMode();
@@ -422,7 +420,7 @@ export const SimpleEditorToolbar = ({ view }: SimpleEditorToolbarProps) => {
 
   // Global shortcuts (the toolbar is always mounted):
   //   Ctrl/⌘+P        → quick open (shortcut only; no toolbar button)
-  //   Ctrl/⌘+Shift+F  → find in pages
+  //   Ctrl/⌘+Shift+F  → quick open too (it finds page text as well)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -431,15 +429,14 @@ export const SimpleEditorToolbar = ({ view }: SimpleEditorToolbarProps) => {
         e.preventDefault();
         openQuickOpen?.(true);
       } else if (e.shiftKey && key === "f") {
+        // Find in pages is in the palette now (it searches page text too).
         e.preventDefault();
-        if (collapsed) onCollapsedChange(false);
-        setSidebarView("search");
-        requestAnimationFrame(() => requestFindFocus());
+        openQuickOpen?.(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openQuickOpen, collapsed, onCollapsedChange, setSidebarView]);
+  }, [openQuickOpen]);
 
   const isMobileBp = useIsMobile();
   const isTabletBp = useIsTablet();

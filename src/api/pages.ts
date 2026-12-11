@@ -23,6 +23,18 @@ export async function fetchPagesLight(): Promise<Page[]> {
   return keysToCamel(data ?? []) as Page[];
 }
 
+/**
+ * Light rows (no content) of the pages you can read in your OTHER workspaces,
+ * for the search palette (migration 063). The normal list only holds the
+ * current workspace.
+ */
+export async function fetchOtherWorkspacePages(): Promise<Page[]> {
+  const { data, error } = await supabase.rpc("list_other_workspace_pages");
+  if (error)
+    throw new Error(`Error list_other_workspace_pages: ${error.message}`);
+  return keysToCamel(data ?? []) as Page[];
+}
+
 /** The content of some pages, by id (the other half of fetchPagesLight). */
 export async function fetchPageContents(
   ids: ID[],

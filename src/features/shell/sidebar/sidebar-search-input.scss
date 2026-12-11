@@ -8,12 +8,15 @@
   // A soft fill with a hairline inset ring and a faint inner shadow at the
   // top edge, so the field reads as an input and not as a row. The ring is
   // drawn with box-shadow, so the field's size never changes.
-  border: 1px solid var(--tt-border-color);
+  border: 0;
   border-radius: var(--sb-row-radius);
-  background: transparent;
+  background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tt-text-primary) 11%, transparent),
+    inset 0 1px 1px color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
   color: var(--tt-text-secondary);
   box-sizing: border-box;
-  cursor: text;
+  cursor: pointer;
   transition:
     background 0.15s ease,
     box-shadow 0.15s ease;
@@ -51,6 +54,9 @@
     font-weight: 450;
     letter-spacing: -0.15px;
     color: var(--tt-text-primary);
+    // A hint only: the bar around it takes the click.
+    pointer-events: none;
+    cursor: pointer;
 
     &::placeholder {
       color: var(--tt-text-secondary);

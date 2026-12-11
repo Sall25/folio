@@ -1,10 +1,4 @@
-import {
-  useState,
-  useRef,
-  useEffect,
-  useMemo,
-  useDeferredValue,
-} from "react";
+import { useState, useRef, useEffect, useMemo, useDeferredValue } from "react";
 import { useTranslation } from "react-i18next";
 import "./search-palette.scss";
 import { useSearch } from "./search-context";
@@ -18,13 +12,28 @@ import { useRowIdIndex } from "src/features/database/hooks/use-row-id-index";
 import { useRowLinks } from "src/features/database/hooks/use-row-links";
 import { idMatches } from "src/features/database/utils/row-summary";
 import { findInPages, type FindMatch } from "src/lib/find-in-pages";
+import { fuzzyScore } from "src/lib/fuzzy-search";
+import { useNavigate } from "@tanstack/react-location";
+import { useCurrentSpace, spacePagePath } from "src/hooks/use-current-space";
+import {
+  useOtherWorkspacePages,
+  useOtherWorkspacePageContent,
+} from "src/hooks/use-other-workspace-pages";
+import { useMyWorkspaces, useCurrentWorkspace } from "src/hooks/use-workspaces";
+import { useSwitchWorkspace } from "src/hooks/use-workspace-switch";
+import { isDesktopApp } from "src/lib/desktop";
+import { isMac } from "src/lib/tiptap-utils";
+import { tabs } from "src/features/desktop/tabs/tabs-store";
 import { setPendingScrollTarget } from "src/features/inbox/inbox-panel/pending-scroll-target";
 
-// Results are grouped by when the page was last edited, newest first. Then
-// "In page text": pages whose text contains what's typed (the same search
-// as the sidebar's), with the matching line.
+// Nothing typed: pages grouped by when they were last edited, newest first.
+// Typed: "Best matches" (the title or where it sits has what was typed),
+// "In page text" (pages whose text has it, with the matching line), then
+// "Similar pages" (titles one or two typos away from what was typed).
 type Group =
   | "ids"
+  | "best"
+  | "similar"
   | "today"
   | "yesterday"
   | "week"
@@ -34,6 +43,8 @@ type Group =
 const DATE_GROUPS = ["today", "yesterday", "week", "month", "older"] as const;
 const GROUP_LABEL: Record<Group, string> = {
   ids: "search.byId",
+  best: "search.best",
+  similar: "search.similar",
   today: "search.today",
   yesterday: "search.yesterday",
   week: "search.pastWeek",
@@ -45,7 +56,9 @@ const GROUP_LABEL: Record<Group, string> = {
 /** Plain, case-insensitive text search, as typed. */
 const TEXT_FIND = { matchCase: false, wholeWord: false, regex: false };
 /** Pages shown under "In page text". */
-const MAX_TEXT_PAGES = 8;
+const MAX_TEXT_PAGES = 12;
+/** Pages shown under "Similar pages". */
+const MAX_SIMILAR = 8;
 
 interface SearchEntry {
   page: Page;
@@ -56,6 +69,8 @@ interface SearchEntry {
   group: Group;
   /** "In page text": the first match in the page, to open at. */
   find?: FindMatch;
+  /** A page of another workspace: opening it switches workspace first. */
+  foreign?: boolean;
 }
 
 type IconName =
@@ -69,7 +84,9 @@ type IconName =
   | "updown"
   | "enter"
   | "arrow"
-  | "panel";
+  | "panel"
+  | "sliders"
+  | "link";
 
 interface FilterDef {
   id: string;
@@ -83,6 +100,8 @@ interface Match {
   entry: SearchEntry;
   titleHl: number[] | null;
   locHl: number[] | null;
+  /** How good the find is (typed searches only); higher is better. */
+  score?: number;
 }
 
 const FILTERS: FilterDef[] = [
@@ -139,20 +158,6 @@ function rangesToIndices(ranges: [number, number][]): number[] {
   return out;
 }
 
-function fuzzyMatch(query: string, text: string): number[] | null {
-  const q = query.toLowerCase();
-  const t = text.toLowerCase();
-  const indices: number[] = [];
-  let qi = 0;
-  for (let ti = 0; ti < t.length && qi < q.length; ti++) {
-    if (t[ti] === q[qi]) {
-      indices.push(ti);
-      qi++;
-    }
-  }
-  return qi === q.length ? indices : null;
-}
-
 // cover → CSS background (image > gradient > color), same as the gallery
 function coverBackground(cover: PageCover | undefined): string {
   if (cover?.coverImage)
@@ -166,6 +171,7 @@ function coverBackground(cover: PageCover | undefined): string {
 function inlineText(node: JSONContent | undefined): string {
   if (!node) return "";
   if (node.type === "text") return node.text ?? "";
+  if (node.type === "hardBreak") return "\n";
   if (Array.isArray(node.content)) return node.content.map(inlineText).join("");
   return "";
 }
@@ -250,6 +256,22 @@ function Icon({ name, size = 14 }: { name: IconName; size?: number }) {
           <path d="M15 4v16" />
         </svg>
       );
+    case "sliders":
+      return (
+        <svg {...p}>
+          <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+          <circle cx="16" cy="6" r="2" />
+          <circle cx="10" cy="12" r="2" />
+          <circle cx="18" cy="18" r="2" />
+        </svg>
+      );
+    case "link":
+      return (
+        <svg {...p}>
+          <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+          <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -279,115 +301,144 @@ function Highlight({
   );
 }
 
-// Lightweight content preview — walks the doc into simple blocks (no editor).
+// Lightweight content preview: walks the doc into a few readable lines (no
+// editor). Containers (toggles, columns, callouts, lists…) are walked into so
+// every paragraph, heading and code block is its own line, not one run of text.
+interface PreviewLine {
+  kind: "heading" | "para" | "code" | "bullet" | "task" | "quote";
+  text: string;
+  level?: number;
+  depth?: number;
+  mark?: string;
+}
+const PREVIEW_MAX_LINES = 40;
+const PREVIEW_MAX_CHARS = 2400;
+const PREVIEW_CODE_LINES = 8;
+
+function previewLines(nodes: JSONContent[]): PreviewLine[] {
+  const out: PreviewLine[] = [];
+  let chars = 0;
+  const full = () =>
+    out.length >= PREVIEW_MAX_LINES || chars >= PREVIEW_MAX_CHARS;
+  const push = (line: PreviewLine) => {
+    if (!line.text || full()) return;
+    out.push(line);
+    chars += line.text.length;
+  };
+  const walk = (
+    node: JSONContent,
+    ctx: {
+      depth: number;
+      quote: boolean;
+      item?: PreviewLine["kind"];
+      mark?: string;
+    },
+  ) => {
+    if (full() || node.type === "title") return;
+    const text = inlineText(node).trim();
+    switch (node.type) {
+      case "heading":
+        return push({
+          kind: "heading",
+          text,
+          level: (node.attrs?.level as number) ?? 2,
+        });
+      case "codeBlock":
+        return push({
+          kind: "code",
+          text: text.split("\n").slice(0, PREVIEW_CODE_LINES).join("\n"),
+        });
+      case "paragraph":
+        return push({
+          kind: ctx.item ?? (ctx.quote ? "quote" : "para"),
+          text,
+          depth: ctx.depth,
+          mark: ctx.mark,
+        });
+      case "bulletList":
+      case "orderedList":
+      case "taskList":
+        (node.content ?? []).forEach((li, k) => {
+          const kind = node.type === "taskList" ? "task" : "bullet";
+          const mark =
+            node.type === "taskList"
+              ? li.attrs?.checked
+                ? "☑"
+                : "☐"
+              : node.type === "orderedList"
+                ? `${k + 1}.`
+                : "•";
+          (li.content ?? []).forEach((child, n) => {
+            const nested = /List$/.test(child.type ?? "");
+            walk(child, {
+              depth: ctx.depth + (nested ? 1 : 0),
+              quote: ctx.quote,
+              item: n === 0 && !nested ? kind : undefined,
+              mark: n === 0 ? mark : undefined,
+            });
+          });
+        });
+        return;
+      default: {
+        const kids = node.content ?? [];
+        if (kids.some((c) => c.type !== "text")) {
+          const quote = ctx.quote || node.type === "blockquote";
+          kids.forEach((c) => walk(c, { depth: ctx.depth, quote }));
+        } else if (text) {
+          push({ kind: ctx.quote ? "quote" : "para", text });
+        }
+      }
+    }
+  };
+  nodes.forEach((n) => walk(n, { depth: 0, quote: false }));
+  return out;
+}
+
 function PreviewBlocks({ content }: { content: JSONContent }) {
   const { t } = useTranslation();
-  const blocks = (content?.content ?? [])
-    .filter((n) => n.type !== "title")
-    .slice(0, 25);
+  const lines = useMemo(() => previewLines(content?.content ?? []), [content]);
 
-  if (blocks.length === 0) {
+  if (lines.length === 0) {
     return <div className="sp-preview__empty">{t("search.noContent")}</div>;
   }
 
   return (
     <>
-      {blocks.map((node, i) => {
-        const text = inlineText(node).trim();
-        switch (node.type) {
-          case "heading": {
-            const lvl = (node.attrs?.level as number) ?? 2;
-            return (
-              <div
-                key={i}
-                className="sp-preview__heading"
-                style={{
-                  fontSize: lvl <= 1 ? 20 : lvl === 2 ? 18 : 16,
-                  fontWeight: 600,
-                  margin: "10px 0 4px",
-                }}
-              >
-                {text}
-              </div>
-            );
-          }
-          case "bulletList":
-          case "orderedList":
-            return (
-              <ul
-                key={i}
-                style={{ margin: "4px 0", paddingLeft: 18, fontSize: 14 }}
-              >
-                {(node.content ?? []).map((li, j) => (
-                  <li key={j} style={{ margin: "2px 0" }}>
-                    {inlineText(li).trim()}
-                  </li>
-                ))}
-              </ul>
-            );
-          case "taskList":
-            return (
-              <div key={i} style={{ margin: "4px 0", fontSize: 14 }}>
-                {(node.content ?? []).map((li, j) => (
-                  <div
-                    key={j}
-                    style={{ display: "flex", gap: 6, margin: "2px 0" }}
-                  >
-                    <span style={{ color: "var(--tt-theme-muted)" }}>
-                      {li.attrs?.checked ? "☑" : "☐"}
-                    </span>
-                    <span>{inlineText(li).trim()}</span>
-                  </div>
-                ))}
-              </div>
-            );
-          case "codeBlock":
-            return (
-              <pre
-                key={i}
-                style={{
-                  margin: "6px 0",
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  background: "var(--tt-hover-bg-color, rgba(0,0,0,0.05))",
-                  fontSize: 12,
-                  overflowX: "auto",
-                  whiteSpace: "pre-wrap",
-                }}
-              >
-                {text}
-              </pre>
-            );
-          case "blockquote":
-            return (
-              <blockquote
-                key={i}
-                style={{
-                  margin: "6px 0",
-                  paddingLeft: 10,
-                  borderLeft: "3px solid var(--tt-border-color)",
-                  color: "var(--tt-theme-muted)",
-                  fontSize: 14,
-                }}
-              >
-                {text}
-              </blockquote>
-            );
-          default:
-            return text ? (
-              <p
-                key={i}
-                style={{
-                  margin: "4px 0",
-                  fontSize: 14,
-                  lineHeight: 1.5,
-                  color: "var(--tt-text-color)",
-                }}
-              >
-                {text}
-              </p>
-            ) : null;
-        }
+      {lines.map((l, i) => {
+        if (l.kind === "heading")
+          return (
+            <div
+              key={i}
+              className={`sp-pv sp-pv--h sp-pv--h${Math.min(l.level ?? 2, 3)}`}
+            >
+              {l.text}
+            </div>
+          );
+        if (l.kind === "code")
+          return (
+            <pre key={i} className="sp-pv sp-pv--code">
+              {l.text}
+            </pre>
+          );
+        if (l.kind === "bullet" || l.kind === "task")
+          return (
+            <div
+              key={i}
+              className="sp-pv sp-pv--item"
+              style={{ paddingLeft: (l.depth ?? 0) * 16 }}
+            >
+              <span className="sp-pv__mark">{l.mark}</span>
+              <span>{l.text}</span>
+            </div>
+          );
+        return (
+          <p
+            key={i}
+            className={`sp-pv${l.kind === "quote" ? " sp-pv--quote" : ""}`}
+          >
+            {l.text}
+          </p>
+        );
       })}
     </>
   );
@@ -398,15 +449,27 @@ export default function SearchPalette() {
   const { data: pages } = usePages();
   const { setActivePageId } = useActivePageActions();
   const { onOpenChange } = useSearch();
+  const space = useCurrentSpace();
+  const spaceName =
+    space.kind === "teamspace"
+      ? (space.page?.title ?? "")
+      : (space.workspace?.name ?? "");
+  const navigate = useNavigate();
+  const switchWorkspace = useSwitchWorkspace();
+  const { workspace: currentWorkspace } = useCurrentWorkspace();
+  const { workspaces: myWorkspaces } = useMyWorkspaces();
   const { list: rowsWithIds } = useRowIdIndex();
   const { openRow } = useRowLinks();
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
-  // The text search reads every page: deferred so typing stays smooth.
+  // The searches read every page: deferred so typing stays smooth.
   const textQuery = useDeferredValue(query);
   const [titlesOnly, setTitlesOnly] = useState(false);
   // The preview beside the results (Notion's panel toggle, top right).
   const [showPreview, setShowPreview] = useState(true);
+  // The filters, behind the sliders button in the footer.
+  const [showFilters, setShowFilters] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [selected, setSelected] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -417,6 +480,33 @@ export default function SearchPalette() {
     for (const p of pages ?? []) m.set(p.id, p);
     return m;
   }, [pages]);
+
+  // Pages of the other workspaces you belong to (titles only), fetched once
+  // something is typed. General search covers them too.
+  const hasQuery = query.trim().length > 0;
+  const { data: otherPages } = useOtherWorkspacePages(
+    currentWorkspace?.id,
+    hasQuery && myWorkspaces.length > 1,
+  );
+  const foreignEntries = useMemo<SearchEntry[]>(() => {
+    if (!otherPages?.length) return [];
+    const untitled = t("page.untitled");
+    const byIdF = new Map<ID, Page>();
+    for (const p of otherPages) byIdF.set(p.id, p);
+    const wsName = new Map<ID, string>();
+    for (const w of myWorkspaces) wsName.set(w.id, w.name);
+    return otherPages.map((p) => {
+      const path = pathOf(p, byIdF, untitled);
+      const ws = wsName.get(p.workspaceId) ?? "";
+      return {
+        page: p,
+        title: p.title || untitled,
+        location: [ws, path].filter(Boolean).join(" / ") || null,
+        group: ageGroup(p.updatedAt ?? p.createdAt),
+        foreign: true,
+      };
+    });
+  }, [otherPages, myWorkspaces, t]);
 
   // Build searchable entries from the real page tree.
   const entries = useMemo<SearchEntry[]>(() => {
@@ -438,7 +528,7 @@ export default function SearchPalette() {
   }, [pages, byId, t]);
 
   const results = useMemo<Match[]>(() => {
-    const q = query.trim();
+    const q = textQuery.trim();
     if (!q) return entries.map((entry) => ({ entry, titleHl: [], locHl: [] }));
     const out: Match[] = [];
     // Rows whose ID starts with what's typed ("BUG-4" → BUG-4, BUG-42…)
@@ -458,15 +548,50 @@ export default function SearchPalette() {
         locHl: null,
       });
     }
+    const found: Match[] = [];
     for (const entry of entries) {
-      const titleHl = fuzzyMatch(q, entry.title);
-      const locHl =
-        !titlesOnly && entry.location ? fuzzyMatch(q, entry.location) : null;
-      if (titleHl !== null || locHl !== null)
-        out.push({ entry, titleHl, locHl });
+      const title = fuzzyScore(q, entry.title);
+      // Where it sits counts less than its own name, and has no typo leeway.
+      const loc =
+        !title && !titlesOnly && entry.location
+          ? fuzzyScore(q, entry.location, { typos: false })
+          : null;
+      if (!title && !loc) continue;
+      const similar = title?.tier === "typo";
+      found.push({
+        entry: { ...entry, group: similar ? "similar" : "best" },
+        titleHl: title?.indices ?? null,
+        locHl: loc?.indices ?? null,
+        score: title ? title.score : (loc?.score ?? 0) * 0.4,
+      });
+    }
+    // Best first; equal scores keep the newest-first order of `entries`.
+    // Other workspaces: by title (and where it sits), just under local hits.
+    for (const entry of foreignEntries) {
+      const title = fuzzyScore(q, entry.title);
+      const loc =
+        !title && !titlesOnly && entry.location
+          ? fuzzyScore(q, entry.location, { typos: false })
+          : null;
+      if (!title && !loc) continue;
+      found.push({
+        entry: {
+          ...entry,
+          group: title?.tier === "typo" ? "similar" : "best",
+        },
+        titleHl: title?.indices ?? null,
+        locHl: null,
+        score: (title ? title.score : (loc?.score ?? 0) * 0.4) * 0.97,
+      });
+    }
+    found.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    let similarCount = 0;
+    for (const m of found) {
+      if (m.entry.group === "similar" && ++similarCount > MAX_SIMILAR) continue;
+      out.push(m);
     }
     return out;
-  }, [query, titlesOnly, entries, rowsWithIds, t]);
+  }, [textQuery, titlesOnly, entries, foreignEntries, rowsWithIds, t]);
 
   // Pages whose text has the words, newest first (entries' order), with
   // the first matching line. Not with "Only search titles".
@@ -494,7 +619,9 @@ export default function SearchPalette() {
 
   const groups = useMemo(() => {
     const all = [...results, ...textResults];
-    const sections = (["ids", ...DATE_GROUPS, "text"] as Group[])
+    const sections = (
+      ["ids", "best", ...DATE_GROUPS, "text", "similar"] as Group[]
+    )
       .map((group) => ({
         group,
         rows: all.filter((r) => r.entry.group === group),
@@ -511,8 +638,21 @@ export default function SearchPalette() {
   const selectedPage = groups.order[safeSelected]?.entry.page ?? null;
 
   // the pages it sits in, for the preview's breadcrumb
+  const selectedEntry = groups.order[safeSelected]?.entry ?? null;
+  const { data: foreignContent } = useOtherWorkspacePageContent(
+    selectedPage?.id ?? null,
+    !!selectedEntry?.foreign || selectedPage?.content === undefined,
+  );
+  // A page's body comes in behind the list, so it may not be here yet:
+  // read it on its own rather than showing "No content yet" for a page that
+  // has some.
+  const previewContent = selectedEntry?.foreign
+    ? foreignContent
+    : (selectedPage?.content ?? foreignContent);
   const breadcrumb = selectedPage
-    ? pathOf(selectedPage, byId, t("page.untitled"))
+    ? selectedEntry?.foreign
+      ? selectedEntry.location
+      : pathOf(selectedPage, byId, t("page.untitled"))
     : null;
 
   useEffect(() => {
@@ -525,8 +665,19 @@ export default function SearchPalette() {
     inputRef.current?.focus();
   }, []);
 
-  const open = (page: Page, find?: FindMatch) => {
+  const open = (page: Page, find?: FindMatch, foreign?: boolean) => {
     onOpenChange?.(false);
+    // A page of another workspace: switch into it, then land on that very
+    // page (under its teamspace, if it sits in one).
+    if (foreign) {
+      void switchWorkspace
+        .mutateAsync(page.workspaceId)
+        .then(() =>
+          navigate({ to: spacePagePath(page.teamspaceId ?? null, page.id) }),
+        )
+        .catch(() => {});
+      return;
+    }
     // A text match: the page opens scrolled to it, highlighted.
     if (find && !page.sourceId) {
       setPendingScrollTarget({
@@ -541,7 +692,29 @@ export default function SearchPalette() {
     }
     // A row opens in its database (the peek); a page as itself.
     if (page.sourceId) openRow(page.id);
-    else setActivePageId(page.id);
+    else if (page.teamspaceId) {
+      navigate({ to: spacePagePath(page.teamspaceId, page.id) });
+    } else setActivePageId(page.id);
+  };
+
+  // Ctrl/⌘+Enter: the page in a new tab (a new window in a browser).
+  const openInNewTab = (page: Page) => {
+    onOpenChange?.(false);
+    const path = spacePagePath(page.teamspaceId ?? null, page.id);
+    if (isDesktopApp) tabs.open(path);
+    else window.open(`${window.location.origin}${path}`, "_blank", "noopener");
+  };
+
+  const copyLink = (page: Page) => {
+    void navigator.clipboard
+      .writeText(
+        `${window.location.origin}${spacePagePath(page.teamspaceId ?? null, page.id)}`,
+      )
+      .then(() => {
+        setLinkCopied(true);
+        setTimeout(() => setLinkCopied(false), 1500);
+      })
+      .catch(() => {});
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -553,7 +726,14 @@ export default function SearchPalette() {
       setSelected((s) => Math.max(s - 1, 0));
     } else if (e.key === "Enter") {
       const m = groups.order[safeSelected];
-      if (m) open(m.entry.page, m.entry.find);
+      if (!m) return;
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !m.entry.page.sourceId &&
+        !m.entry.foreign
+      )
+        openInNewTab(m.entry.page);
+      else open(m.entry.page, m.entry.find, m.entry.foreign);
     }
   };
   useEffect(() => {
@@ -578,7 +758,7 @@ export default function SearchPalette() {
         aria-selected={isSel}
         className={`sp-row${isSel ? " sp-row--sel" : ""}${m.entry.find ? " sp-row--text" : ""}`}
         onMouseEnter={() => setSelected(idx)}
-        onClick={() => open(m.entry.page, m.entry.find)}
+        onClick={() => open(m.entry.page, m.entry.find, m.entry.foreign)}
       >
         <span className="sp-row__icon">
           <PageItemIcon
@@ -629,7 +809,11 @@ export default function SearchPalette() {
           <input
             ref={inputRef}
             className="sp-search__input"
-            placeholder={t("search.placeholder")}
+            placeholder={
+              spaceName
+                ? t("search.placeholderIn", { space: spaceName })
+                : t("search.placeholder")
+            }
             aria-label={t("search.title")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -669,32 +853,34 @@ export default function SearchPalette() {
           )}
         </div>
 
-        <div className="sp-filters">
-          {FILTERS.map((f) => {
-            const on = f.toggle && titlesOnly;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                className={`sp-filter${on ? " sp-filter--on" : ""}`}
-                aria-pressed={f.toggle ? !!on : undefined}
-                onClick={() => f.toggle && setTitlesOnly((v) => !v)}
-              >
-                {f.lead ? (
-                  <span className="sp-filter__aa">{f.lead}</span>
-                ) : f.icon ? (
-                  <Icon name={f.icon} size={16} />
-                ) : null}
-                <span>{t(f.label)}</span>
-                {!f.toggle && (
-                  <span className="sp-filter__chev">
-                    <Icon name="chevron" size={13} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {(showFilters || titlesOnly) && (
+          <div className="sp-filters">
+            {FILTERS.map((f) => {
+              const on = f.toggle && titlesOnly;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`sp-filter${on ? " sp-filter--on" : ""}`}
+                  aria-pressed={f.toggle ? !!on : undefined}
+                  onClick={() => f.toggle && setTitlesOnly((v) => !v)}
+                >
+                  {f.lead ? (
+                    <span className="sp-filter__aa">{f.lead}</span>
+                  ) : f.icon ? (
+                    <Icon name={f.icon} size={16} />
+                  ) : null}
+                  <span>{t(f.label)}</span>
+                  {!f.toggle && (
+                    <span className="sp-filter__chev">
+                      <Icon name="chevron" size={13} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* body: results (left) + preview (right, desktop only) */}
         <div className="sp-body">
@@ -728,15 +914,32 @@ export default function SearchPalette() {
                       }}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="sp-preview__open"
-                    aria-label={t("search.openPage")}
-                    title={t("search.openPage")}
-                    onClick={() => open(selectedPage)}
-                  >
-                    <Icon name="arrow" size={14} />
-                  </button>
+                  <div className="sp-preview__tools">
+                    {!selectedPage.sourceId && !selectedEntry?.foreign && (
+                      <button
+                        type="button"
+                        className="sp-preview__tool"
+                        aria-label={t("search.copyLink")}
+                        title={
+                          linkCopied ? t("search.copied") : t("search.copyLink")
+                        }
+                        onClick={() => copyLink(selectedPage)}
+                      >
+                        <Icon name="link" size={14} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="sp-preview__tool"
+                      aria-label={t("search.openPage")}
+                      title={t("search.openPage")}
+                      onClick={() =>
+                        open(selectedPage, undefined, selectedEntry?.foreign)
+                      }
+                    >
+                      <Icon name="arrow" size={14} />
+                    </button>
+                  </div>
 
                   <div
                     className={`sp-preview__body${hasCover ? " sp-preview__body--under-cover" : ""}`}
@@ -756,7 +959,11 @@ export default function SearchPalette() {
                       {selectedPage.title || t("page.untitled")}
                     </div>
                     <div className="sp-preview__content">
-                      <PreviewBlocks content={selectedPage.content} />
+                      {previewContent !== undefined ? (
+                        <PreviewBlocks
+                          content={previewContent ?? { type: "doc" }}
+                        />
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -771,11 +978,20 @@ export default function SearchPalette() {
 
         <div className="sp-footer">
           <span className="sp-hint">
-            <Icon name="updown" size={13} /> {t("search.hintSelect")}
+            <kbd className="sp-kbd">{isMac() ? "⌘" : "Ctrl"}</kbd>
+            <kbd className="sp-kbd">↵</kbd> {t("search.hintOpenNewTab")}
           </span>
-          <span className="sp-hint">
-            <Icon name="enter" size={13} /> {t("search.hintOpen")}
-          </span>
+          <span className="sp-footer__spacer" />
+          <button
+            type="button"
+            className={`sp-icon-btn${showFilters || titlesOnly ? " sp-icon-btn--on" : ""}`}
+            aria-label={t("search.filtersToggle")}
+            aria-pressed={showFilters}
+            title={t("search.filtersToggle")}
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            <Icon name="sliders" size={16} />
+          </button>
         </div>
       </div>
     </div>
