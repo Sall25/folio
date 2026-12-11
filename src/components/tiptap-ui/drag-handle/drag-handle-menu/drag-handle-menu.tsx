@@ -14,12 +14,13 @@ interface DragHandleMenuProps {
 }
 
 export function DragHandleMenu(props: DragHandleMenuProps) {
-  const { target, editor, onAction, side, align, sideOffset } = props;
+  // The menu is centred on the grip, whatever the caller asks for.
+  const { target, editor, onAction, side, sideOffset } = props;
 
   return (
     <DropdownMenuContent
       className="drag-handle-menu-content"
-      align={align ?? "center"}
+      align="center"
       side={side}
       sideOffset={sideOffset}
       collisionPadding={8}

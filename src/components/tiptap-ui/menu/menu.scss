@@ -23,7 +23,7 @@
   max-width: 18rem;
   // A fixed height: the list scrolls under the search (.menu-scroll), and
   // the search finds what's out of view.
-  max-height: min(420px, var(--popover-available-height, 420px));
+  max-height: min(520px, var(--popover-available-height, 520px));
   outline: none;
   margin-block: 0.375rem;
   overflow: hidden;

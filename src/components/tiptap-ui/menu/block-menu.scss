@@ -1,0 +1,124 @@
+// The block menu (the one the drag grip opens): a compact command list.
+// A 30px row, 14px text, quiet icons, a faint hover wash, hairline
+// separators, small muted group titles. Loaded after menu.scss (through
+// drag-handle-menu.scss) and scoped to the drag handle's menu, so the other
+// places that use <Menu> are left as they were.
+.drag-handle-menu-content .menu {
+  --bm-row-h: 30px;
+  --bm-hover: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+  --bm-muted: color-mix(in srgb, var(--tt-text-primary) 55%, transparent);
+
+  // As wide as its longest row, within reason: nothing scrolls sideways.
+  width: max-content;
+  min-width: 16.5rem;
+  max-width: min(25rem, calc(100vw - 16px));
+  padding: 6px 0;
+  border-radius: 10px;
+  border: 1px solid var(--tt-border-color);
+
+  // The title above the rows ("Quote", "Heading 2"…).
+  .title {
+    padding: 6px 8px 4px;
+    margin-bottom: 2px !important;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--bm-muted);
+  }
+
+  .group {
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  // The rows.
+  .group .tiptap-button[data-size],
+  .group [role="menuitem"].tiptap-button {
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    height: var(--bm-row-h);
+    min-height: var(--bm-row-h);
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--tt-theme-text, var(--tt-text-secondary));
+
+    &:hover,
+    &:focus-visible,
+    &[data-highlighted],
+    &[data-state="open"] {
+      background: var(--bm-hover);
+    }
+
+    .tiptap-button-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--bm-muted);
+    }
+
+    .tiptap-button-text {
+      min-width: 0;
+      padding: 0;
+      font-weight: 400;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  // Shortcuts: small, quiet text at the row's end, not a keycap.
+  .tiptap-badge {
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--bm-muted);
+  }
+
+  .tiptap-separator {
+    margin: 5px 0;
+  }
+
+  .menu-search {
+    margin: 0 6px 4px;
+
+    .tiptap-input.menu-search__input {
+      height: 30px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+  }
+
+  // Only the list scrolls, and only up and down: a thick bar, and no
+  // arrow buttons at its ends.
+  .menu-scroll {
+    padding: 0 2px 0 6px;
+    overflow-x: hidden;
+
+    &::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+
+  .menu-list {
+    min-width: 0;
+  }
+}
