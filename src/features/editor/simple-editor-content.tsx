@@ -24,6 +24,7 @@ import {
 import { useRecordPropertyPanel } from "../database/record-property-panel/use-record-property-panel";
 import { useEditorSync } from "./context/editor-sync-context";
 import { EditorBodySkeleton } from "../shell/skeletons";
+import { useCreatingPage } from "./use-creating-page";
 import { usePageComment } from "../comments/page-comment-node/use-page-comment";
 import { useScrollToAnchor } from "src/components/tiptap-ui/copy-anchor-link-button/use-scroll-to-anchor";
 import { DiscussionPane } from "src/features/comments/discussion-pane";
@@ -178,6 +179,10 @@ const EditorContentMemo = React.memo(function EditorContentMemo({
   const { collapsed } = useEditorLayoutState();
   const { isSyncing, unavailableOffline, stalled, issue, retry } =
     useEditorSync();
+  // A new page is being made: the page on screen is about to be left, so
+  // its place already shows the skeleton of the new one (the same skeleton
+  // the sync gap shows after it, so nothing swaps in between).
+  const creating = useCreatingPage();
 
   useRecordPropertyPanel(editor, activePage ?? null);
   usePageComment(editor, activePage ?? null);
@@ -188,12 +193,12 @@ const EditorContentMemo = React.memo(function EditorContentMemo({
   if (stalled && !editor)
     return <UnavailableOffline stalled issue={issue} onRetry={retry} />;
 
-  if (isSyncing || !editor) {
+  if (creating || isSyncing || !editor) {
     return (
       <EditorBodySkeleton
-        content={activePage?.content}
-        size={activePage?.settings.width}
-        text={activePage?.settings.text}
+        content={creating ? null : activePage?.content}
+        size={creating ? undefined : activePage?.settings.width}
+        text={creating ? undefined : activePage?.settings.text}
         collapsed={collapsed}
         hasThreads={hasThreads}
       />
@@ -266,6 +271,7 @@ const StableShell = React.memo(function StableShell() {
   const paddingLeft = calculatePaddingLeft(collapsed);
 
   const { activePage, activePageId } = useActivePageState();
+  const creating = useCreatingPage();
 
   const {
     open,
@@ -321,15 +327,18 @@ const StableShell = React.memo(function StableShell() {
     <>
       <section className="simple-editor-center">
         <div>
-          <CoverHeader
-            collapsed={collapsed}
-            sidebarWidth={isMobile ? 0 : sidebarWidth}
-            paddingLeft={isMobile ? 0 : paddingLeft}
-            translateX={translateX}
-            hasThreads={hasThreads}
-            marginLeft={isMobile ? 0 : sidebarWidth / 2}
-            contentOffset={isMobile ? undefined : contentOffset}
-          />
+          {/* The page being left keeps no cover while the new one is made. */}
+          {!creating && (
+            <CoverHeader
+              collapsed={collapsed}
+              sidebarWidth={isMobile ? 0 : sidebarWidth}
+              paddingLeft={isMobile ? 0 : paddingLeft}
+              translateX={translateX}
+              hasThreads={hasThreads}
+              marginLeft={isMobile ? 0 : sidebarWidth / 2}
+              contentOffset={isMobile ? undefined : contentOffset}
+            />
+          )}
         </div>
         <div
           ref={editorWrapperRef}
