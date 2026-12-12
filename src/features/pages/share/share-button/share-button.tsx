@@ -41,7 +41,6 @@ export function ShareButton({ page: providedPage }: { page?: Page }) {
         variant="ghost"
         onClick={() => setOpen((v) => !v)}
         tooltip={t("share.share", "Share")}
-        size="large"
         aria-expanded={open}
         className="share-trigger"
       >

@@ -93,7 +93,6 @@ function FavoriteToggle() {
   return (
     <Button
       variant="ghost"
-      size="large"
       tooltip={t(isFavorite ? "page.unfavorite" : "page.favorite")}
       onClick={toggle}
       className="toolbar-icon-btn"
@@ -113,13 +112,15 @@ function DiscussionTrigger() {
   return (
     <Button
       variant="ghost"
-      size="large"
       data-active={discussionOpen}
       onClick={() => onDiscussionOpenChanged(!discussionOpen)}
       tooltip="Comments"
       className="toolbar-icon-btn"
     >
-      <MessageSquareText className="tiptap-button-icon" />
+      <MessageSquareText
+        style={{ color: "var(--tt-text-primary)" }}
+        className="tiptap-button-icon"
+      />
     </Button>
   );
 }
@@ -136,7 +137,6 @@ function PinsTrigger() {
   return (
     <Button
       variant="ghost"
-      size="large"
       data-active={pinsOpen}
       aria-pressed={pinsOpen}
       onClick={() => onPinsOpenChanged(!pinsOpen)}
@@ -282,11 +282,11 @@ export const DesktopToolbarContent = ({ view }: ContentProps) => {
         {view !== "home" && view !== "chat" && (
           <>
             <ShareButton />
-            <Spacer orientation="horizontal" size={8} />
+            <Spacer orientation="horizontal" size={2} />
             <FavoriteToggle />
-            <Spacer orientation="horizontal" size={8} />
+            <Spacer orientation="horizontal" size={2} />
             <DiscussionTrigger />
-            <Spacer orientation="horizontal" size={8} />
+            <Spacer orientation="horizontal" size={2} />
           </>
         )}
 

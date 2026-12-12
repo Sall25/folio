@@ -43,15 +43,20 @@
     border-bottom: none !important;
   }
     
-  .db-record--card,
-  .db-board-col{
-    margin: 5px 10px; 
-    padding: 0px 5px;
-   
-    .db-board-card__props{
-      padding: 0;
-    }
+  // Cards sit 9px in from the lane's edge; headers a little further.
+  .db-record--card {
+    margin: 4px 9px;
+    padding: 0;
     background: transparent !important;
+  }
+  .db-board-col {
+    margin: 5px 10px;
+    padding: 0 5px;
+    background: transparent !important;
+  }
+  .db-board-col .db-board-card__props,
+  .db-record--card .db-board-card__props {
+    padding: 0;
   }
 }
 
@@ -225,15 +230,70 @@
   }
 }
 
-// Phone, top of a page: the same 12px gutter as the title and toolbar. The
-// first column starts inside it and every snap stop keeps it.
-.db-board-grid[data-size="phone"] {
-  box-sizing: border-box;
-  padding-inline: 12px;
-  scroll-padding-inline: 12px;
+
+// ── Cards and lanes, quieter ─────────────────────────────────────────────────
+// A card is a flat, rounded tile with ONE 1px border — no drop shadow and no
+// outer ring (those, stacked on a coloured column's border, made the thick
+// rim). A column's accent colours the border (board-card-body.scss); a plain
+// card gets a hairline. Colour-coded rows (data-cc) and the selection keep
+// their own ring. The radius is !important because the card sets its own
+// inline.
+.db-board-grid {
+  .react-renderer.node-databaseRecord:not([data-cc])
+    .db-board-card[data-view-type="board"]:not([data-selected]) {
+    box-shadow: none !important;
+  }
+
+  .db-board-card[data-view-type="board"] {
+    border-radius: 10px !important;
+
+    &:not([data-accent]) {
+      border: 1px solid var(--tt-border-color-tint);
+    }
+
+    > .db-board-card__title {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+
+    .db-cell-title__text {
+      font-weight: 600;
+    }
+
+    .db-cell-title__icon {
+      opacity: 0.85;
+    }
+  }
+
+  .db-board-lane {
+    border-radius: 12px;
+  }
 }
 
-[data-contained-in] .db-board-grid[data-size="phone"] {
-  padding-inline: 0;
-  scroll-padding-inline: 0;
+// Dark: no border at all. The card is told apart by its fill (a column's
+// accent tint, or a faint wash) — a border on a dark card only reads as a
+// rim. The width stays so nothing shifts; only the colour goes.
+.dark .db-board-grid .db-board-card[data-view-type="board"] {
+  border-color: transparent !important;
+}
+
+// "+ New page": same inset as the cards, same radius, a hairline.
+.db-board-grid .db-board-col-footer__add.db-board-col-footer__add {
+  width: calc(100% - 18px) !important;
+  margin: 0 9px 8px !important;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+// Column label: a select's tag is a 4px-radius rectangle, not the cell's
+// rounder pill; medium weight, a little more air. (A status keeps its
+// round pill and dot.)
+.db-board-grid .db-board-col-header .select-badge.select-badge {
+  border-radius: 4px;
+  padding: 1px 7px;
+
+  .select-badge__label {
+    font-weight: 500;
+  }
 }
