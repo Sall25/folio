@@ -362,23 +362,36 @@ function SharePanelInner({ page }: { page: Page }) {
         <>
           {canManage ? (
             <div className="share-panel__add">
-              <input
-                className="share-panel__input"
-                placeholder={t("share.addPlaceholder")}
-                value={query}
-                autoFocus
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && suggestions[0]) {
-                    e.preventDefault();
-                    addGrant(suggestions[0].type, suggestions[0].id);
+              <div className="share-panel__add-row">
+                <input
+                  className="share-panel__input"
+                  placeholder={t("share.addPlaceholder")}
+                  value={query}
+                  autoFocus
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && suggestions[0]) {
+                      e.preventDefault();
+                      addGrant(suggestions[0].type, suggestions[0].id);
+                    }
+                    if (e.key === "Escape" && query) {
+                      e.stopPropagation();
+                      setQuery("");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="share-panel__invite"
+                  disabled={suggestions.length === 0}
+                  onClick={() =>
+                    suggestions[0] &&
+                    addGrant(suggestions[0].type, suggestions[0].id)
                   }
-                  if (e.key === "Escape" && query) {
-                    e.stopPropagation();
-                    setQuery("");
-                  }
-                }}
-              />
+                >
+                  {t("share.share", "Share")}
+                </button>
+              </div>
               {trimmed &&
                 (suggestions.length > 0 ? (
                   <div className="share-panel__suggest">
@@ -467,9 +480,11 @@ function SharePanelInner({ page }: { page: Page }) {
                     })
                   }
                 />
-                <span className="share-row__sub">
-                  {t(`share.generalDescriptions.${generalValue}`)}
-                </span>
+                {generalValue !== "private" && (
+                  <span className="share-row__sub">
+                    {t(`share.generalDescriptions.${generalValue}`)}
+                  </span>
+                )}
               </div>
               {generalValue !== "private" && (
                 <RoleMenu

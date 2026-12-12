@@ -13,7 +13,8 @@ import { LinkIcon } from "src/components/tiptap-icons/link-icon";
 import { MorePopover } from "./more-popover";
 import { useActivePageState } from "../pages/context/active-page-context";
 import type { ID, PageCategory, View } from "src/types";
-import { LibraryBig, Menu, MessageSquareText, Pin } from "src/components/icons";
+import { LibraryBig, Menu, Pin } from "src/components/icons";
+import { MessageSquareText } from "lucide-react";
 import { PageCategorySelect } from "../pages/page-category-select";
 import { Breadcrumbs } from "./breadcrumbs";
 import { PinTopSlot, usePinCounts } from "../editor/pins";
@@ -95,12 +96,7 @@ function FavoriteToggle() {
       size="large"
       tooltip={t(isFavorite ? "page.unfavorite" : "page.favorite")}
       onClick={toggle}
-      style={{
-        width: "1.25rem",
-        height: "1.25rem",
-        minWidth: "1.25rem",
-        minHeight: "1.25rem",
-      }}
+      className="toolbar-icon-btn"
     >
       <StarIcon
         className="tiptap-button-icon"
@@ -121,17 +117,9 @@ function DiscussionTrigger() {
       data-active={discussionOpen}
       onClick={() => onDiscussionOpenChanged(!discussionOpen)}
       tooltip="Comments"
-      style={{
-        width: "1.25rem",
-        height: "1.25rem",
-        minWidth: "1.25rem",
-        minHeight: "1.25rem",
-      }}
+      className="toolbar-icon-btn"
     >
-      <MessageSquareText
-        className="tiptap-button-icon"
-        style={{ color: "var(--tt-text-primary)" }}
-      />
+      <MessageSquareText className="tiptap-button-icon" />
     </Button>
   );
 }

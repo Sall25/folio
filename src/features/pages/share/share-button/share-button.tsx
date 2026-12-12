@@ -43,22 +43,9 @@ export function ShareButton({ page: providedPage }: { page?: Page }) {
         tooltip={t("share.share", "Share")}
         size="large"
         aria-expanded={open}
-        style={{
-          border: "1px solid var(--tt-border-color)",
-          borderRadius: "var(--tt-radius-sm)",
-          minHeight: 22,
-          height: 25,
-          color: "var(--tt-text-primary)",
-        }}
+        className="share-trigger"
       >
-        <Icon
-          className="tiptap-button-icon"
-          style={{
-            width: 14,
-            height: 14,
-            color: "var(--tt-text-primary)",
-          }}
-        />
+        <Icon className="tiptap-button-icon" />
         <span className="tiptap-button-text">{t("share.share", "Share")}</span>
       </Button>
       <SharePanel

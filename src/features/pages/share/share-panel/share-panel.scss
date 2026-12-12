@@ -9,73 +9,149 @@
 .share-panel__pop {
   position: fixed;
   z-index: 1100;
-  width: 420px;
+  width: 460px;
   max-width: calc(100vw - 24px);
   background: var(--tt-card-bg-color, var(--tt-bg-color));
-  border: 0.5px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-lg, 10px);
+  border: 1px solid var(--tt-border-color);
+  border-radius: 12px;
   box-shadow: var(--tt-shadow-elevated-md);
   overflow: hidden;
 }
 
+// The Share button in the toolbar (and the peek and center views): a quiet
+// filled pill with the lock (or globe, or people) and its label, no outline.
+.tiptap-button.share-trigger {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
+  color: var(--tt-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+
+  .tiptap-button-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--tt-text-primary);
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--tt-text-primary) 11%, transparent);
+  }
+}
+
 .share-panel {
+  --sp-muted: color-mix(in srgb, var(--tt-text-primary) 58%, transparent);
+  --sp-hover: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+
   display: flex;
   flex-direction: column;
 
   &__tabs {
     display: flex;
-    gap: 18px;
-    padding: 14px 16px 0;
-    border-bottom: 0.5px solid var(--tt-border-color);
+    gap: 14px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--tt-border-color);
   }
 
   &__tab {
-    background: none;
-    border: none;
-    padding: 0 0 10px;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent));
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    height: 46px;
+    padding: 0 6px;
+    margin-bottom: -1px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sp-muted);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
 
     &.is-active {
       color: var(--tt-text-primary);
       border-bottom-color: var(--tt-text-primary);
     }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
 
+  // The field and its Share button on one row.
   &__add {
     position: relative;
-    padding: 12px 16px 4px;
+    padding: 16px 16px 8px;
+  }
+
+  &__add-row {
+    display: flex;
+    gap: 8px;
   }
 
   &__input {
-    width: 100%;
-    padding: 9px 12px;
-    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 15px;
     color: var(--tt-text-primary);
-    background: var(--tt-bg-color);
-    border: 0.5px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-md, 6px);
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
     outline: none;
 
-    &:focus { border-color: var(--tt-brand-color-500, #2b7fff); }
+    &::placeholder {
+      color: var(--sp-muted);
+    }
+
+    &:focus {
+      border-color: var(--tt-brand-color-500, #2b7fff);
+      box-shadow: 0 0 0 2px
+        color-mix(in srgb, var(--tt-brand-color-500, #2b7fff) 35%, transparent);
+    }
+  }
+
+  &__invite {
+    flex: none;
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--tt-brand-color-500, #2b7fff);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--tt-brand-color-600, #1f6fe6);
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
   }
 
   &__suggest {
     position: absolute;
     left: 16px;
     right: 16px;
-    top: 100%;
+    top: calc(100% - 4px);
     z-index: 5;
+    padding: 4px;
     background: var(--tt-card-bg-color, var(--tt-bg-color));
-    border: 0.5px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-md, 6px);
+    border: 1px solid var(--tt-border-color);
+    border-radius: 10px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
     overflow: hidden;
   }
@@ -86,63 +162,90 @@
     align-items: flex-start;
     gap: 1px;
     width: 100%;
-    padding: 8px 12px;
+    padding: 7px 10px;
     background: none;
     border: none;
+    border-radius: 6px;
     cursor: pointer;
     text-align: left;
 
-    &:hover { background: color-mix(in srgb, var(--tt-text-color) 8%, transparent); }
+    &:hover {
+      background: var(--sp-hover);
+    }
   }
-  &__suggest-label { font-size: 14px; color: var(--tt-text-primary); }
-  &__suggest-sub { font-size: 12px; color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent)); }
+  &__suggest-label {
+    font-size: 14px;
+    color: var(--tt-text-primary);
+  }
+  &__suggest-sub {
+    font-size: 12px;
+    color: var(--sp-muted);
+  }
 
-  &__list { padding: 6px 8px; }
+  &__list {
+    padding: 4px 8px;
+  }
 
   &__general {
-    padding: 8px 8px 14px;
-    border-top: 0.5px solid var(--tt-border-color);
+    padding: 4px 8px 12px;
   }
   &__general-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent));
-    padding: 4px 8px;
+    padding: 8px 8px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sp-muted);
   }
 }
 
 .share-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px;
-  border-radius: var(--tt-radius-md, 6px);
+  border-radius: 8px;
 
   &__avatar {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     flex: 0 0 auto;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--tt-text-color) 14%, transparent);
+    background: color-mix(in srgb, var(--tt-text-primary) 12%, transparent);
     display: grid;
     place-items: center;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--tt-text-primary);
 
-    &.is-icon { border-radius: var(--tt-radius-md, 6px); }
+    &.is-icon {
+      border-radius: 8px;
+    }
   }
 
-  &__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-  &__name { font-size: 14px; color: var(--tt-text-primary); }
-  &__you { color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent)); }
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  &__name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--tt-text-primary);
+  }
+  &__you {
+    font-weight: 400;
+    color: var(--sp-muted);
+  }
   &__sub {
-    font-size: 12px;
-    color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent));
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 13px;
+    color: var(--sp-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
+// The role and the general access: plain text with a chevron, no outline.
 .share-role {
   position: relative;
   flex: 0 0 auto;
@@ -153,87 +256,126 @@
     align-items: center;
     gap: 4px;
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--tt-text-primary);
     background: transparent;
-    border: 0.5px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-md, 6px);
+    border: 0;
+    border-radius: 6px;
     cursor: pointer;
 
-    &:disabled { opacity: 0.5; cursor: default; }
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    }
+    &:disabled {
+      cursor: default;
+      color: color-mix(in srgb, var(--tt-text-primary) 58%, transparent);
+    }
+  }
+  // A role next to a row reads quieter than the general-access value.
+  &__trigger {
+    color: color-mix(in srgb, var(--tt-text-primary) 70%, transparent);
+    font-weight: 400;
   }
 
   &__menu {
-    width: 250px;
+    width: 270px;
     max-width: 90vw;
-    padding: 4px;
+    padding: 6px;
     display: flex;
     flex-direction: column;
     background: var(--tt-card-bg-color, var(--tt-bg-color));
-    border: 0.5px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-md, 6px);
+    border: 1px solid var(--tt-border-color);
+    border-radius: 10px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-    padding: 4px;
   }
 
   &__item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
     padding: 7px 8px;
     background: none;
     border: none;
-    border-radius: var(--tt-radius-sm, 4px);
+    border-radius: 6px;
     cursor: pointer;
     text-align: left;
     color: var(--tt-text-primary);
 
-    &:hover { background: color-mix(in srgb, var(--tt-text-color) 8%, transparent); }
-    &.is-danger { color: #e5484d; }
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    }
+    &.is-danger {
+      color: #e5484d;
+    }
   }
-  &__item-text { display: flex; flex-direction: column; flex: 1; gap: 1px; }
-  &__item-label { font-size: 14px; }
-  &__item-desc { font-size: 12px; color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 55%, transparent)); }
-  &__item-icon { display: grid; place-items: center; }
-  &__divider { height: 0.5px; background: var(--tt-border-color); margin: 4px 0; }
+  &__item-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 1px;
+  }
+  &__item-label {
+    font-size: 14px;
+  }
+  &__item-desc {
+    font-size: 12px;
+    color: color-mix(in srgb, var(--tt-text-primary) 58%, transparent);
+  }
+  &__item-icon {
+    display: grid;
+    place-items: center;
+  }
+  &__divider {
+    height: 1px;
+    background: var(--tt-border-color);
+    margin: 5px 0;
+  }
 }
 
 .share-panel__suggest-empty {
   padding: 10px 12px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 60%, transparent));
+  color: var(
+    --tt-text-color-subtle,
+    color-mix(in srgb, var(--tt-text-color) 60%, transparent)
+  );
 }
 
 .share-panel__readonly {
   padding: 12px 16px 4px;
   font-size: 12.5px;
-  color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 60%, transparent));
+  color: var(
+    --tt-text-color-subtle,
+    color-mix(in srgb, var(--tt-text-color) 60%, transparent)
+  );
 }
 
 .share-panel__footer {
   display: flex;
   justify-content: flex-end;
-  padding: 8px 12px;
-  border-top: 0.5px solid var(--tt-border-color);
+  padding: 10px 14px;
+  border-top: 1px solid var(--tt-border-color);
 }
 
 .share-panel__copy {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  font-size: 13px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--tt-text-primary);
   background: transparent;
-  border: 0.5px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-md, 6px);
+  border: 1px solid var(--tt-border-color);
+  border-radius: 8px;
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--tt-text-color) 6%, transparent);
+    background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
   }
 }
 
@@ -266,7 +408,11 @@
     width: 36px;
     height: 36px;
     border-radius: var(--tt-radius-md, 6px);
-    background: color-mix(in srgb, var(--tt-brand-color-500, #7c3aed) 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--tt-brand-color-500, #7c3aed) 14%,
+      transparent
+    );
     color: var(--tt-brand-color-500, #7c3aed);
   }
 
@@ -298,7 +444,10 @@
   &__note {
     font-size: 12.5px;
     line-height: 1.45;
-    color: var(--tt-text-color-subtle, color-mix(in srgb, var(--tt-text-color) 60%, transparent));
+    color: var(
+      --tt-text-color-subtle,
+      color-mix(in srgb, var(--tt-text-color) 60%, transparent)
+    );
   }
 
   &__note {
@@ -405,7 +554,6 @@
       background: color-mix(in srgb, #e5484d 10%, transparent);
     }
   }
-
 }
 
 .publish-tab__icon-btn,
@@ -414,5 +562,31 @@
   &:focus-visible {
     outline: 2px solid var(--tt-brand-color-500, #7c3aed);
     outline-offset: 2px;
+  }
+}
+
+// Icon-only buttons beside Share (comments, favorite): 28px squares that match
+// the Share pill, with a soft wash on hover and while their pane is open.
+.tiptap-button.toolbar-icon-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--tt-text-primary) 72%, transparent);
+
+  .tiptap-button-icon {
+    width: 17px;
+    height: 17px;
+    color: inherit;
+  }
+
+  &:hover,
+  &[data-active="true"] {
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    color: var(--tt-text-primary);
   }
 }
