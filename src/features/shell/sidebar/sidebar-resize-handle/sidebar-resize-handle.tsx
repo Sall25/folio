@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useEditorLayout } from "../../context/editor-layout-context";
 import "./sidebar-resize-handle.scss";
 
@@ -6,6 +7,7 @@ import "./sidebar-resize-handle.scss";
 // keeps the drag alive even when the cursor leaves the strip; width updates
 // are rAF-throttled so pointermove floods don't outpace React.
 export function SidebarResizeHandle() {
+  const { t } = useTranslation();
   const {
     collapsed,
     isResizingSidebar,
@@ -67,7 +69,7 @@ export function SidebarResizeHandle() {
         .join(" ")}
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
+      aria-label={t("sidebar.resize")}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

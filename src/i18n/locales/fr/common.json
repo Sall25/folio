@@ -2662,5 +2662,20 @@
   "invitationPill.hide": "Masquer pour l’instant",
   "invitationPill.messageRich": "<b>{{name}}</b> vous a invité à rejoindre <b>{{space}}</b>",
   "clipboard.copied": "Copié dans le presse-papiers",
-  "clipboard.linkCopied": "Lien copié"
+  "clipboard.linkCopied": "Lien copié",
+  "sidebar.recentCount": "Pages affichées",
+  "sidebar.fewer": "Moins",
+  "sidebar.more": "Plus",
+  "sidebar.pages": "Pages",
+  "sidebar.empty.add": "Ajouter une page",
+  "sidebar.recentActivity": "Activité récente",
+  "sidebar.byName": "Nom",
+  "sidebar.resize": "Redimensionner la barre latérale",
+  "workspace.switch": "Changer d'espace : {{name}}",
+  "section.rooms": "Salons",
+  "section.roomsOptions": "Options des salons",
+  "chat.pinRoom": "Garder cette discussion à côté de moi",
+  "home.spaces.new": "Nouvel espace",
+  "home.spaces.all": "Tous les espaces",
+  "home.spaces.workspace": "Workspace"
 }

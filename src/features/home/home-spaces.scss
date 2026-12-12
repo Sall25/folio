@@ -2,13 +2,171 @@
 // home-recent-row.scss.
 
 .home-spaces {
+  // Heading row: the title, and the button that makes a new space.
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__new {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tt-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+      color: var(--tt-text-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 1px;
+    }
+  }
+
+  // One card holds the spaces and, beside them, the list of all of them.
+  &__panel {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    border: 1px solid var(--tt-border-color-tint);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    overflow: hidden;
+
+    @container (max-width: 720px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__aside {
+    min-width: 0;
+    padding: 16px 10px 12px;
+    border-left: 1px solid var(--tt-border-color-tint);
+    background: color-mix(in srgb, var(--tt-text-primary) 2.5%, transparent);
+
+    @container (max-width: 720px) {
+      border-left: 0;
+      border-top: 1px solid var(--tt-border-color-tint);
+    }
+  }
+
+  &__aside-title {
+    padding: 0 8px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--tt-text-secondary);
+  }
+
+  &__rows {
+    margin: 4px 0 0 19px;
+    padding: 0 0 0 9px;
+    list-style: none;
+    border-left: 1px solid var(--tt-border-color-tint);
+
+    li {
+      min-width: 0;
+    }
+  }
+
+  &__row {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &.is-current {
+      background: color-mix(
+        in srgb,
+        var(--tt-brand-color-500) 14%,
+        transparent
+      );
+
+      .home-spaces__row-name {
+        font-weight: 600;
+        color: var(--tt-text-primary);
+      }
+    }
+
+    &--workspace .home-spaces__row-name {
+      font-weight: 600;
+      color: var(--tt-text-primary);
+    }
+  }
+
+  &__row-tile {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    overflow: hidden;
+
+    // The tiles are drawn for the cards (20px glyphs): scale them down.
+    > * {
+      transform: scale(0.7);
+    }
+  }
+
+  &__row-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--tt-text-secondary);
+  }
+
+  &__row-kind {
+    flex: none;
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+
   &__grid {
     margin: 0;
-    padding: 0;
+    padding: 16px;
     list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
+    align-content: start;
+    gap: 10px;
 
     li {
       min-width: 0;
@@ -25,7 +183,7 @@
     padding: 12px 14px;
     border: 1px solid var(--tt-border-color-tint);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    background: color-mix(in srgb, var(--tt-text-primary) 3%, transparent);
     cursor: pointer;
     transition: background 0.15s ease;
 

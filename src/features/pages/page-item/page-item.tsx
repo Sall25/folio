@@ -399,8 +399,8 @@ function PageItemView({
             {isTeamspaceRoot && (
               <Button
                 variant="ghost"
-                tooltip={t("sidebar.enterTeamspace", "Enter teamspace")}
-                aria-label={t("sidebar.enterTeamspace", "Enter teamspace")}
+                tooltip={t("chat.enterTeamspace")}
+                aria-label={t("chat.enterTeamspace")}
                 style={{
                   ...smallButtonStyle,
                   border: "0.5px solid var(--tt-border-color)",

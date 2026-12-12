@@ -56,8 +56,7 @@ export const RoomsSection = memo(function RoomsSection({
   // Which of them are kept beside the page as panels.
   const pins = usePins();
   const pinnedRooms = useMemo(
-    () =>
-      new Set(pins.filter((p) => p.kind === "chat").map((p) => p.id)),
+    () => new Set(pins.filter((p) => p.kind === "chat").map((p) => p.id)),
     [pins],
   );
   const sorted = useMemo(() => {
@@ -72,7 +71,7 @@ export const RoomsSection = memo(function RoomsSection({
 
   const menu = (
     <>
-      <SectionMenuLabel>{t("sidebar.orderBy", "Order by")}</SectionMenuLabel>
+      <SectionMenuLabel>{t("ui.orderBy")}</SectionMenuLabel>
       <SectionMenuItem
         label={t("sidebar.recentActivity", "Recent activity")}
         selected={sort === "recent"}
@@ -90,12 +89,12 @@ export const RoomsSection = memo(function RoomsSection({
           <SectionMenuSeparator />
           <SectionMenuItem
             icon={<EyeOff size={14} />}
-            label={t("sidebar.hideSection", "Hide section")}
+            label={t("ui.hideSection")}
             onClick={() => onHide?.()}
           />
           <SectionMenuItem
             icon={<Layout size={14} />}
-            label={t("sidebar.customize", "Customize sidebar")}
+            label={t("ui.customizeSidebar")}
             onClick={() => setCustomizeSidebarOpen?.(true)}
           />
         </>

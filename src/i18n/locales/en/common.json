@@ -2662,5 +2662,20 @@
   "invitationPill.hide": "Hide for now",
   "invitationPill.messageRich": "<b>{{name}}</b> invited you to <b>{{space}}</b>",
   "clipboard.copied": "Copied to clipboard",
-  "clipboard.linkCopied": "Link copied"
+  "clipboard.linkCopied": "Link copied",
+  "sidebar.recentCount": "Pages shown",
+  "sidebar.fewer": "Fewer",
+  "sidebar.more": "More",
+  "sidebar.pages": "Pages",
+  "sidebar.empty.add": "Add a page",
+  "sidebar.recentActivity": "Recent activity",
+  "sidebar.byName": "Name",
+  "sidebar.resize": "Resize sidebar",
+  "workspace.switch": "Switch space: {{name}}",
+  "section.rooms": "Rooms",
+  "section.roomsOptions": "Rooms options",
+  "chat.pinRoom": "Keep this discussion beside me",
+  "home.spaces.new": "New space",
+  "home.spaces.all": "All spaces",
+  "home.spaces.workspace": "Workspace"
 }
