@@ -160,20 +160,6 @@ export function HomePageContent({ userName }: { userName?: string }) {
             />
           )}
 
-          <HomeSpaces />
-
-          <HomeMessages pages={allPages} />
-
-          <HomeGuidesRow
-            guides={HOME_GUIDES}
-            readIds={guidesRead.readIds}
-            onOpen={openGuideCard}
-          />
-
-          <HomeLiveSection pages={pages} />
-
-          <HomeViewsSection />
-
           {bannerPage && (
             <section className="home-recent" aria-labelledby="home-space-title">
               <h2 id="home-space-title" className="home-recent__title">
@@ -198,6 +184,20 @@ export function HomePageContent({ userName }: { userName?: string }) {
               />
             </section>
           )}
+
+          <HomeSpaces />
+
+          <HomeMessages pages={allPages} />
+
+          <HomeGuidesRow
+            guides={HOME_GUIDES}
+            readIds={guidesRead.readIds}
+            onOpen={openGuideCard}
+          />
+
+          <HomeLiveSection pages={pages} />
+
+          <HomeViewsSection />
         </div>
       </div>
       <ShowcaseReader id={openGuide} onClose={() => setOpenGuide(null)} />

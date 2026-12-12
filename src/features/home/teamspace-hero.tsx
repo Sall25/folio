@@ -9,7 +9,7 @@ import { usePeople } from "src/hooks/use-people";
 import { TeamspaceMembersModal } from "../workspace/teamspaces/teamspace-members/teamspace-members-modal";
 import { colorForPersonId } from "src/lib/person-color";
 import { homeWhen } from "./home-time";
-import { ChevronRight, FileText, UserPlus } from "src/components/icons";
+import { FileText, UserPlus } from "src/components/icons";
 import "./teamspace-hero.scss";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Card } from "src/components/tiptap-ui-primitive/card";
@@ -51,11 +51,11 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /**
- * The space's summary banner, at the foot of Home: one wide card in two
- * halves. On the left its icon, name and the first line of its page, how many
- * pages it has and when it last changed, who's in it, Open page and Invite;
- * on the right the pinned pages (or its first pages) as rows with when each
- * changed. It wears the space's colour (the parent sets --space-accent).
+ * The space's summary banner, at the top of Home: one wide card. A band
+ * across the top (the page's cover, else the space's colour on dots), its icon
+ * straddling the band's edge with the name, who's in it, how many pages and
+ * when it last changed, and Open page / Invite beside it; below, the pinned
+ * pages (or its first pages) as cards with when each changed. It wears the space's colour (the parent sets --space-accent).
  */
 export function TeamspaceHero({
   teamspaceId,
@@ -107,6 +107,8 @@ export function TeamspaceHero({
   const list = pins.length > 0 ? pins : subpages.slice(0, MAX_PINS);
 
   const [appearance] = useAppearance();
+  const cover = page?.cover;
+  const hasCover = !!(cover?.coverImage || cover?.gradient || cover?.color);
 
   return (
     <Card
@@ -114,63 +116,88 @@ export function TeamspaceHero({
       aria-label={name}
       data-has-side={list.length > 0 || undefined}
     >
+      <div
+        className={`ts-hero__banner${hasCover ? " has-cover" : ""}`}
+        style={
+          !cover?.coverImage && (cover?.gradient || cover?.color)
+            ? { background: cover.gradient ?? cover.color ?? undefined }
+            : undefined
+        }
+        aria-hidden
+      >
+        {cover?.coverImage && (
+          <img
+            src={cover.coverImage}
+            alt=""
+            loading="lazy"
+            style={{ objectPosition: `center ${cover.positionY ?? 50}%` }}
+          />
+        )}
+      </div>
+
       <div className="ts-hero__main">
         <span className="ts-hero__icon" aria-hidden>
           {page ? (
             <PageItemIcon
               cover={page.cover}
-              styles={{ width: 26, height: 26, fontSize: 26 }}
+              styles={{ width: 30, height: 30, fontSize: 30 }}
             />
           ) : null}
         </span>
-        <h1 className="ts-hero__name">{name}</h1>
-        {description && <p className="ts-hero__desc">{description}</p>}
 
-        {faces.length > 0 && (
-          <span className="ts-hero__members">
-            <span className="ts-hero__faces" aria-hidden>
-              {faces.slice(0, MAX_FACES).map((person) =>
-                person.avatarUrl ? (
-                  <img
-                    key={person.id}
-                    className="ts-hero__face"
-                    loading="lazy"
-                    decoding="async"
-                    src={person.avatarUrl}
-                    alt=""
-                  />
-                ) : (
-                  <span
-                    key={person.id}
-                    className="ts-hero__face"
-                    style={
-                      { "--face": colorForPersonId(person.id) } as CSSProperties
-                    }
-                  >
-                    {initials(person.name)}
-                  </span>
-                ),
+        <div className="ts-hero__info">
+          <h1 className="ts-hero__name">{name}</h1>
+          <div className="ts-hero__meta">
+            {faces.length > 0 && (
+              <span className="ts-hero__members">
+                <span className="ts-hero__faces" aria-hidden>
+                  {faces.slice(0, MAX_FACES).map((person) =>
+                    person.avatarUrl ? (
+                      <img
+                        key={person.id}
+                        className="ts-hero__face"
+                        loading="lazy"
+                        decoding="async"
+                        src={person.avatarUrl}
+                        alt=""
+                      />
+                    ) : (
+                      <span
+                        key={person.id}
+                        className="ts-hero__face"
+                        style={
+                          {
+                            "--face": colorForPersonId(person.id),
+                          } as CSSProperties
+                        }
+                      >
+                        {initials(person.name)}
+                      </span>
+                    ),
+                  )}
+                </span>
+                {t("home.teamspaceHero.members", { count: faces.length })}
+              </span>
+            )}
+            <span className="ts-hero__stats">
+              {faces.length > 0 && <>{"· "}</>}
+              {t("home.teamspaceHero.pageCount", {
+                count: pageCount,
+                defaultValue_one: "{{count}} page",
+                defaultValue_other: "{{count}} pages",
+              })}
+              {lastEdited != null && (
+                <>
+                  {" · "}
+                  {t("home.teamspaceHero.lastEdited", "Last edited {{when}}", {
+                    when: homeWhen(lastEdited, t, i18n.language),
+                  })}
+                </>
               )}
             </span>
-            {t("home.teamspaceHero.members", { count: faces.length })}
-          </span>
-        )}
-
-        <p className="ts-hero__stats">
-          {t("home.teamspaceHero.pageCount", {
-            count: pageCount,
-            defaultValue_one: "{{count}} page",
-            defaultValue_other: "{{count}} pages",
-          })}
-          {lastEdited != null && (
-            <>
-              {" · "}
-              {t("home.teamspaceHero.lastEdited", "Last edited {{when}}", {
-                when: homeWhen(lastEdited, t, i18n.language),
-              })}
-            </>
-          )}
-        </p>
+          </div>
+          {description && <p className="ts-hero__desc">{description}</p>}
+        </div>
 
         <div className="ts-hero__actions">
           <Button
@@ -209,21 +236,18 @@ export function TeamspaceHero({
                 className="ts-hero__pin"
                 onClick={() => setActivePageId(p.id)}
               >
-                <PageItemIcon
-                  cover={p.cover}
-                  styles={{ width: 18, height: 18, fontSize: 18 }}
-                />
+                <span className="ts-hero__pin-icon" aria-hidden>
+                  <PageItemIcon
+                    cover={p.cover}
+                    styles={{ width: 18, height: 18, fontSize: 18 }}
+                  />
+                </span>
                 <span className="ts-hero__pin-title">
                   {p.title || t("page.untitled")}
                 </span>
                 <span className="ts-hero__pin-when">
                   {homeWhen(p.updatedAt ?? p.createdAt, t, i18n.language)}
                 </span>
-                <ChevronRight
-                  size={14}
-                  className="ts-hero__pin-arrow"
-                  aria-hidden
-                />
               </Button>
             ))}
           </div>
