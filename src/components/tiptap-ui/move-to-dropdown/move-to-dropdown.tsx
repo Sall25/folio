@@ -1,12 +1,17 @@
 import { useMemo, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "@tanstack/react-location";
 import { CornerUpRight, Search } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { NavigableMenuItem } from "src/features/database/components/navigable-menu-item";
 import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
 import { usePages } from "src/hooks/use-pages";
+import { useOtherWorkspacePages } from "src/hooks/use-other-workspace-pages";
+import { useCurrentWorkspace, useMyWorkspaces } from "src/hooks/use-workspaces";
+import { useSwitchWorkspace } from "src/hooks/use-workspace-switch";
+import { spacePagePath } from "src/hooks/use-current-space";
 import { useSession } from "src/hooks/use-session";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { useToast } from "src/features/shell/toast";
@@ -70,21 +75,58 @@ function MoveToPanel({
   const { session } = useSession();
   const { data: pages = [] } = usePages();
   const toast = useToast();
+  const navigate = useNavigate();
+  const switchWorkspace = useSwitchWorkspace();
+  const { workspace: currentWorkspace } = useCurrentWorkspace();
+  const { workspaces: myWorkspaces } = useMyWorkspaces();
+  // Pages of the other workspaces you belong to (the flyout is mounted when
+  // it opens, so this loads then): the picker covers them like the search.
+  const { data: otherPages = [] } = useOtherWorkspacePages(
+    currentWorkspace?.id,
+    true,
+  );
+  const workspaceName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const w of myWorkspaces) m.set(String(w.id), w.name);
+    return m;
+  }, [myWorkspaces]);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    return (pages as Page[])
+    const local = new Set((pages as Page[]).map((p) => String(p.id)));
+    // This workspace's pages, then the other workspaces' (never twice).
+    return [
+      ...(pages as Page[]),
+      ...(otherPages as Page[]).filter((p) => !local.has(String(p.id))),
+    ]
       .filter(
         (p) => p.deletedAt == null && String(p.id) !== String(activePageId),
       )
       .filter((p) => !q || normalize(p.title || "").includes(q))
       .sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0))
       .slice(0, MAX_RESULTS);
-  }, [pages, query, activePageId]);
+  }, [pages, otherPages, query, activePageId]);
 
   const token = session?.access_token;
+
+  // A page of another workspace: switch into it, then land on that page.
+  const isForeign = (page: Page) =>
+    !!currentWorkspace && page.workspaceId !== currentWorkspace.id;
+
+  const openPage = (page: Page) => {
+    if (!isForeign(page)) {
+      setActivePageId(page.id);
+      return;
+    }
+    void switchWorkspace
+      .mutateAsync(page.workspaceId)
+      .then(() =>
+        navigate({ to: spacePagePath(page.teamspaceId ?? null, page.id) }),
+      )
+      .catch(() => {});
+  };
 
   const move = (page: Page) => {
     const range = getBlocksToMove(editor);
@@ -95,7 +137,7 @@ function MoveToPanel({
       .then(() =>
         toast.show(t("moveTo.done", { title }), "success", {
           label: t("moveTo.open"),
-          onClick: () => setActivePageId(page.id),
+          onClick: () => openPage(page),
         }),
       )
       .catch((error: unknown) => {
@@ -156,6 +198,11 @@ function MoveToPanel({
             <span className="tiptap-button-text">
               {page.title || t("page.newPage")}
             </span>
+            {isForeign(page) && (
+              <span className="move-to-where">
+                {workspaceName.get(String(page.workspaceId)) ?? ""}
+              </span>
+            )}
           </Button>
         ))}
       </div>
