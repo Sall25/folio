@@ -461,6 +461,40 @@ const server = new Server<AuthContext>({
     const pageId = documentName.startsWith("page:")
       ? documentName.slice("page:".length)
       : documentName;
+    // A page whose saved copy is only a skeleton while its row holds real
+    // content (the copy was made while the database couldn't be reached, or a
+    // client wrote its first version before the row was read): seed it from
+    // the row. A skeleton is never written back (see onStoreDocument), so the
+    // row is still the truth.
+    try {
+      const current = TiptapTransformer.fromYdoc(document, "default");
+      if (!isMeaningfulContent(current)) {
+        const rows = await sb<PageRecord[]>(
+          `/pages?id=eq.${encodeURIComponent(pageId)}&select=id,content`,
+        );
+        const saved = rows?.[0]?.content as unknown;
+        if (isMeaningfulContent(saved)) {
+          const seeded = TiptapTransformer.toYdoc(
+            ensureTitle(saved),
+            "default",
+            seedExtensions as any,
+          );
+          document.transact(() => {
+            const fragment = document.getXmlFragment("default");
+            fragment.delete(0, fragment.length);
+          });
+          Y.applyUpdate(document, Y.encodeStateAsUpdate(seeded));
+          console.warn(
+            `[afterLoadDocument] refilled ${documentName} from its saved content`,
+          );
+        }
+      }
+    } catch (err) {
+      console.error(
+        `[afterLoadDocument] refill failed for ${documentName}:`,
+        err,
+      );
+    }
     // The chips already here don't notify anyone (see notifyNewMentions).
     try {
       knownMentionChips.set(
