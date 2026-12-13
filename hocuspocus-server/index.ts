@@ -107,6 +107,9 @@ async function sb<T>(pathAndQuery: string): Promise<T | null> {
       apikey: SERVICE_ROLE!,
       Authorization: `Bearer ${SERVICE_ROLE!}`,
     },
+    // Without one, a connection gone stale (sleep, a network change) holds
+    // the request for minutes, and everything waiting on it with it.
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) {
     // Not a "no": the database failed to answer. Say so in the logs instead
@@ -133,6 +136,31 @@ async function sbStrict<T>(pathAndQuery: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** The database didn't answer (timeout, dropped connection, 5xx), as against
+ *  answering "no". */
+function isTransient(err: unknown): boolean {
+  const e = err as { name?: string; message?: string } | null;
+  return (
+    e?.name === "TimeoutError" ||
+    e?.name === "AbortError" ||
+    e instanceof TypeError ||
+    /^Supabase 5\d\d/.test(e?.message ?? "")
+  );
+}
+
+/** sbStrict, except that a 4xx reads as "nothing there" (as sb does). Only a
+ *  database that failed to answer throws — for loading a document, where
+ *  "nothing there" would be seeded over and kept. */
+async function sbOrTransient<T>(pathAndQuery: string): Promise<T | null> {
+  try {
+    return await sbStrict<T>(pathAndQuery);
+  } catch (err) {
+    if (isTransient(err)) throw err;
+    console.warn(`[sb] ${String(err)}`);
+    return null;
+  }
+}
+
 interface PageRecord {
   id: string;
   content?: unknown;
@@ -145,7 +173,7 @@ async function loadPageRecord(
   waitMs = 400,
 ): Promise<PageRecord | null> {
   for (let i = 0; i < tries; i++) {
-    const rows = await sb<PageRecord[]>(
+    const rows = await sbOrTransient<PageRecord[]>(
       `/pages?id=eq.${encodeURIComponent(pageId)}&select=id,content`,
     );
     if (rows?.[0]) return rows[0];
@@ -179,7 +207,7 @@ const byteaFromBytes = (bytes: Uint8Array) =>
   `\\x${Buffer.from(bytes).toString("hex")}`;
 
 async function loadYdocState(pageId: string): Promise<Uint8Array | null> {
-  const rows = await sb<YdocRecord[]>(
+  const rows = await sbOrTransient<YdocRecord[]>(
     `/page_ydocs?page_id=eq.${encodeURIComponent(pageId)}&select=state`,
   );
   return bytesFromBytea(rows?.[0]?.state);
@@ -202,6 +230,7 @@ async function storeYdocState(
       state: byteaFromBytes(state),
       updated_at: new Date().toISOString(),
     }),
+    signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) {
     const body = await res.text();
@@ -292,6 +321,7 @@ async function notifyNewMentions(
           dedup_key: `user-mention:${m.personId}:${m.nodeId}`,
           created_at: Date.now(),
         }),
+        signal: AbortSignal.timeout(15000),
       });
       // 409: already sent (by the browser, or an earlier save). Fine.
       if (!res.ok && res.status !== 409) {
@@ -343,6 +373,10 @@ const server = new Server<AuthContext>({
           `[onLoadDocument] ydoc load failed for ${documentName}:`,
           err,
         );
+        // The database not answering is not "no saved state": seeding from
+        // the JSON now would give the page new ids and, held in memory, would
+        // stay until the server restarted. Fail the load; the client retries.
+        if (isTransient(err)) throw err;
       }
 
       // If SQLite and Supabase both had no usable Yjs content,
@@ -580,6 +614,7 @@ const server = new Server<AuthContext>({
             content,
             updated_at: Date.now(),
           }),
+          signal: AbortSignal.timeout(15000),
         },
       );
 
