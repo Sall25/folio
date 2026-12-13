@@ -20,6 +20,7 @@ import { useCurrentPerson } from "src/hooks/use-session";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { makeDatabasePage } from "src/utils/make-page";
 import { newId } from "src/lib/id";
+import { ensureSourcePersisted } from "src/lib/draft-sources";
 
 interface Params {
   attrs: DatabaseAttrs;
@@ -57,10 +58,15 @@ export function useDatabaseTitle({
   const creatingRef = useRef(false);
   const latestTitleRef = useRef<string | null>(null);
 
+  // persistTitle is declared below; createDatabasePage reaches it through this.
+  const persistTitleRef = useRef<(title: string) => void>(() => {});
+
   const createDatabasePage = async (title: string) => {
     if (creatingRef.current || !source || !person || !workspaceId) return;
     creatingRef.current = true;
     try {
+      // A database block not made yet: the database comes first.
+      await ensureSourcePersisted(source.id);
       const host = pagesRef.current?.find(
         (p: Page) => p.id === source.hostPageId,
       );
@@ -103,7 +109,7 @@ export function useDatabaseTitle({
 
       // Typed more while the page was being made: name it that.
       const latest = latestTitleRef.current;
-      if (latest && latest !== title) persistTitle(latest);
+      if (latest && latest !== title) persistTitleRef.current(latest);
     } catch (error) {
       console.error("creating the database page failed:", error);
     } finally {
@@ -147,6 +153,10 @@ export function useDatabaseTitle({
     { maxWait: 600 },
   );
 
+  useEffect(() => {
+    persistTitleRef.current = persistTitle;
+  }, [persistTitle]);
+
   const isLinked = !!attrs.isLinked;
   const resolvedTitle = attrs.title || sourceName || "";
 
@@ -161,6 +171,17 @@ export function useDatabaseTitle({
     },
     [updateAttributes, isLinked, persistTitle],
   );
+
+  // A title typed in the empty-state table arrives on the node before the
+  // source (and its page) exist: once the source is there, it makes the page.
+  const seededRef = useRef(false);
+  const seedTitle = attrs.title?.trim();
+  useEffect(() => {
+    if (seededRef.current || !seedTitle || !source) return;
+    if (source.pageId != null || attrs.pageId || attrs.isLinked) return;
+    seededRef.current = true;
+    persistTitle(seedTitle);
+  }, [seedTitle, source, attrs.pageId, attrs.isLinked, persistTitle]);
 
   return { resolvedTitle, handleTitleChange };
 }

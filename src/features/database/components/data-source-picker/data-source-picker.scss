@@ -22,9 +22,28 @@
     min-width: 0;
     padding: 2px 4px 6px;
     border-radius: 8px;
+
+    &[aria-busy] {
+      cursor: progress;
+    }
+  }
+
+  // Title on the left, the toolbar on the right: one row, as the real
+  // single-view database lays it out.
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .db-title-bar {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__body {
     cursor: pointer;
 
-    &:hover,
     &:focus-visible {
       outline: none;
     }
@@ -34,60 +53,42 @@
     }
   }
 
-  // The toolbar row, as the real one lays it out: the view tab on the left,
-  // the controls and New on the right — faded like the rest.
+  // Expand, settings and New, on the title's row.
   &__toolbar {
     display: flex;
     align-items: center;
-    gap: 12px;
-    height: 34px;
-    margin-bottom: 10px;
-    color: var(--db-ph-faint);
+    gap: 14px;
+    flex: none;
+    color: color-mix(in srgb, var(--tt-text-primary) 55%, transparent);
+    cursor: pointer;
   }
 
-  &__tab {
+  // The New split button: label, a hairline, the chevron.
+  &__new {
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    align-items: stretch;
     height: 28px;
-    padding: 0 10px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--tt-brand-color-500);
+    color: #fff;
     font-size: 14px;
     font-weight: 600;
   }
 
-  &__spacer {
-    flex: 1;
-  }
-
-  &__new {
+  &__new-label,
+  &__new-more {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 8px 0 10px;
-    border-radius: var(--tt-radius-sm, 6px);
-    background: color-mix(in srgb, var(--tt-brand-color-400) 35%, transparent);
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 12.5px;
-    font-weight: 700;
   }
 
-  &__title {
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1.4;
-    color: color-mix(in srgb, var(--tt-text-primary) 22%, transparent);
-    font-family:
-      ui-sans-serif,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI Variable Display",
-      "Segoe UI",
-      Helvetica,
-      Arial,
-      sans-serif;
+  &__new-label {
+    padding: 0 12px;
+  }
+
+  &__new-more {
+    padding: 0 7px;
+    border-left: 1px solid rgb(255 255 255 / 0.25);
   }
 
   // ── The menu ──
@@ -96,11 +97,11 @@
     z-index: 2;
     justify-self: end;
     align-self: start;
-    width: 340px;
+    width: 360px;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 8px;
-    border-radius: 12px;
+    padding: 12px;
+    border-radius: 14px;
     border: 1px solid var(--tt-border-color);
     background: var(--tiptap-card-bg-color);
     box-shadow: var(--tt-shadow-elevated-md);
@@ -111,16 +112,17 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 4px 0 10px;
-    margin-bottom: 4px;
+    height: 40px;
+    padding: 0 0 0 8px;
+    margin-bottom: 6px;
   }
 
   &__menu-title {
     flex: 1;
     min-width: 0;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--tt-text-primary);
   }
 
@@ -150,12 +152,14 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
-    min-height: 44px;
-    padding: 4px 8px;
-    border-radius: 8px;
-    font-size: 15px;
+    min-height: 52px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
     color: var(--tt-text-primary);
     cursor: pointer;
 
@@ -173,6 +177,12 @@
       cursor: progress;
     }
 
+    // "Link to existing data source": a plain icon in the tile's column, so
+    // its text lines up with the row above.
+    &--link {
+      min-height: 44px;
+    }
+
     &--source,
     &--view {
       min-height: 34px;
@@ -181,6 +191,7 @@
 
     &--view {
       padding-left: 30px;
+      font-weight: 400;
       color: var(--tt-text-secondary);
     }
   }
@@ -189,8 +200,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
     background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
     color: var(--tt-text-secondary);
@@ -210,6 +221,10 @@
     }
   }
 
+  &__item-icon--tile {
+    width: 40px;
+  }
+
   &__item-text {
     min-width: 0;
     overflow: hidden;
@@ -219,7 +234,7 @@
 
   &__divider {
     height: 1px;
-    margin: 6px 4px;
+    margin: 8px 0;
     background: var(--tt-border-color);
   }
 
@@ -482,4 +497,23 @@
       fill: var(--tt-gray-dark-a-400);
     }
   }
+}
+
+// The "New database" menu over a database block whose table is already
+// there (database-node-view.tsx): in the top right, above the table.
+.db-draft-menu {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  z-index: 20;
+  color: var(--tt-text-primary);
+  font-family:
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI Variable Display",
+    "Segoe UI",
+    Helvetica,
+    Arial,
+    sans-serif;
 }

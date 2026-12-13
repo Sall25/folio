@@ -17,6 +17,17 @@ import { DatabaseProvider } from "../../context/database-provider";
 import { DatabaseToolbar } from "../../components/database-toolbar";
 import { DatabaseTitleBar } from "../../components/database-title-bar";
 import { DataSourcePicker } from "../../components/data-source-picker/data-source-picker";
+import { requestTitleFocus } from "../../hooks/title-focus";
+import { NewDatabaseMenu } from "../../components/data-source-picker/new-database-menu";
+import { useCreateDataSource } from "src/hooks/use-create-data-source";
+import { makeDataSource } from "src/utils/make-data-source";
+import { newId } from "src/lib/id";
+import {
+  ensureSourcePersisted,
+  forgetDraftSource,
+  isDraftSource,
+  registerDraftSource,
+} from "src/lib/draft-sources";
 import { DatabaseBoardNodeView } from "../database-board-node-view";
 import { DatabaseGalleryNodeView } from "../database-gallery-node-view/database-gallery-node-view";
 import { DatabaseListNodeView } from "../database-list-node-view/database-list-node-view";
@@ -42,6 +53,7 @@ import {
   type ListView,
   type TableView,
   type Page,
+  type SavedView,
 } from "src/types";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LOAD_LIMIT } from "../../utils/load-limit";
@@ -320,6 +332,29 @@ export function DatabaseNodeView({
   const attrs = node.attrs as DatabaseAttrs;
   const locked = !!attrs.locked;
 
+  // ── A database block with no data source yet ──────────────────────────────
+  // A table shows as the real table, empty, over a draft source that lives on
+  // this device only. The first thing that needs the source on the server (a
+  // title, a row, a property) makes it (lib/draft-sources), with this same
+  // view still mounted: nothing swaps when the page is created.
+  const { activePageId: hostPageId } = useActivePageState();
+  const { mutateAsync: createSourceAsync, isPending: creatingSource } =
+    useCreateDataSource();
+  const [draftSource] = useState(() => {
+    if (attrs.sourceId || (attrs.views[0]?.type ?? "table") !== "table") {
+      return null;
+    }
+    const draft = makeDataSource({
+      name: "",
+      pageId: null,
+      hostPageId: hostPageId ?? null,
+      sourceId: newId(),
+      viewType: "table",
+    });
+    registerDraftSource(draft, async () => {});
+    return draft;
+  });
+
   // ── DataSource + view state ───────────────────────────────────────────────
   const {
     source,
@@ -332,7 +367,7 @@ export function DatabaseNodeView({
     resolvedRecords,
     addRecordAsync,
     removeRecordAsync,
-  } = useDataSource(attrs.sourceId);
+  } = useDataSource(attrs.sourceId ?? draftSource?.id);
 
   const [editingRecordId, setEditingRecordId] = useState<ID | null>(null);
 
@@ -350,6 +385,22 @@ export function DatabaseNodeView({
   useEffect(() => {
     attrsRef.current = attrs;
   }, [attrs]);
+
+  // Makes the draft real: created on the server, then the block points at it.
+  useEffect(() => {
+    if (!draftSource || attrs.sourceId) return;
+    registerDraftSource(draftSource, async () => {
+      await createSourceAsync(draftSource);
+      forgetDraftSource(draftSource.id);
+      if (!attrsRef.current.sourceId) {
+        updateAttributes({ ...attrsRef.current, sourceId: draftSource.id });
+      }
+    });
+    return () => {
+      // Gone before it was made: nothing was saved, nothing to clean up.
+      forgetDraftSource(draftSource.id);
+    };
+  }, [draftSource, attrs.sourceId, createSourceAsync, updateAttributes]);
 
   const handleTitleUpdate = useCallback(
     (title: string) => updateAttributes({ ...attrsRef.current, title }),
@@ -410,7 +461,7 @@ export function DatabaseNodeView({
   // ── View lifecycle  ────────────────────────────────────────────────
   useSyncViews({
     views: attrs.views,
-    source,
+    source: isDraftSource(source?.id) ? undefined : source,
     registerViewsAsync,
     unregisterViewsAsync,
   });
@@ -432,7 +483,7 @@ export function DatabaseNodeView({
 
   // Record the real count as we render it
   if (source && visibleProperties.length) {
-    setColumnHint(attrs.sourceId, visibleProperties.length);
+    setColumnHint(source.id, visibleProperties.length);
   }
 
   const { activePageId } = useActivePageState();
@@ -442,7 +493,33 @@ export function DatabaseNodeView({
   const state = useMemo(() => ({ editingRecordId }), [editingRecordId]);
 
   // ── No source yet → picker ────────────────────────────────────────────────
-  if (!attrs.sourceId) {
+  // Choosing a data source for the block: a new one (the picker) or an
+  // existing one to link.
+  const selectSource = (
+    sourceId: ID,
+    pageId?: ID,
+    isLinked?: boolean,
+    savedView?: SavedView,
+    moreViews?: SavedView[],
+    typedTitle?: string,
+  ) => {
+    if (typedTitle) requestTitleFocus(attrs.id);
+    updateAttributes({
+      ...attrs,
+      sourceId,
+      pageId: pageId ?? attrs.pageId ?? null,
+      isLinked: !!isLinked,
+      title: typedTitle ?? "",
+      ...(savedView
+        ? {
+            views: [savedView, ...(moreViews ?? [])],
+            activeViewId: savedView.id,
+          }
+        : {}),
+    });
+  };
+
+  if (!attrs.sourceId && !draftSource) {
     return (
       <NodeViewWrapper as="div" data-type="database" contentEditable={false}>
         {/* The picker isn't a .db-node (which positions itself), so it takes
@@ -450,21 +527,7 @@ export function DatabaseNodeView({
         <div className="top-level-block">
           <DataSourcePicker
             viewType={attrs.views[0]?.type ?? "table"}
-            onSelect={(sourceId, pageId, isLinked, savedView, moreViews) =>
-              updateAttributes({
-                ...attrs,
-                sourceId,
-                pageId: pageId ?? attrs.pageId ?? null,
-                isLinked: !!isLinked,
-                title: "",
-                ...(savedView
-                  ? {
-                      views: [savedView, ...(moreViews ?? [])],
-                      activeViewId: savedView.id,
-                    }
-                  : {}),
-              })
-            }
+            onSelect={selectSource}
           />
         </div>
       </NodeViewWrapper>
@@ -532,6 +595,25 @@ export function DatabaseNodeView({
                   <PersonFilterBar />
 
                   {attrs.id && <SelectionToolbar />}
+
+                  {/* A database not made yet: the table is already here;
+                      this is how to make it empty or link one. Typing a
+                      title makes it too, and the menu goes. */}
+                  {draftSource && !attrs.sourceId && !attrs.title && (
+                    <div className="db-draft-menu">
+                      <NewDatabaseMenu
+                        creating={creatingSource}
+                        onNew={() =>
+                          void ensureSourcePersisted(draftSource.id).catch(
+                            console.error,
+                          )
+                        }
+                        onLink={(sourceId, pageId, savedView) =>
+                          selectSource(sourceId, pageId, true, savedView)
+                        }
+                      />
+                    </div>
+                  )}
                 </div>
                 <Spacer orientation="vertical" size={5} />
 

@@ -5,6 +5,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { fetchDataSources, fetchDataSource } from "../api/data-sources";
 import { computeRollup } from "../lib/compute-rollup";
 import { usePagesBase } from "./use-pages";
+import { draftSourceOf, isDraftSource } from "../lib/draft-sources";
 
 // We only care about *which* page ids exist, not page contents. Returning a
 // plain (sorted) array lets React Query's structural sharing keep the reference
@@ -71,10 +72,12 @@ export function useDataSource(id: ID | null) {
   return useQuery({
     queryKey: queryKeys.dataSources.detail(id ?? ""),
     queryFn: () => fetchDataSource(id!),
-    enabled: !!id,
+    // A draft (a database block not yet made) has nothing to fetch.
+    enabled: !!id && !isDraftSource(id),
     initialData: () =>
       id
-        ? qc.getQueryData<DataSource[]>(listKey)?.find((s) => s.id === id)
+        ? (draftSourceOf(id) ??
+          qc.getQueryData<DataSource[]>(listKey)?.find((s) => s.id === id))
         : undefined,
     initialDataUpdatedAt: () => qc.getQueryState(listKey)?.dataUpdatedAt,
   });
