@@ -116,6 +116,7 @@ const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "table",
   "gallery",
   "board",
+  "list",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
