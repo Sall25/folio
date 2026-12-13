@@ -2677,5 +2677,11 @@
   "chat.pinRoom": "Garder cette discussion à côté de moi",
   "home.spaces.new": "Nouvel espace",
   "home.spaces.all": "Tous les espaces",
-  "home.spaces.workspace": "Workspace"
+  "home.spaces.workspace": "Workspace",
+  "blockMenu.lastEditedBy": "{{name}} · {{when}}",
+  "blockMenu.lastEdited": "Modifié {{when}}",
+  "blockMenu.wordCount_one": "{{count}} mot",
+  "blockMenu.wordCount_other": "{{count}} mots",
+  "blockMenu.charCount_one": "{{count}} caractère",
+  "blockMenu.charCount_other": "{{count}} caractères"
 }

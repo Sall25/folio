@@ -7,7 +7,7 @@ import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { Columns2, MessagesSquare, Search } from "src/components/icons";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ColorDropdownMenu from "src/components/tiptap-ui/color-dropdown-menu";
 import AlignmentDropdownMenu from "src/components/tiptap-ui/alignment-dropdown-menu";
 import { TurnIntoDropdown } from "src/components/tiptap-ui/turn-into-dropdown";
@@ -23,6 +23,10 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Input } from "src/components/tiptap-ui-primitive/input";
 import { CommentButton } from "../../../features/comments/comment-button";
 import { useTranslation } from "react-i18next";
+import { usePeopleById } from "src/hooks/use-people";
+import i18n from "src/i18n/config";
+import { Avatar } from "src/components/tiptap-ui-primitive/avatar/avatar";
+import { formatRelativeTime } from "src/utils/format-relative";
 //import { RecordDragMenu } from "src/features/database/components/record-drag-menu";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { requestDiscussBlock } from "src/features/chat/block-share-store";
@@ -120,6 +124,20 @@ function getSelectedBlock(editor: Editor): { id: string; text: string } | null {
   return null;
 }
 
+// Words and characters of the page body (its title block left out).
+function countText(editor: Editor) {
+  let text = "";
+  editor.state.doc.forEach((node) => {
+    if (node.type.name === "title") return;
+    text += `${node.textBetween(0, node.content.size, " ", " ")}\n`;
+  });
+  const trimmed = text.trim();
+  return {
+    words: trimmed ? trimmed.split(/\s+/).length : 0,
+    characters: trimmed.replace(/\n/g, " ").length,
+  };
+}
+
 export function Menu({
   title,
   editor,
@@ -163,6 +181,25 @@ export function Menu({
   const inputRef = useRef<HTMLInputElement>(null);
   const emptyRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+
+  // Footer: who last changed the page and when, and its size. Counted once
+  // when the menu opens.
+  const counts = useMemo(() => countText(editor), [editor]);
+  const editedAt = activePage?.updatedAt ?? activePage?.createdAt ?? null;
+  const editedById = activePage?.editedBy ?? null;
+  const editors = usePeopleById(useMemo(() => [editedById], [editedById]));
+  const editedBy = editedById ? editors.get(editedById) : undefined;
+  const editorName = editedBy?.name;
+  // Short, relative ("2 hours ago"); the exact date is on hover.
+  const editedWhen = editedAt
+    ? formatRelativeTime(Number(editedAt), t, i18n.language)
+    : "";
+  const editedExact = editedAt
+    ? new Date(Number(editedAt)).toLocaleString(i18n.language, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : undefined;
 
   // The menu focuses itself on open; put the cursor in the search instead.
   useEffect(() => {
@@ -431,6 +468,34 @@ export function Menu({
           </CardItemGroup>
         </div>
       </div>
+      {activePage && (
+        <div className="menu-footer">
+          {editedWhen && (
+            <span className="menu-footer__edited" title={editedExact}>
+              {editorName && (
+                <Avatar
+                  name={editorName}
+                  src={editedBy?.avatarUrl}
+                  size="xs"
+                  showTooltip={false}
+                />
+              )}
+              <span className="menu-footer__edited-text">
+                {editorName
+                  ? t("blockMenu.lastEditedBy", {
+                      name: editorName,
+                      when: editedWhen,
+                    })
+                  : t("blockMenu.lastEdited", { when: editedWhen })}
+              </span>
+            </span>
+          )}
+          <span>
+            {t("blockMenu.wordCount", { count: counts.words })},{" "}
+            {t("blockMenu.charCount", { count: counts.characters })}
+          </span>
+        </div>
+      )}
     </Card>
   );
 }

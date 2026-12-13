@@ -121,6 +121,35 @@
   .menu-list {
     min-width: 0;
   }
+
+  // Pinned under the list: who last changed the page, and its size.
+  .menu-footer {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 4px 6px 0;
+    padding: 8px 8px 4px;
+    border-top: 1px solid var(--tt-border-color-tint);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--bm-muted);
+    user-select: none;
+
+    &__edited {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    &__edited-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 }
 
 // The menus that open beside the block menu's rows (colour, alignment, turn

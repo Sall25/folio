@@ -2677,5 +2677,11 @@
   "chat.pinRoom": "Keep this discussion beside me",
   "home.spaces.new": "New space",
   "home.spaces.all": "All spaces",
-  "home.spaces.workspace": "Workspace"
+  "home.spaces.workspace": "Workspace",
+  "blockMenu.lastEditedBy": "{{name}} · {{when}}",
+  "blockMenu.lastEdited": "Edited {{when}}",
+  "blockMenu.wordCount_one": "{{count}} word",
+  "blockMenu.wordCount_other": "{{count}} words",
+  "blockMenu.charCount_one": "{{count}} character",
+  "blockMenu.charCount_other": "{{count}} characters"
 }
