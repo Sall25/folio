@@ -59,3 +59,20 @@ export function ensureSourcePersisted(
   });
   return draft.inFlight;
 }
+
+// ── Example pages ───────────────────────────────────────────────────────────
+// A new timeline shows three example cards, which are real pages. They are
+// not made with the draft: a timeline that is never used leaves nothing
+// behind. A view that shows them marks the draft, and whatever makes the
+// source real then makes them too and leaves their ids here for a click to
+// find.
+const wantsSamples = new Set<ID>();
+const sampleCards = new Map<ID, ID[]>();
+
+export const markDraftSamples = (id: ID) => void wantsSamples.add(id);
+export const unmarkDraftSamples = (id: ID) => void wantsSamples.delete(id);
+/** True once, if the draft's examples are to be made. */
+export const takeDraftSamples = (id: ID) => wantsSamples.delete(id);
+export const setSampleCards = (id: ID, ids: ID[]) =>
+  void sampleCards.set(id, ids);
+export const sampleCardsOf = (id: ID): ID[] => sampleCards.get(id) ?? [];

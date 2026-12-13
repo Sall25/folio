@@ -37,10 +37,13 @@ import {
   forgetDraftSource,
   isDraftSource,
   registerDraftSource,
+  setSampleCards,
+  takeDraftSamples,
   updateDraftSource,
 } from "src/lib/draft-sources";
 import { queryKeys } from "src/lib/queryKeys";
 import { DatabaseBoardNodeView } from "../database-board-node-view";
+import { SAMPLE_CARDS } from "../database-timeline-node-view/timeline-sample-bars";
 import { getColumnDefs } from "../database-board-node-view/utils/get-column-defs";
 import { DatabaseGalleryNodeView } from "../database-gallery-node-view/database-gallery-node-view";
 import { DatabaseListNodeView } from "../database-list-node-view/database-list-node-view";
@@ -55,6 +58,7 @@ import {
   useDatabaseSeed,
   useDatabaseCellSync,
   removeRecordNode,
+  insertRecordNode,
 } from "../../hooks/use-database-seed";
 import { useTableRecords } from "../../hooks/use-table-records";
 import { useViewSwitch } from "../../hooks/use-view-switch";
@@ -118,6 +122,7 @@ const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "board",
   "list",
   "calendar",
+  "timeline",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
@@ -410,17 +415,19 @@ export function DatabaseNodeView({
         };
       }
     }
-    if (view?.type === "calendar" && !view.datePropertyId) {
+    if (
+      (view?.type === "calendar" && !view.datePropertyId) ||
+      (view?.type === "timeline" && !view.startDatePropertyId)
+    ) {
       const dateProp = draftSource.properties.find(
         (p) => p.config.type === "date",
       );
       if (dateProp) {
+        const key =
+          view.type === "calendar" ? "datePropertyId" : "startDatePropertyId";
         next = {
           ...next,
-          views: [
-            { ...view, datePropertyId: dateProp.id },
-            ...next.views.slice(1),
-          ],
+          views: [{ ...view, [key]: dateProp.id }, ...next.views.slice(1)],
         };
       }
     }
@@ -468,17 +475,70 @@ export function DatabaseNodeView({
     nodeAttrsRef.current = nodeAttrs;
   }, [attrs, nodeAttrs]);
 
+  // The three example cards of a new timeline, made real with the database:
+  // each a page dated around today, with its node in the block. Through a ref
+  // because the draft's persist function is registered once, and these
+  // read what is current when it runs.
+  const { t } = useTranslation();
+  const makeSampleCardsRef = useRef<(made: DataSource) => Promise<void>>(
+    async () => {},
+  );
+  useEffect(() => {
+    makeSampleCardsRef.current = async (made) => {
+      const startId = attrsRef.current.views.find(
+        (v) => v.type === "timeline",
+      )?.startDatePropertyId;
+      if (!startId || !editor || !attrsRef.current.id) return;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dayFrom = (offset: number) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() + offset);
+        return d.toISOString();
+      };
+      const ids: ID[] = [];
+      try {
+        for (const [i, card] of SAMPLE_CARDS.entries()) {
+          const page = await addRecordAsync({
+            title: t("database.timeline.sampleCard", { n: i + 1 }),
+            values: {
+              [startId]: {
+                start: dayFrom(card.from),
+                end: dayFrom(card.from + card.days - 1),
+              },
+            },
+          });
+          ids.push(page.id);
+          insertRecordNode(
+            editor,
+            attrsRef.current.id,
+            made.id,
+            page,
+            made.properties,
+          );
+        }
+      } catch (error) {
+        console.error("Failed to create the example cards", error);
+      }
+      setSampleCards(made.id, ids);
+    };
+  }, [editor, addRecordAsync, t]);
+
   // Makes the draft real: created on the server, then the block points at it.
   useEffect(() => {
     if (!draftSource || nodeAttrs.sourceId) return;
     registerDraftSource(draftSource, async () => {
-      await createSourceAsync(draftSourceOf(draftSource.id) ?? draftSource);
+      const made = draftSourceOf(draftSource.id) ?? draftSource;
+      await createSourceAsync(made);
       forgetDraftSource(draftSource.id);
       if (!nodeAttrsRef.current.sourceId) {
         updateNodeAttributes({
           ...attrsRef.current,
           sourceId: draftSource.id,
         });
+      }
+      if (takeDraftSamples(draftSource.id)) {
+        await makeSampleCardsRef.current(made);
       }
     });
     return () => {
@@ -558,20 +618,28 @@ export function DatabaseNodeView({
     });
   }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
 
-  // Same for a calendar added to a draft: it needs a date to place pages on,
+  // Same for a calendar or timeline added to a draft: it needs a date to place pages on,
   // so the draft gets a Date property and the calendar uses it.
   useLayoutEffect(() => {
     if (!draftSource || nodeAttrs.sourceId) return;
     const current = draftSourceOf(draftSource.id);
     if (!current) return;
+    // A calendar's date, a timeline's start date.
+    const dateOf = (view: DatabaseView) =>
+      view.type === "calendar"
+        ? view.datePropertyId
+        : view.type === "timeline"
+          ? view.startDatePropertyId
+          : null;
     const dated = (view: DatabaseView) =>
-      view.type === "calendar" &&
       current.properties.some(
-        (p) => p.id === view.datePropertyId && p.config.type === "date",
+        (p) => p.id === dateOf(view) && p.config.type === "date",
       );
     const needing = new Set(
       attrs.views
-        .filter((v) => v.type === "calendar" && !dated(v))
+        .filter(
+          (v) => (v.type === "calendar" || v.type === "timeline") && !dated(v),
+        )
         .map((v) => v.id),
     );
     if (needing.size === 0) return;
@@ -599,9 +667,13 @@ export function DatabaseNodeView({
     updateNodeAttributes({
       ...nodeAttrs,
       views: nodeAttrs.views.map((v) =>
-        needing.has(v.id) && v.type === "calendar"
-          ? { ...v, datePropertyId: dateId }
-          : v,
+        !needing.has(v.id)
+          ? v
+          : v.type === "calendar"
+            ? { ...v, datePropertyId: dateId }
+            : v.type === "timeline"
+              ? { ...v, startDatePropertyId: dateId }
+              : v,
       ),
     });
   }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);

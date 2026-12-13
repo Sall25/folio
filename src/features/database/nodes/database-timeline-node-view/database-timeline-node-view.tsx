@@ -31,7 +31,6 @@ import {
 } from "../../utils/manage-in-calendar";
 import "./database-timeline-node-view.scss";
 import { useDatabaseContext } from "../../context/database-context";
-import { useDbSize } from "../../utils/db-size";
 import { setViewGrid } from "../../utils/view-grids";
 import { useDatabaseColumnLayout } from "../../hooks/use-database-column-layout";
 import { DatabaseTableHeader } from "../database-table-node/database-table-header";
@@ -67,6 +66,15 @@ import {
   type DependencyEdge,
 } from "../../utils/dependencies";
 import { TimelinePlaceholder } from "./timeline-placeholder";
+import { TimelineSampleBars } from "./timeline-sample-bars";
+import {
+  ensureSourcePersisted,
+  isDraftSource,
+  markDraftSamples,
+  sampleCardsOf,
+  unmarkDraftSamples,
+} from "src/lib/draft-sources";
+import { useOpenRecord } from "../../hooks/use-open-record";
 import {
   Popover,
   PopoverContent,
@@ -97,6 +105,9 @@ const EMPTY_BARS: Record<ID, LinkedBar> = {};
 /** How far past the viewport an arrow is still drawn: a curve between two
  *  bars just off screen can still loop into view. */
 const LINK_MARGIN = 240;
+/** The rows of an empty new timeline: three example bars and the row under them. */
+const SAMPLE_ROWS_ABOVE = 3;
+const SAMPLE_ROWS = SAMPLE_ROWS_ABOVE + 1;
 
 const TIMEFRAMES: TimelineView["timeframe"][] = [
   "day",
@@ -125,10 +136,7 @@ function TimeframeSwitcher({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          className="db-tl-timeframe-switcher"
-        >
+        <Button variant="ghost" className="db-tl-timeframe-switcher">
           <span className="tiptap-button-text">{timeframe}</span>
           <Spacer orientation="horizontal" size={0.2} />
           <ChevronDown className="tiptap-button-icon-sub" />
@@ -237,6 +245,13 @@ function DatabaseTimelineNodeViewImpl() {
     source?.id,
   );
   const { t, i18n } = useTranslation();
+  // A timeline that starts out as a new, empty block draws three example
+  // bars until its first page. Worked out once, on mount: the block gets a
+  // source of its own the moment a title is typed, and the examples must
+  // not vanish under the typing.
+  const [showSamples] = useState(
+    () => isDraftSource(source?.id) && sortedRecords.length === 0,
+  );
   // A year squeezed into a page's column is a year nobody can read; opened
   // over the page it has the screen (view-stage.tsx).
   const [staged, setStaged] = useState(false);
@@ -244,13 +259,26 @@ function DatabaseTimelineNodeViewImpl() {
   const { goTo, goToToday } = useTimelineViewActions();
 
   const activeView = db.activeView as TimelineView | undefined;
+
+  const sampling = showSamples && sortedRecords.length === 0;
+  // While the examples show, whatever makes the database real makes them
+  // real pages too (database-node-view.tsx).
+  const sourceId = source?.id;
+  useEffect(() => {
+    if (!sampling || !sourceId) return;
+    markDraftSamples(sourceId);
+    return () => unmarkDraftSamples(sourceId);
+  }, [sampling, sourceId]);
+  const openRecord = useOpenRecord(activeView);
+  const openSample = (index: number) => {
+    if (!sourceId) return;
+    void ensureSourcePersisted(sourceId).then(() => {
+      const id = sampleCardsOf(sourceId)[index];
+      if (id) openRecord(id);
+    });
+  };
   const timeframe = activeView?.timeframe ?? "month";
-  // A phone has no room for a table beside the chart: until the view says
-  // otherwise it starts with the table closed (the bars carry their names),
-  // and opened it takes at most 45% of the width. (Opened over the page it
-  // has the screen, so it is the usual layout.)
-  const phone = useDbSize(attrs.id) === "phone" && !staged;
-  const showTable = activeView?.showTable ?? !phone;
+  const showTable = activeView?.showTable ?? true;
 
   const { timelineLayout } = useTimelineLayout(
     sortedRecords,
@@ -898,7 +926,7 @@ function DatabaseTimelineNodeViewImpl() {
   // One row per record, plus the empty one underneath — level with the name
   // table's "+ New" row, and the only place a page with no dates yet could
   // be drawn.
-  const rowCount = sortedRecords.length + 1;
+  const rowCount = sampling ? SAMPLE_ROWS : sortedRecords.length + 1;
   const ganttHeight = rowCount * ROW_HEIGHT;
 
   async function createFromPlaceholder(start: Date, end: Date, title: string) {
@@ -940,16 +968,8 @@ function DatabaseTimelineNodeViewImpl() {
               className="db-tl-table"
               data-hidden={!showTable || undefined}
               style={{
-                width: showTable
-                  ? phone
-                    ? `min(${tableWidth}px, 45%)`
-                    : tableWidth
-                  : 0,
-                minWidth: showTable
-                  ? phone
-                    ? `min(${tableWidth}px, 45%)`
-                    : tableWidth
-                  : 0,
+                width: showTable ? tableWidth : 0,
+                minWidth: showTable ? tableWidth : 0,
               }}
             >
               {/* The same grid the table view is: one column per property,
@@ -995,7 +1015,16 @@ function DatabaseTimelineNodeViewImpl() {
                 <NodeViewContent as="div" className="db-node-grid__body" />
               </div>
 
-              <div className="db-tl-table__row db-tl-table__row--new">
+              <div
+                className="db-tl-table__row db-tl-table__row--new"
+                // Under the three examples, as the empty row is under any
+                // records.
+                style={
+                  sampling
+                    ? { marginTop: SAMPLE_ROWS_ABOVE * ROW_HEIGHT }
+                    : undefined
+                }
+              >
                 <Button
                   variant="ghost"
                   className="db-tl-table__add-btn"
@@ -1116,6 +1145,14 @@ function DatabaseTimelineNodeViewImpl() {
                         from={scrollLeft - LINK_MARGIN}
                         to={scrollLeft + viewportWidth + LINK_MARGIN}
                         onRemove={removeLink}
+                      />
+                    )}
+
+                    {sampling && todayLeft !== null && range.unit === "day" && (
+                      <TimelineSampleBars
+                        todayLeft={todayLeft}
+                        cellWidth={range.cellWidth}
+                        onOpen={openSample}
                       />
                     )}
 

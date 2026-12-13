@@ -2098,6 +2098,9 @@
         "includes": "True when the list contains the value."
       }
     },
+    "timeline": {
+      "sampleCard": "Card {{n}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Select a data source for this table",

@@ -2098,6 +2098,9 @@
         "includes": "Vrai si la liste contient la valeur."
       }
     },
+    "timeline": {
+      "sampleCard": "Carte {{n}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Choisissez une source de données pour ce tableau",
