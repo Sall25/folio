@@ -117,6 +117,7 @@ const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "gallery",
   "board",
   "list",
+  "calendar",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
@@ -409,6 +410,20 @@ export function DatabaseNodeView({
         };
       }
     }
+    if (view?.type === "calendar" && !view.datePropertyId) {
+      const dateProp = draftSource.properties.find(
+        (p) => p.config.type === "date",
+      );
+      if (dateProp) {
+        next = {
+          ...next,
+          views: [
+            { ...view, datePropertyId: dateProp.id },
+            ...next.views.slice(1),
+          ],
+        };
+      }
+    }
     return next;
   }, [nodeAttrs, draftSource]);
 
@@ -538,6 +553,54 @@ export function DatabaseNodeView({
                 fixed.has(v.id) && statusId ? statusId : v.groupByPropertyId,
               showEmptyGroups: true,
             }
+          : v,
+      ),
+    });
+  }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
+
+  // Same for a calendar added to a draft: it needs a date to place pages on,
+  // so the draft gets a Date property and the calendar uses it.
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const current = draftSourceOf(draftSource.id);
+    if (!current) return;
+    const dated = (view: DatabaseView) =>
+      view.type === "calendar" &&
+      current.properties.some(
+        (p) => p.id === view.datePropertyId && p.config.type === "date",
+      );
+    const needing = new Set(
+      attrs.views
+        .filter((v) => v.type === "calendar" && !dated(v))
+        .map((v) => v.id),
+    );
+    if (needing.size === 0) return;
+    let date = current.properties.find((p) => p.config.type === "date");
+    if (!date) {
+      const added: DatabaseProperty = {
+        id: crypto.randomUUID(),
+        name: "Date",
+        config: structuredClone(DEFAULT_CONFIGS.date),
+        width: 160,
+      };
+      date = added;
+      const next = updateDraftSource(draftSource.id, (s) => ({
+        ...s,
+        properties: [...s.properties, added],
+      }));
+      if (next) {
+        queryClient.setQueryData<DataSource>(
+          queryKeys.dataSources.detail(draftSource.id),
+          next,
+        );
+      }
+    }
+    const dateId = date.id;
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: nodeAttrs.views.map((v) =>
+        needing.has(v.id) && v.type === "calendar"
+          ? { ...v, datePropertyId: dateId }
           : v,
       ),
     });
