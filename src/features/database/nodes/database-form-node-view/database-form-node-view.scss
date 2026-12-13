@@ -121,6 +121,12 @@
     min-width: 0;
     font-weight: 600;
     font-size: 15px;
+
+    // A question with no label of its own is asked as its property's name,
+    // which is what it is: not a hint to type over.
+    &::placeholder {
+      color: inherit;
+    }
   }
 
   &__type {

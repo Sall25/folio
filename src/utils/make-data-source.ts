@@ -25,8 +25,24 @@ function defaultProperties(
       width: 160,
     });
   } else if (viewType === "form") {
-    // A form's answers: who sent each one (set to the person answering) and
-    // when. "Anonymous responses" (Share form) takes the first away.
+    // A new form asks two questions, so it shows what a form is: a short
+    // answer (the title, "Question 1") and a choice of three. Then a form's
+    // answers: who sent each one (set to the person answering) and when.
+    // "Anonymous responses" (Share form) takes the first away.
+    properties[0] = { ...properties[0], name: "Question 1" };
+    properties.push({
+      id: crypto.randomUUID(),
+      name: "Question 2",
+      config: {
+        type: "select",
+        options: [1, 2, 3].map((n) => ({
+          id: crypto.randomUUID(),
+          label: `Option ${n}`,
+          color: "default",
+        })),
+      },
+      width: 160,
+    });
     properties.push(
       {
         id: crypto.randomUUID(),

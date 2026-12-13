@@ -155,7 +155,7 @@ function DatabaseFormNodeViewImpl() {
             key={`title-${view.id}`}
             className="db-form__title"
             defaultValue={view.formTitle ?? ""}
-            placeholder={dbTitle || t("database.form.untitled")}
+            placeholder={dbTitle || t("database.form.formTitle")}
             aria-label={t("database.form.formTitle")}
             {...keepKeys}
             disabled={locked}

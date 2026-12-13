@@ -3,7 +3,7 @@ import "dotenv/config";
 import { Server } from "@hocuspocus/server";
 import { SQLite } from "@hocuspocus/extension-sqlite";
 import { TiptapTransformer } from "@hocuspocus/transformer";
-import { jwtVerify, createRemoteJWKSet } from "jose";
+import { jwtVerify, createRemoteJWKSet, createLocalJWKSet } from "jose";
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
 import { seedExtensions } from "./seed-schema";
@@ -95,7 +95,38 @@ const REST = `${SUPABASE_URL}/rest/v1`;
 // call in the normal case.
 const JWKS = createRemoteJWKSet(
   new URL(`${SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
+  {
+    // The default is 5s: one slow answer from Supabase closed every
+    // connection that had to wait on it. Signing keys rarely change, so the
+    // copy is kept for an hour rather than ten minutes.
+    timeoutDuration: 10_000,
+    cacheMaxAge: 60 * 60 * 1000,
+  },
 );
+// Warm it now, so the first connection doesn't pay for the fetch.
+void JWKS.reload().catch((err) =>
+  console.warn("[jwks] first fetch failed, will retry on demand:", err?.code),
+);
+
+/** jwtVerify against Supabase's keys. When the keys can't be refreshed (the
+ *  fetch timed out) but a copy is held, that copy still verifies the
+ *  signature: a token is no less valid because Supabase was slow to answer. */
+async function verifyToken(token: string) {
+  try {
+    return await jwtVerify(token, JWKS);
+  } catch (err) {
+    const code = String((err as { code?: string })?.code ?? "");
+    const held = JWKS.jwks();
+    if (
+      held &&
+      code.startsWith("ERR_JWKS") &&
+      code !== "ERR_JWKS_NO_MATCHING_KEY"
+    ) {
+      return await jwtVerify(token, createLocalJWKSet(held));
+    }
+    throw err;
+  }
+}
 
 // ── Supabase REST helper (service role — bypasses RLS) ───────────────────────
 // The server reads pages/teamspaces/membership to DECIDE access, so it must see
@@ -486,7 +517,7 @@ const server = new Server<AuthContext>({
     // Verify the Supabase session token locally (ES256 signature + exp).
     let personId: string;
     try {
-      const { payload } = await jwtVerify(token, JWKS);
+      const { payload } = await verifyToken(token);
       if (!payload.sub) {
         throw new Error("Token has no subject.");
       }

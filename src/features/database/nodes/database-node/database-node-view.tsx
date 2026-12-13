@@ -123,6 +123,7 @@ const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "list",
   "calendar",
   "timeline",
+  "form",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
@@ -431,6 +432,26 @@ export function DatabaseNodeView({
         };
       }
     }
+    if (view?.type === "form" && view.questions.length === 0) {
+      // A form inserted before its source exists: it asks what the draft
+      // starts with — the title, required, and its choice.
+      const title = draftSource.properties.find(
+        (p) => p.config.type === "title",
+      );
+      const choice = draftSource.properties.find(
+        (p) => p.config.type === "select",
+      );
+      const questions = [
+        ...(title ? [{ propertyId: title.id, required: true }] : []),
+        ...(choice ? [{ propertyId: choice.id }] : []),
+      ];
+      if (questions.length > 0) {
+        next = {
+          ...next,
+          views: [{ ...view, questions }, ...next.views.slice(1)],
+        };
+      }
+    }
     return next;
   }, [nodeAttrs, draftSource]);
 
@@ -677,6 +698,29 @@ export function DatabaseNodeView({
       ),
     });
   }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
+
+  // A form comes as a pair: the builder, and the answers as a table. A form
+  // inserted as a draft has only the builder, so the pair is made here — the
+  // same two views the picker made for it.
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const [first] = nodeAttrs.views;
+    if (nodeAttrs.views.length !== 1 || first?.type !== "form") return;
+    const current = draftSourceOf(draftSource.id) ?? draftSource;
+    const builder = { ...first, name: t("database.form.builderView") };
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: [
+        builder,
+        makeDefaultView(
+          "table",
+          t("database.form.responsesView"),
+          current.properties,
+        ),
+      ],
+      activeViewId: builder.id,
+    });
+  }, [draftSource, nodeAttrs, t, updateNodeAttributes]);
 
   const handleTitleUpdate = useCallback(
     (title: string) => updateAttributes({ ...attrsRef.current, title }),
