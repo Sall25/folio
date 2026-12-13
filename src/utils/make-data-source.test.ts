@@ -7,7 +7,7 @@ import type { DatabaseProperty } from "../types";
 // A view can only show what the database holds, so each one starts with the
 // property it cannot open without: a board its Status, a calendar and a
 // timeline their Date, a graph the relation it draws. Everything else gets
-// Tags, which is somewhere to put a colour.
+// just the title.
 
 const named = (properties: DatabaseProperty[]) => properties.map((p) => p.name);
 const typed = (properties: DatabaseProperty[]) =>
@@ -92,12 +92,14 @@ describe("the properties a new database starts with", () => {
     expect(relation.config.targetSourceId).toBe("s-1");
   });
 
-  it("gives everything else somewhere to put a colour", () => {
-    const { properties } = makeDataSource({
-      name: "x",
-      pageId: null,
-      viewType: "gallery",
-    });
-    expect(named(properties)).toContain("Tags");
+  it("gives everything else just the title", () => {
+    for (const viewType of ["table", "gallery", "list"] as const) {
+      const { properties } = makeDataSource({
+        name: "x",
+        pageId: null,
+        viewType,
+      });
+      expect(named(properties)).toEqual(["Name"]);
+    }
   });
 });

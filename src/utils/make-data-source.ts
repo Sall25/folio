@@ -16,7 +16,7 @@ function defaultProperties(
   ];
 
   // What the first view needs to show something: a board its three status
-  // columns, a calendar or timeline a date. Otherwise the Tags select.
+  // columns, a calendar or timeline a date. Every other view starts with just Name.
   if (viewType === "board") {
     properties.push({
       id: crypto.randomUUID(),
@@ -78,13 +78,6 @@ function defaultProperties(
       id: crypto.randomUUID(),
       name: "Date",
       config: structuredClone(DEFAULT_CONFIGS.date),
-      width: 160,
-    });
-  } else {
-    properties.push({
-      id: crypto.randomUUID(),
-      name: "Tags",
-      config: { type: "select", options: [] },
       width: 160,
     });
   }

@@ -493,7 +493,7 @@ export function DatabaseNodeView({
   ]);
 
   // A board view added to a draft (switching a new table to Board) has nothing
-  // to group by yet — the draft only has Name and Tags. Give the draft a
+  // to group by yet — the draft only has Name. Give the draft a
   // Status and group by it, so the real board shows at once, not a starter.
   const queryClient = useQueryClient();
   useLayoutEffect(() => {
