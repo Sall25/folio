@@ -53,6 +53,7 @@ import {
   type ListView,
   type TableView,
   type Page,
+  type DatabaseView,
   type SavedView,
 } from "src/types";
 import { useTranslation } from "react-i18next";
@@ -91,6 +92,12 @@ import { useTimelineLayout } from "../../hooks/use-timeline-layout";
 import { recordOpenerBlock } from "../../utils/record-opener";
 
 const EMPTY_SOURCE = { properties: [] };
+// Views that show as the real view, empty, while the block has no data source
+// (the others still use the picker, data-source-picker.tsx).
+const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
+  "table",
+  "gallery",
+]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
 function DatabaseNodeViewBody({
@@ -333,23 +340,23 @@ export function DatabaseNodeView({
   const locked = !!attrs.locked;
 
   // ── A database block with no data source yet ──────────────────────────────
-  // A table shows as the real table, empty, over a draft source that lives on
-  // this device only. The first thing that needs the source on the server (a
-  // title, a row, a property) makes it (lib/draft-sources), with this same
-  // view still mounted: nothing swaps when the page is created.
+  // A table or gallery shows as the real view, empty, over a draft source
+  // that lives on this device only. The first thing that needs the source on
+  // the server (a title, a row, a property) makes it (lib/draft-sources),
+  // with this same view still mounted: nothing swaps when the page is
+  // created.
   const { activePageId: hostPageId } = useActivePageState();
   const { mutateAsync: createSourceAsync, isPending: creatingSource } =
     useCreateDataSource();
   const [draftSource] = useState(() => {
-    if (attrs.sourceId || (attrs.views[0]?.type ?? "table") !== "table") {
-      return null;
-    }
+    const viewType = attrs.views[0]?.type ?? "table";
+    if (attrs.sourceId || !DRAFT_VIEW_TYPES.has(viewType)) return null;
     const draft = makeDataSource({
       name: "",
       pageId: null,
       hostPageId: hostPageId ?? null,
       sourceId: newId(),
-      viewType: "table",
+      viewType,
     });
     registerDraftSource(draft, async () => {});
     return draft;
