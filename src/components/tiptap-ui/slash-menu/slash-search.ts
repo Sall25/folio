@@ -28,7 +28,8 @@ const KEYWORDS: Record<string, string> = {
   column4: "columns layout four colonnes quatre mise en page",
   tabs: "tabs tabbed panels onglets panneaux",
   codeGroup: "code group tabs languages groupe code onglets langages",
-  mention: "mention person people user page @ personne utilisateur lien",
+  mention: "mention person people user @ personne utilisateur",
+  link: "link page mention reference lien page lier mentionner",
   emoji: "emoji smiley icon emoticone smiley icone",
   mathBlock:
     "math equation latex formula katex block maths equation formule bloc",

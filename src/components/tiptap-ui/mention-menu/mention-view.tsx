@@ -10,6 +10,7 @@ import {
 
 import "./mention-view.scss";
 import { RowMention } from "src/features/database/components/row-mention/row-mention";
+import { PageMention } from "./page-mention";
 import { users } from "./users";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,7 +47,8 @@ function legacyDate(id: unknown): Date | undefined {
   return d;
 }
 
-/** A mention chip: a database row (RowMention), or a person or a date. */
+/** A mention chip: a database row (RowMention), a page (PageMention), or a
+ *  person or a date. */
 export function MentionView(props: ReactNodeViewProps) {
   const rowId = props.node.attrs.rowId as string | null;
   if (rowId) {
@@ -57,6 +59,18 @@ export function MentionView(props: ReactNodeViewProps) {
         data-node-id={props.node.attrs.nodeId}
       >
         <RowMention rowId={rowId} label={props.node.attrs.label} />
+      </NodeViewWrapper>
+    );
+  }
+  const pageId = props.node.attrs.pageId as string | null;
+  if (pageId) {
+    return (
+      <NodeViewWrapper
+        as="span"
+        className="mention-wrapper mention-wrapper--page"
+        data-node-id={props.node.attrs.nodeId}
+      >
+        <PageMention pageId={pageId} label={props.node.attrs.label} />
       </NodeViewWrapper>
     );
   }

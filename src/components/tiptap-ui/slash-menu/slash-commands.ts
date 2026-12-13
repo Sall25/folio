@@ -32,6 +32,7 @@ import {
   MousePointerClick,
   NotebookTabs,
   Paperclip,
+  Link2,
   Pilcrow,
   Play,
   Quote,
@@ -419,6 +420,28 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
         });
 
         // setActivePageId(newPage.id as number);
+      },
+    },
+    // A link to an existing page, as a block (the "@" menu makes the inline
+    // chip). Opens the "@" menu on its pages only.
+    {
+      id: "link",
+      type: "command",
+      title: t("slash.items.link.title"),
+      description: t("slash.items.link.description"),
+      icon: Link2,
+      node: "pageLink",
+      run: (e) => {
+        e.storage.mention.pageBlockUntil = Date.now() + 1500;
+        // "@" opens the menu after a space or at the start of a line only.
+        const before = e.state.doc.textBetween(
+          Math.max(0, e.state.selection.from - 1),
+          e.state.selection.from,
+        );
+        e.chain()
+          .focus()
+          .insertContent(before && !/\s/.test(before) ? " @" : "@")
+          .run();
       },
     },
     // ─── Audio ─────────────────────────────────────────────

@@ -2735,5 +2735,7 @@
   "comments.filter": "Filter",
   "comments.empty": "No comments yet",
   "comments.oneReply": "1 reply",
-  "comments.replyCount": "{{count}} replies"
+  "comments.replyCount": "{{count}} replies",
+  "slash.items.link.title": "Link to page",
+  "slash.items.link.description": "Insert a link to a page, as a block."
 }

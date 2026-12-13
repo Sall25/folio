@@ -46,6 +46,11 @@ declare module "@tiptap/core" {
 interface MentionStorage {
   people: Person[];
   rows: RowMentionEntry[];
+  /** Set by "/link" just before it types "@": the next menu lists pages
+   *  only, and choosing one inserts the block link. */
+  pageBlockUntil: number;
+  /** The open menu is that one. */
+  pageBlock: boolean;
   /** Invites people to the workspace by email (set by useMentionData). */
   invite?: (emails: string[], role: "member" | "guest") => Promise<void>;
 }
@@ -90,6 +95,9 @@ const MentionWithView = Mention.extend({
       /** A mention of a database row: its page id (MentionView shows it as
        *  a row chip — RowMention). */
       rowId: { default: null },
+      /** A mention of a page: its id (MentionView shows it as a page chip
+       *  — PageMention). */
+      pageId: { default: null },
     };
   },
   addStorage() {
@@ -97,6 +105,8 @@ const MentionWithView = Mention.extend({
       ...this.parent?.(),
       people: [],
       rows: [],
+      pageBlockUntil: 0,
+      pageBlock: false,
     };
   },
   addCommands() {
@@ -212,6 +222,21 @@ export const MentionExtension = MentionWithView.configure({
         }),
       );
 
+      // "/link": the pages, nothing else.
+      if (editor.storage.mention.pageBlock) {
+        return matchedPages.length
+          ? [
+              {
+                id: "divider-Pages",
+                label: "",
+                title: "Pages" as const,
+                type: "divider" as const,
+              },
+              ...matchedPages,
+            ]
+          : [];
+      }
+
       const result: MentionItem[] = [];
       const section = (title: NonNullable<MentionItem["title"]>) =>
         result.push({
@@ -321,7 +346,8 @@ export const MentionExtension = MentionWithView.configure({
         }
         return;
       }
-      if (props.type === "page") {
+      if (props.type === "page" && editor.storage.mention.pageBlock) {
+        // "/link": the page as a block.
         editor.chain().focus().deleteRange(range).run();
         editor.commands.insertContent({
           type: "pageLink",
@@ -332,6 +358,25 @@ export const MentionExtension = MentionWithView.configure({
             nodeId: `pageLink-${Date.now()}`,
           },
         });
+      } else if (props.type === "page") {
+        // "@": the page as a chip in the text.
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(range, [
+            {
+              type: "mention",
+              attrs: {
+                id: props.id,
+                pageId: props.id,
+                label: props.label,
+                mentionSuggestionChar: "@",
+                nodeId: `mention-${Date.now()}`,
+              },
+            },
+            { type: "text", text: " " },
+          ])
+          .run();
       } else if (props.type === "row") {
         // A row: an inline chip that opens it in its database.
         editor
@@ -425,6 +470,11 @@ export const MentionExtension = MentionWithView.configure({
             return;
           }
 
+          // Opened by "/link"? (the flag only counts for a moment)
+          const m = props.editor.storage.mention;
+          m.pageBlock = m.pageBlockUntil > Date.now();
+          m.pageBlockUntil = 0;
+
           reactRenderer = new ReactRenderer(MentionList, {
             props,
             editor: props.editor,
@@ -469,6 +519,8 @@ export const MentionExtension = MentionWithView.configure({
 
         onExit(props: SuggestionProps<MentionItem>) {
           const { editor, range } = props;
+          // The menu is over, whichever way: back to the usual "@".
+          if (editor.storage.mention) editor.storage.mention.pageBlock = false;
 
           // The editor may be tearing down (page switch / unmount) when onExit fires.
           // Reading the doc then throws (nodeSize of undefined). Bail if the editor is
