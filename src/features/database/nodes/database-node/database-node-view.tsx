@@ -21,6 +21,7 @@ import { requestTitleFocus } from "../../hooks/title-focus";
 import { NewDatabaseMenu } from "../../components/data-source-picker/new-database-menu";
 import { useCreateDataSource } from "src/hooks/use-create-data-source";
 import { makeDataSource } from "src/utils/make-data-source";
+import { makeDefaultView } from "src/utils/make-default-view";
 import { newId } from "src/lib/id";
 import {
   ensureSourcePersisted,
@@ -91,12 +92,16 @@ import { useTimelineViewState } from "../../context";
 import { useTimelineLayout } from "../../hooks/use-timeline-layout";
 import { recordOpenerBlock } from "../../utils/record-opener";
 
+// An attribute change; a database's ids may be cleared with null.
+type AttrsPatch = { [K in keyof DatabaseAttrs]?: DatabaseAttrs[K] | null };
+
 const EMPTY_SOURCE = { properties: [] };
 // Views that show as the real view, empty, while the block has no data source
 // (the others still use the picker, data-source-picker.tsx).
 const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "table",
   "gallery",
+  "board",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
@@ -334,23 +339,23 @@ export function DatabaseNodeView({
   node,
   editor,
   getPos,
-  updateAttributes,
+  updateAttributes: updateNodeAttributes,
 }: NodeViewProps) {
-  const attrs = node.attrs as DatabaseAttrs;
-  const locked = !!attrs.locked;
+  const nodeAttrs = node.attrs as DatabaseAttrs;
+  const locked = !!nodeAttrs.locked;
 
   // ── A database block with no data source yet ──────────────────────────────
-  // A table or gallery shows as the real view, empty, over a draft source
-  // that lives on this device only. The first thing that needs the source on
-  // the server (a title, a row, a property) makes it (lib/draft-sources),
-  // with this same view still mounted: nothing swaps when the page is
-  // created.
+  // A table, gallery or board shows as the real view, empty, over a draft
+  // source that lives on this device only. The first thing that needs the
+  // source on the server (a title, a row, a property) makes it
+  // (lib/draft-sources), with this same view still mounted: nothing swaps
+  // when the page is created.
   const { activePageId: hostPageId } = useActivePageState();
   const { mutateAsync: createSourceAsync, isPending: creatingSource } =
     useCreateDataSource();
   const [draftSource] = useState(() => {
-    const viewType = attrs.views[0]?.type ?? "table";
-    if (attrs.sourceId || !DRAFT_VIEW_TYPES.has(viewType)) return null;
+    const viewType = nodeAttrs.views[0]?.type ?? "table";
+    if (nodeAttrs.sourceId || !DRAFT_VIEW_TYPES.has(viewType)) return null;
     const draft = makeDataSource({
       name: "",
       pageId: null,
@@ -361,6 +366,44 @@ export function DatabaseNodeView({
     registerDraftSource(draft, async () => {});
     return draft;
   });
+
+  // What the rest of the block sees while it's a draft: the draft's id as its
+  // source (so a row, a property or the toolbar find it like any other), and
+  // — for a board, inserted before its source exists — a view that groups by
+  // the draft's Status. updateAttributes below keeps the draft's id out of
+  // the document until the source is made.
+  const attrs = useMemo(() => {
+    if (!draftSource) return nodeAttrs;
+    let next = nodeAttrs.sourceId
+      ? nodeAttrs
+      : { ...nodeAttrs, sourceId: draftSource.id };
+    const view = next.views[0];
+    if (view?.type === "board" && !view.groupByPropertyId) {
+      const grouped = makeDefaultView(
+        "board",
+        view.name,
+        draftSource.properties,
+      );
+      if (grouped.type === "board" && grouped.groupByPropertyId) {
+        next = {
+          ...next,
+          views: [
+            { ...view, groupByPropertyId: grouped.groupByPropertyId },
+            ...next.views.slice(1),
+          ],
+        };
+      }
+    }
+    return next;
+  }, [nodeAttrs, draftSource]);
+
+  const updateAttributes = useCallback(
+    (patch: AttrsPatch) =>
+      updateNodeAttributes(
+        isDraftSource(patch.sourceId) ? { ...patch, sourceId: null } : patch,
+      ),
+    [updateNodeAttributes],
+  );
 
   // ── DataSource + view state ───────────────────────────────────────────────
   const {
@@ -374,7 +417,7 @@ export function DatabaseNodeView({
     resolvedRecords,
     addRecordAsync,
     removeRecordAsync,
-  } = useDataSource(attrs.sourceId ?? draftSource?.id);
+  } = useDataSource(attrs.sourceId);
 
   const [editingRecordId, setEditingRecordId] = useState<ID | null>(null);
 
@@ -389,25 +432,35 @@ export function DatabaseNodeView({
   );
 
   const attrsRef = useRef(attrs);
+  const nodeAttrsRef = useRef(nodeAttrs);
   useEffect(() => {
     attrsRef.current = attrs;
-  }, [attrs]);
+    nodeAttrsRef.current = nodeAttrs;
+  }, [attrs, nodeAttrs]);
 
   // Makes the draft real: created on the server, then the block points at it.
   useEffect(() => {
-    if (!draftSource || attrs.sourceId) return;
+    if (!draftSource || nodeAttrs.sourceId) return;
     registerDraftSource(draftSource, async () => {
       await createSourceAsync(draftSource);
       forgetDraftSource(draftSource.id);
-      if (!attrsRef.current.sourceId) {
-        updateAttributes({ ...attrsRef.current, sourceId: draftSource.id });
+      if (!nodeAttrsRef.current.sourceId) {
+        updateNodeAttributes({
+          ...attrsRef.current,
+          sourceId: draftSource.id,
+        });
       }
     });
     return () => {
       // Gone before it was made: nothing was saved, nothing to clean up.
       forgetDraftSource(draftSource.id);
     };
-  }, [draftSource, attrs.sourceId, createSourceAsync, updateAttributes]);
+  }, [
+    draftSource,
+    nodeAttrs.sourceId,
+    createSourceAsync,
+    updateNodeAttributes,
+  ]);
 
   const handleTitleUpdate = useCallback(
     (title: string) => updateAttributes({ ...attrsRef.current, title }),
@@ -606,7 +659,7 @@ export function DatabaseNodeView({
                   {/* A database not made yet: the table is already here;
                       this is how to make it empty or link one. Typing a
                       title makes it too, and the menu goes. */}
-                  {draftSource && !attrs.sourceId && !attrs.title && (
+                  {draftSource && !nodeAttrs.sourceId && !attrs.title && (
                     <div className="db-draft-menu">
                       <NewDatabaseMenu
                         creating={creatingSource}

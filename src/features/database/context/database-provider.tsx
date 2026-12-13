@@ -163,7 +163,6 @@ export function DatabaseProvider({
     activeView: db.activeView,
     groupProp,
     addRecordAsync,
-    setCellValue,
     setEditingRecordId,
   });
 
