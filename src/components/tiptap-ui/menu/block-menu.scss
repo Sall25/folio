@@ -61,6 +61,12 @@
       color: var(--bm-muted);
     }
 
+    // MenuRow rows (Pin, Colors, Turn into, Move to) force their icon to the
+    // full text colour; keep every row's icon the same muted tone.
+    &.db-menu-row--button .tiptap-button-icon {
+      color: var(--bm-muted) !important;
+    }
+
     .tiptap-button-text {
       min-width: 0;
       padding: 0;
