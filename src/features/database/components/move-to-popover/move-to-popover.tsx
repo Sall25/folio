@@ -30,7 +30,12 @@ export function MoveToPopover({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Move the record's page under newParentId (null = top-level section). */
-  onMove: (newParentId: ID | null, category?: string) => void;
+  onMove: (
+    newParentId: ID | null,
+    category?: string,
+    /** The destination is a page of another workspace. */
+    foreign?: boolean,
+  ) => void | Promise<void>;
   spaceName?: string;
   container?: HTMLElement | null;
 }) {
@@ -51,9 +56,10 @@ export function MoveToPopover({
         >
           <MoveToPanel
             currentPageId={currentPageId}
-            onMove={(newParentId, category) => {
-              onMove(newParentId, category);
+            onMove={(newParentId, category, foreign) => {
+              const done = onMove(newParentId, category, foreign);
               onOpenChange(false);
+              return done;
             }}
             onBack={() => onOpenChange(false)}
             spaceName={spaceName}

@@ -25,7 +25,14 @@ export interface CardActionsValue {
   toggleFavorite: (recordId: ID) => void;
   /** Move the record's page under another page. It leaves the database: it
    *  becomes an ordinary page there and its row/card goes from the view. */
-  moveRecord: (recordId: ID, newParentId: ID | null, category?: string) => void;
+  /** `foreign`: the destination is a page of another workspace — the move
+   *  goes through the server (move_page_under) and resolves when done. */
+  moveRecord: (
+    recordId: ID,
+    newParentId: ID | null,
+    category?: string,
+    foreign?: boolean,
+  ) => void | Promise<void>;
   setRecordIcon: (
     recordId: ID,
     iconName: string,

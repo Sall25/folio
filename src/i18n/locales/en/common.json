@@ -2749,5 +2749,6 @@
   "slash.preview.page": "Project plan",
   "slash.preview.mentionBefore": "Ask",
   "slash.preview.person": "Alex",
-  "slash.preview.button": "Click me"
+  "slash.preview.button": "Click me",
+  "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here."
 }

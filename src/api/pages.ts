@@ -144,3 +144,21 @@ export async function fetchPublishedPage(
   if (error) throw new Error(error.message);
   return data ? (keysToCamel(data) as PublishedPage) : null;
 }
+
+/**
+ * Moves a page (a database record, typically) under any page you can edit,
+ * including one of another workspace you belong to (migration 065). The page
+ * leaves its database. Checked on the server at both ends.
+ */
+export async function movePageUnder(
+  id: ID,
+  parentId: ID,
+  category?: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("move_page_under", {
+    p_id: id,
+    p_parent: parentId,
+    p_category: category ?? null,
+  });
+  if (error) throw new Error(error.message);
+}

@@ -129,8 +129,8 @@ export function CardActionsMenu({
           }}
           anchorRef={anchorRef}
           currentPageId={record.id}
-          onMove={(newParentId, category) =>
-            moveRecord(record.id, newParentId, category)
+          onMove={(newParentId, category, foreign) =>
+            moveRecord(record.id, newParentId, category, foreign)
           }
         />
       </>

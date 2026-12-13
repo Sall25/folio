@@ -15,6 +15,11 @@ import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { useToast } from "src/features/shell/toast";
 import { usePages } from "src/hooks/use-pages";
+import { useNavigate } from "@tanstack/react-location";
+import { useCurrentWorkspace, useMyWorkspaces } from "src/hooks/use-workspaces";
+import { useSwitchWorkspace } from "src/hooks/use-workspace-switch";
+import { spacePagePath } from "src/hooks/use-current-space";
+import { useOtherWorkspacePages } from "src/hooks/use-other-workspace-pages";
 import type { ID, Page } from "src/types";
 import "src/components/tiptap-ui/move-to-dropdown/move-to-dropdown.scss";
 
@@ -27,8 +32,14 @@ interface MoveToPanelProps {
   /** The record's page — the thing being moved (excluded from destinations,
    *  along with its own descendants). */
   currentPageId: ID;
-  /** Perform the move. newParentId null = move to a top-level section. */
-  onMove: (newParentId: ID | null, category?: string) => void;
+  /** Perform the move. newParentId null = move to a top-level section.
+   *  `foreign`: the destination is a page of another workspace; the promise
+   *  (when there is one) settles when the server is done. */
+  onMove: (
+    newParentId: ID | null,
+    category?: string,
+    foreign?: boolean,
+  ) => void | Promise<void>;
   /** Close without moving. */
   onBack: () => void;
   spaceName?: string;
@@ -67,6 +78,22 @@ export function MoveToPanel({
   const { data: pages } = usePages();
   const { setActivePageId } = useOptionalActivePage();
   const toast = useToast();
+  const navigate = useNavigate();
+  const switchWorkspace = useSwitchWorkspace();
+  const { workspace: currentWorkspace } = useCurrentWorkspace();
+  const { workspaces: myWorkspaces } = useMyWorkspaces();
+  // Pages of your other workspaces too, like the search palette.
+  const { data: otherPages } = useOtherWorkspacePages(
+    currentWorkspace?.id,
+    true,
+  );
+  const workspaceName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const w of myWorkspaces) m.set(String(w.id), w.name);
+    return m;
+  }, [myWorkspaces]);
+  const isForeign = (page: Page) =>
+    !!currentWorkspace && page.workspaceId !== currentWorkspace.id;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
@@ -77,21 +104,49 @@ export function MoveToPanel({
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    return (pages ?? [])
+    const local = new Set((pages ?? []).map((p) => String(p.id)));
+    // This workspace's pages, then the other workspaces' (never twice).
+    return [
+      ...(pages ?? []),
+      ...(otherPages ?? []).filter((p) => !local.has(String(p.id))),
+    ]
       .filter((p) => !excluded.has(p.id))
       .filter((p) => p.deletedAt == null && p.category !== "Template")
       .filter((p) => !q || normalize(p.title || "").includes(q))
       .sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0))
       .slice(0, MAX_RESULTS);
-  }, [pages, excluded, query]);
+  }, [pages, otherPages, excluded, query]);
+
+  const openPage = (page: Page) => {
+    if (!isForeign(page)) {
+      setActivePageId(page.id);
+      return;
+    }
+    // A page of another workspace: switch into it, then land on the page.
+    void switchWorkspace
+      .mutateAsync(page.workspaceId)
+      .then(() =>
+        navigate({ to: spacePagePath(page.teamspaceId ?? null, page.id) }),
+      )
+      .catch(() => {});
+  };
 
   const move = (page: Page) => {
-    onMove(page.id, page.category);
     const title = page.title || t("page.newPage");
-    toast.show(t("moveTo.done", { title }), "success", {
-      label: t("moveTo.open"),
-      onClick: () => setActivePageId(page.id),
-    });
+    const foreign = isForeign(page);
+    // Another workspace goes through the server: say so when it's done (or
+    // when it isn't). Here, the move is shown at once, as before.
+    Promise.resolve(onMove(page.id, page.category, foreign || undefined))
+      .then(() =>
+        toast.show(t("moveTo.done", { title }), "success", {
+          label: t("moveTo.open"),
+          onClick: () => openPage(page),
+        }),
+      )
+      .catch((error: unknown) => {
+        console.error("Move to page failed:", error);
+        toast.show(t("moveTo.failedRecord", { title }), "error");
+      });
   };
 
   return (
@@ -147,6 +202,11 @@ export function MoveToPanel({
             <span className="tiptap-button-text">
               {page.title || t("page.newPage")}
             </span>
+            {isForeign(page) && (
+              <span className="move-to-where">
+                {workspaceName.get(String(page.workspaceId)) ?? ""}
+              </span>
+            )}
           </Button>
         ))}
       </div>

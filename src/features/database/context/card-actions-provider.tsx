@@ -11,7 +11,9 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useDatabaseContext } from "./database-context";
 import { usePatchPage } from "src/hooks/use-patch-page";
-import { patchPage as patchPageApi } from "src/api/pages";
+import { movePageUnder, patchPage as patchPageApi } from "src/api/pages";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "src/lib/queryKeys";
 import { CardActionsContext } from "./card-actions-context";
 import { cardActionsStore } from "./card-actions-store";
 import type { CardActionsValue } from "./card-actions-context-value";
@@ -65,6 +67,7 @@ export function CardActionsProvider({ children }: { children: ReactNode }) {
 
   // For page-level patches (favorite / move / icon) — the source doesn't expose
   // a page patch, so use the same mutation the data source uses internally.
+  const qc = useQueryClient();
   const { mutate: patchPageMutate } = usePatchPage(({ id, patch }) =>
     patchPageApi(id, patch),
   );
@@ -107,7 +110,20 @@ export function CardActionsProvider({ children }: { children: ReactNode }) {
       // Moved under another page, a record leaves the database: it becomes
       // an ordinary page there (no source, no property values), and its
       // row/card goes from this database's document and selection.
-      moveRecord: (recordId, newParentId, category) => {
+      moveRecord: (recordId, newParentId, category, foreign) => {
+        // Another workspace: the server moves it (both ends checked), then
+        // the record goes from here like any other moved record.
+        if (foreign && newParentId) {
+          return movePageUnder(recordId, newParentId, category).then(() => {
+            if (editor && !editor.isDestroyed && databaseId) {
+              removeRecordNodes(editor, databaseId, [recordId]);
+              if (recordSelection.isSelected(databaseId, recordId)) {
+                recordSelection.toggle(databaseId, recordId);
+              }
+            }
+            void qc.invalidateQueries({ queryKey: queryKeys.pages.all });
+          });
+        }
         patchPageMutate({
           id: recordId,
           patch: {
@@ -210,6 +226,7 @@ export function CardActionsProvider({ children }: { children: ReactNode }) {
     sortedRecords,
     visibleProperties,
     patchPageMutate,
+    qc,
     setCellValue,
     deleteRecords,
     addRecordAsync,

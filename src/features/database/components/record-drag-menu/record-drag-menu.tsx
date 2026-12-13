@@ -254,8 +254,8 @@ export function RecordDragMenu({
         }}
         anchorRef={anchorRef}
         currentPageId={recordId}
-        onMove={(newParentId, category) =>
-          moveRecord(recordId, newParentId, category)
+        onMove={(newParentId, category, foreign) =>
+          moveRecord(recordId, newParentId, category, foreign)
         }
       />
     </>

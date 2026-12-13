@@ -2749,5 +2749,6 @@
   "slash.preview.page": "Plan du projet",
   "slash.preview.mentionBefore": "Demander à",
   "slash.preview.person": "Alex",
-  "slash.preview.button": "Cliquez ici"
+  "slash.preview.button": "Cliquez ici",
+  "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici."
 }
