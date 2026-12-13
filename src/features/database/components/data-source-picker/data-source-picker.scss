@@ -94,7 +94,8 @@
   // ── The menu ──
   &__menu {
     position: relative;
-    z-index: 2;
+    // Above the real views' own layers (a board's headers are at 5).
+    z-index: 20;
     justify-self: end;
     align-self: start;
     width: 360px;
@@ -299,69 +300,6 @@
     }
   }
 
-  // Board
-  &--board {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 260px));
-    gap: 14px;
-  }
-
-  &__column {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 8px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--ph-tone) 7%, transparent);
-
-    &[data-tone="gray"] {
-      --ph-tone: var(--tt-text-primary);
-    }
-    &[data-tone="blue"] {
-      --ph-tone: #2383e2;
-    }
-    &[data-tone="green"] {
-      --ph-tone: #2e9e5b;
-    }
-
-    .db-ph__card-new {
-      justify-content: flex-start;
-      padding: 0 14px;
-      height: 46px;
-      border-color: color-mix(in srgb, var(--ph-tone) 25%, transparent);
-      color: color-mix(in srgb, var(--ph-tone) 70%, transparent);
-    }
-  }
-
-  &__column-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  &__pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--ph-tone) 22%, transparent);
-    color: color-mix(in srgb, var(--tt-text-primary) 80%, transparent);
-    font-size: 14px;
-  }
-
-  &__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ph-tone);
-  }
-
-  &__count {
-    color: color-mix(in srgb, var(--ph-tone) 70%, transparent);
-  }
-
   // Table
   &--table {
     border-top: 1px solid var(--db-ph-line);
@@ -516,4 +454,10 @@
     Helvetica,
     Arial,
     sans-serif;
+}
+
+// The block holding the floating menu sits above the board's headers and
+// cards (z-index 5), which would otherwise paint over it.
+.db-sticky-left:has(.db-draft-menu) {
+  z-index: 20;
 }

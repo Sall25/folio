@@ -28,6 +28,17 @@ export function draftSourceOf(
   return id ? drafts.get(id)?.source : undefined;
 }
 
+/** Changes the draft in place (a property added before it's ever saved). */
+export function updateDraftSource(
+  id: ID,
+  change: (source: DataSource) => DataSource,
+): DataSource | undefined {
+  const draft = drafts.get(id);
+  if (!draft) return undefined;
+  draft.source = change(draft.source);
+  return draft.source;
+}
+
 export function isDraftSource(id: ID | null | undefined): boolean {
   return !!id && drafts.has(id);
 }

@@ -6,7 +6,15 @@
 //   - branch to the six view renderers (table is node-rendered; the other five
 //     are still imperative)
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Editor, NodeViewProps } from "@tiptap/core";
 import { NodeViewWrapper } from "@tiptap/react";
 import { CardItemGroup } from "src/components/tiptap-ui-primitive/card";
@@ -24,12 +32,16 @@ import { makeDataSource } from "src/utils/make-data-source";
 import { makeDefaultView } from "src/utils/make-default-view";
 import { newId } from "src/lib/id";
 import {
+  draftSourceOf,
   ensureSourcePersisted,
   forgetDraftSource,
   isDraftSource,
   registerDraftSource,
+  updateDraftSource,
 } from "src/lib/draft-sources";
+import { queryKeys } from "src/lib/queryKeys";
 import { DatabaseBoardNodeView } from "../database-board-node-view";
+import { getColumnDefs } from "../database-board-node-view/utils/get-column-defs";
 import { DatabaseGalleryNodeView } from "../database-gallery-node-view/database-gallery-node-view";
 import { DatabaseListNodeView } from "../database-list-node-view/database-list-node-view";
 import { DatabaseCalendarNodeView } from "../database-calendar-node-view";
@@ -48,6 +60,8 @@ import { useTableRecords } from "../../hooks/use-table-records";
 import { useViewSwitch } from "../../hooks/use-view-switch";
 
 import {
+  DEFAULT_CONFIGS,
+  type DataSource,
   type DatabaseAttrs,
   type ID,
   type DatabaseProperty,
@@ -442,7 +456,7 @@ export function DatabaseNodeView({
   useEffect(() => {
     if (!draftSource || nodeAttrs.sourceId) return;
     registerDraftSource(draftSource, async () => {
-      await createSourceAsync(draftSource);
+      await createSourceAsync(draftSourceOf(draftSource.id) ?? draftSource);
       forgetDraftSource(draftSource.id);
       if (!nodeAttrsRef.current.sourceId) {
         updateNodeAttributes({
@@ -461,6 +475,72 @@ export function DatabaseNodeView({
     createSourceAsync,
     updateNodeAttributes,
   ]);
+
+  // A board view added to a draft (switching a new table to Board) has nothing
+  // to group by yet — the draft only has Name and Tags. Give the draft a
+  // Status and group by it, so the real board shows at once, not a starter.
+  const queryClient = useQueryClient();
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const current = draftSourceOf(draftSource.id);
+    if (!current) return;
+    const groupOf = (view: DatabaseView) =>
+      current.properties.find(
+        (p) =>
+          p.id === (view as { groupByPropertyId?: string }).groupByPropertyId,
+      );
+    // A board with no columns to show: no group, a group with no options, or
+    // empty groups hidden (a draft has no cards, so it would show nothing).
+    const bare = (view: DatabaseView) =>
+      view.type === "board" &&
+      (getColumnDefs(groupOf(view)).length === 0 || !view.showEmptyGroups);
+    const needing = new Set(attrs.views.filter(bare).map((v) => v.id));
+    if (needing.size === 0) return;
+    const needsStatus = (view: DatabaseView) =>
+      getColumnDefs(groupOf(view)).length === 0;
+    const missing = attrs.views.some(
+      (v) => needing.has(v.id) && needsStatus(v),
+    );
+    let status = current.properties.find((p) => p.config.type === "status");
+    if (!status && missing) {
+      const added: DatabaseProperty = {
+        id: crypto.randomUUID(),
+        name: "Status",
+        config: structuredClone(DEFAULT_CONFIGS.status),
+        width: 160,
+      };
+      status = added;
+      const next = updateDraftSource(draftSource.id, (s) => ({
+        ...s,
+        properties: [...s.properties, added],
+      }));
+      if (next) {
+        queryClient.setQueryData<DataSource>(
+          queryKeys.dataSources.detail(draftSource.id),
+          next,
+        );
+      }
+    }
+    const statusId = status?.id;
+    const fixed = new Set(
+      attrs.views
+        .filter((v) => needing.has(v.id) && needsStatus(v))
+        .map((v) => v.id),
+    );
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: nodeAttrs.views.map((v) =>
+        needing.has(v.id) && v.type === "board"
+          ? {
+              ...v,
+              groupByPropertyId:
+                fixed.has(v.id) && statusId ? statusId : v.groupByPropertyId,
+              showEmptyGroups: true,
+            }
+          : v,
+      ),
+    });
+  }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
 
   const handleTitleUpdate = useCallback(
     (title: string) => updateAttributes({ ...attrsRef.current, title }),

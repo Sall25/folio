@@ -2118,6 +2118,7 @@
       "new": "New",
       "addProperty": "Add property",
       "name": "Name",
+      "noStatus": "No Status",
       "notStarted": "Not started",
       "inProgress": "In progress",
       "done": "Done"
