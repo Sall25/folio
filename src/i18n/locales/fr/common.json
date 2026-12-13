@@ -1883,6 +1883,11 @@
     },
     "form": {
       "accepting": "Accepte les réponses",
+      "addOption": "Ajouter une option",
+      "audienceGroups": "Seuls les membres des groupes choisis peuvent remplir ce formulaire.",
+      "audienceLink": "Toute personne disposant du lien peut remplir ce formulaire.",
+      "audienceWorkspace": "Seuls les membres de {{name}} peuvent remplir ce formulaire.",
+      "change": "Modifier",
       "addHelp": "Ajouter une description",
       "addQuestion": "Ajouter une question",
       "always": "Toujours",
