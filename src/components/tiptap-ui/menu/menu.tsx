@@ -138,6 +138,40 @@ function countText(editor: Editor) {
   };
 }
 
+// The menu's title is the dragged block's English label (the drag handle's
+// NODE_LABELS, also its branch key): shown translated.
+const NODE_LABEL_KEYS: Record<string, string> = {
+  Text: "text",
+  Heading: "heading",
+  "Bullet List": "bulletList",
+  "Numbered List": "numberedList",
+  "To-do List": "todoList",
+  Blockquote: "blockquote",
+  "Code Block": "codeBlock",
+  Separator: "separator",
+  Seapartor: "separator",
+  Table: "table",
+  TableWrapper: "table",
+  "Table of Contents": "tableOfContents",
+  Image: "image",
+  Video: "video",
+  Audio: "audio",
+  PDF: "pdf",
+  File: "file",
+  Columns: "columns",
+  Column: "column",
+  Database: "database",
+  Title: "title",
+  Page: "page",
+  Record: "record",
+  Callout: "callout",
+  Button: "button",
+  Container: "container",
+  Pomodoro: "pomodoro",
+  "Live view": "liveView",
+  Block: "block",
+};
+
 export function Menu({
   title,
   editor,
@@ -289,7 +323,9 @@ export function Menu({
           <CardGroupLabel className="title">
             {several
               ? t("blockMenu.blocksSelected", { count: blockCount })
-              : title}
+              : NODE_LABEL_KEYS[title]
+                ? t(`blockMenu.node.${NODE_LABEL_KEYS[title]}`)
+                : title}
           </CardGroupLabel>
           {image && (
             <>
@@ -381,7 +417,7 @@ export function Menu({
                       justifyContent: "flex-start",
                     }}
                     showTooltip={false}
-                    text="Comment"
+                    text={t("blockMenu.comment")}
                     editor={editor}
                     onClick={onAction}
                   />
@@ -393,7 +429,7 @@ export function Menu({
                         justifyContent: "flex-start",
                       }}
                       showTooltip={false}
-                      text="Suggest"
+                      text={t("blockMenu.suggest")}
                       editor={editor}
                       onClick={onAction}
                     />

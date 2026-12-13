@@ -65,6 +65,7 @@ export function CopyToClipboardButton({
   return (
     <Button
       type="button"
+      role="menuitem"
       variant="ghost"
       onClick={handleCopy}
       disabled={!canCopy}
@@ -84,7 +85,9 @@ export function CopyToClipboardButton({
       }}
     >
       <ClipboardCopyIcon className="tiptap-button-icon" />
-      {text !== undefined ? text : null}
+      {text !== undefined ? (
+        <span className="tiptap-button-text">{text}</span>
+      ) : null}
       {showShortcut && (
         <>
           <Spacer orientation="horizontal" />

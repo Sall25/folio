@@ -55,6 +55,14 @@ function optionLabelKey(option: BlockTypeOption): string | null {
       return "blockTypes.callout";
     case "codeBlock":
       return "blockTypes.codeBlock";
+    case "image":
+      return "blockTypes.image";
+    case "table":
+      return "blockTypes.table";
+    case "ctaButton":
+      return "blockTypes.button";
+    case "container":
+      return "blockTypes.container";
     default:
       return null;
   }

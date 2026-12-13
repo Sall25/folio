@@ -11,6 +11,7 @@ import { useAssignToMe } from "../../hooks/use-assign-to-me";
 import type { DatabaseProperty, ID, Page } from "src/types";
 import { useCardActions } from "../../context";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { IconPickerPopover } from "src/features/pages/cover";
 import type { Target } from "src/features/pages/cover/types";
 import { PropertyEditorPopover } from "../property-editor-popover";
@@ -34,6 +35,7 @@ export function CardActionsMenu({
   lastEditedBy?: string;
   lastEditedAt?: string;
 }) {
+  const { t } = useTranslation();
   const anchorRef = useRef<HTMLButtonElement>(null);
   const [iconEditOpen, setIconEditOpen] = useState(false);
   const [editingPropertyId, setEditingPropertyId] = useState<ID | null>(null);
@@ -82,7 +84,7 @@ export function CardActionsMenu({
           variant="ghost"
           size="small"
           className="db-card-controls__btn"
-          tooltip="Rename, delete, move to and more…"
+          tooltip={t("database.selectionActions.cardTooltip")}
           ref={anchorRef}
           onClick={(e) => {
             e.stopPropagation();
@@ -142,7 +144,7 @@ export function CardActionsMenu({
           variant="ghost"
           size="small"
           className="db-card-controls__btn"
-          tooltip="Rename, delete, move to and more…"
+          tooltip={t("database.selectionActions.cardTooltip")}
           onClick={(e) => e.stopPropagation()}
         >
           <Ellipsis className="tiptap-button-icon" size={14} />

@@ -7,6 +7,7 @@ import { Badge } from "src/components/tiptap-ui-primitive/badge";
 import { useTiptapEditor } from "src/hooks/use-tiptap-editor";
 import "./copy-anchor-link-button.scss";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
+import i18n from "src/i18n/config";
 
 function ShortcutBadge({ shortcutKeys }: { shortcutKeys: string }) {
   return (
@@ -53,8 +54,12 @@ export function CopyAnchorLinkButton({
       role="menuitem"
       onClick={handleCopy}
       disabled={hideWhenUnavailable && !canCopy}
-      aria-label={copied ? "Link copied!" : "Copy anchor link"}
-      title="Copy link to block (⌘⇧L)"
+      aria-label={
+        copied
+          ? i18n.t("clipboard.linkCopied")
+          : i18n.t("blockMenu.copyAnchorLink")
+      }
+      title={`${i18n.t("blockMenu.copyAnchorLink")} (⌘⇧L)`}
       className="anchor-link-btn"
       // className="flex items-center gap-1 px-2 py-1 rounded text-sm
       //            hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed
@@ -65,7 +70,11 @@ export function CopyAnchorLinkButton({
       ) : (
         <Link className="tiptap-button-icon" />
       )}
-      {text && <span>{copied ? "Copied!" : text}</span>}
+      {text && (
+        <span className="tiptap-button-text">
+          {copied ? i18n.t("clipboard.linkCopied") : text}
+        </span>
+      )}
       {showShortcut && (
         <>
           <Spacer orientation="horizontal" />

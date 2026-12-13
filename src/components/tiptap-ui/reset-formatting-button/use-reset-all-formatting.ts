@@ -5,6 +5,7 @@ import type {
   UseResetAllFormattingOptions,
   UseResetAllFormattingReturn,
 } from "./types";
+import i18n from "src/i18n/config";
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ export function useResetAllFormatting({
     isVisible,
     canReset,
     handleResetFormatting,
-    label: "Reset formatting",
+    label: i18n.t("blockMenu.resetFormatting"),
     shortcutKeys: "⌘R",
     Icon: RotateCcw,
   };

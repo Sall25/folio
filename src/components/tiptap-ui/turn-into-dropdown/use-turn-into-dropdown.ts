@@ -1,3 +1,4 @@
+import i18n from "src/i18n/config";
 import { useState, useMemo, useCallback } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -96,9 +97,7 @@ export function useTurnIntoDropdown({
     [onOpenChange],
   );
 
-  const label = activeBlockType
-    ? `Turn into ${activeBlockType.label}`
-    : "Turn into";
+  const label = i18n.t("blockMenu.turnInto");
 
   return {
     isVisible,

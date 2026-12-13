@@ -4,6 +4,7 @@ import {
 } from "src/components/tiptap-ui-primitive/card";
 import { useColorDropdownContext } from "./use-color-dropdown-context";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useMenuNavigation } from "src/hooks/use-menu-navigation";
 import { useIsBreakpoint } from "src/hooks/use-is-breakpoint";
 import { ButtonGroup } from "src/components/tiptap-ui-primitive/button";
@@ -12,6 +13,7 @@ import type { Editor } from "@tiptap/core";
 import { ColorTextButton } from "../color-text-button";
 
 export function ColorRecentMenuList({ editor }: { editor: Editor | null }) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { recentColors } = useColorDropdownContext();
   const isMobile = useIsBreakpoint();
@@ -45,7 +47,7 @@ export function ColorRecentMenuList({ editor }: { editor: Editor | null }) {
                   key={index}
                   editor={editor}
                   highlightColor={color.color}
-                  aria-label={`${color.label} highlight color`}
+                  aria-label={t("colors.highlightAria", { color: color.label })}
                   data-highlighted={selectedIndex === index}
                   text={color.label}
                   mode={"node"}
@@ -56,7 +58,7 @@ export function ColorRecentMenuList({ editor }: { editor: Editor | null }) {
                   key={index}
                   editor={editor}
                   textColor={color.color}
-                  aria-label={`${color.label} text color`}
+                  aria-label={t("colors.textAria", { color: color.label })}
                   data-highlighted={selectedIndex === index}
                   text={color.label}
                   mode={"node"}

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import type { Editor } from "@tiptap/core";
 import { canDuplicateNode, duplicateNode } from "./utils";
 import { CopyIcon } from "src/components/icons";
+import i18n from "src/i18n/config";
 
 interface Props {
   editor: Editor | null;
@@ -66,7 +67,7 @@ export function useDuplicate({
     isVisible,
     canDuplicate,
     handleDuplicate,
-    label: "Duplicate",
+    label: i18n.t("blockMenu.duplicateNode"),
     shortcutKeys: "ModD",
     Icon: CopyIcon,
   };

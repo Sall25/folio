@@ -11,6 +11,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { getSelectedBlocks } from "src/lib/block-selection";
 import { Editor } from "@tiptap/react";
 import { useHotkeys } from "react-hotkeys-hook";
+import i18n from "src/i18n/config";
 
 function ShortcutBadge({ shortcutKeys }: { shortcutKeys: string }) {
   return <Badge>{shortcutKeys}</Badge>;
@@ -101,7 +102,7 @@ export function DeleteNodeButton({
   text,
   className,
   showShortcut = false,
-  tooltip = "Delete",
+  tooltip = i18n.t("blockMenu.deleteNode"),
   showTooltip,
 }: DeleteNodeButtonProps) {
   const { editor } = useTiptapEditor(providedEditor);
@@ -131,8 +132,8 @@ export function DeleteNodeButton({
       variant="ghost"
       onClick={handleClick}
       disabled={!canDelete}
-      aria-label="Delete node"
-      title="Delete block (Backspace)"
+      aria-label={i18n.t("blockMenu.deleteNode")}
+      title={`${i18n.t("blockMenu.deleteNode")} (Backspace)`}
       tooltip={tooltip}
       showTooltip={showTooltip}
       className={className}

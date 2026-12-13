@@ -175,7 +175,9 @@ export function SelectionActionsMenu({
           <CardItemGroup>
             {!isBulkEditable(activeProp) ? (
               <span className="db-panel__empty">
-                {activeProp.config.type} values are edited per record
+                {t("database.selectionActions.perRecord", {
+                  type: activeProp.config.type,
+                })}
               </span>
             ) : activeProp.config.type === "checkbox" ? (
               <>
@@ -184,14 +186,18 @@ export function SelectionActionsMenu({
                   style={{ justifyContent: "flex-start", width: "100%" }}
                   onClick={() => run(() => onSetValue(activeProp.id, true))}
                 >
-                  <span className="tiptap-button-text">Checked</span>
+                  <span className="tiptap-button-text">
+                    {t("database.form.checked")}
+                  </span>
                 </Button>
                 <Button
                   variant="ghost"
                   style={{ justifyContent: "flex-start", width: "100%" }}
                   onClick={() => run(() => onSetValue(activeProp.id, false))}
                 >
-                  <span className="tiptap-button-text">Unchecked</span>
+                  <span className="tiptap-button-text">
+                    {t("database.form.unchecked")}
+                  </span>
                 </Button>
               </>
             ) : (
@@ -215,7 +221,9 @@ export function SelectionActionsMenu({
                   style={{ justifyContent: "flex-start", width: "100%" }}
                   onClick={() => run(() => onSetValue(activeProp.id, null))}
                 >
-                  <span className="tiptap-button-text">Clear value</span>
+                  <span className="tiptap-button-text">
+                    {t("database.selectionActions.clearValue")}
+                  </span>
                 </Button>
               </>
             )}
@@ -238,13 +246,17 @@ export function SelectionActionsMenu({
           >
             <ChevronLeft size={16} className="tiptap-button-icon" />
           </Button>
-          <CardGroupLabel>Edit property</CardGroupLabel>
+          <CardGroupLabel>
+            {t("database.selectionActions.editProperty")}
+          </CardGroupLabel>
         </CardHeader>
 
         <CardBody style={{ width: "100%" }}>
           <CardItemGroup>
             {filteredProps.length === 0 ? (
-              <span className="db-panel__empty">No properties found</span>
+              <span className="db-panel__empty">
+                {t("database.sort.noProperties")}
+              </span>
             ) : (
               filteredProps.map((prop) => (
                 <Button
@@ -327,7 +339,7 @@ export function SelectionActionsMenu({
         <Input
           autoFocus
           value={query}
-          placeholder="Search actions..."
+          placeholder={t("blockMenu.search")}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "ArrowDown" && e.key !== "Enter") return;
@@ -359,7 +371,9 @@ export function SelectionActionsMenu({
 
         {showPageActions && (
           <CardItemGroup>
-            <CardGroupLabel>{plural ? "Pages" : "Page"}</CardGroupLabel>
+            <CardGroupLabel>
+              {plural ? t("home.pages") : t("home.table.page")}
+            </CardGroupLabel>
 
             {matchesAction(favoriteLabel) && (
               <AddToFavoritesItem
@@ -462,14 +476,13 @@ export function SelectionActionsMenu({
               </NavigableMenuItem>
             )}
 
-            {onAssignToMe &&
-              matchesAction(t("database.assign.assignToMe")) && (
-                <MenuRow
-                  Icon={UserPlus}
-                  label={t("database.assign.assignToMe")}
-                  onClick={() => run(onAssignToMe)}
-                />
-              )}
+            {onAssignToMe && matchesAction(t("database.assign.assignToMe")) && (
+              <MenuRow
+                Icon={UserPlus}
+                label={t("database.assign.assignToMe")}
+                onClick={() => run(onAssignToMe)}
+              />
+            )}
 
             {matchesAction(t("actions.duplicate")) && (
               <DuplicateRecordItem

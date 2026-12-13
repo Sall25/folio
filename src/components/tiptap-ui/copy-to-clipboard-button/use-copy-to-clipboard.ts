@@ -4,6 +4,7 @@ import { canCopyToClipboard, copyToClipboard } from "./utils";
 import { Check, CopyIcon, type IconComponent } from "src/components/icons";
 import { useTranslation } from "react-i18next";
 import { useToast } from "src/features/shell/toast";
+import i18n from "src/i18n/config";
 
 export interface UseCopyToClipboardOptions {
   /** The Tiptap editor instance. */
@@ -89,7 +90,9 @@ export function useCopyToClipboard({
     canCopy,
     isCopied,
     handleCopy,
-    label: isCopied ? "Copied!" : "Copy",
+    label: isCopied
+      ? i18n.t("clipboard.copied")
+      : i18n.t("blockMenu.copyToClipboard"),
     shortcutKeys,
     Icon: isCopied ? Check : CopyIcon,
   };
