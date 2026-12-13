@@ -2737,5 +2737,17 @@
   "comments.oneReply": "1 réponse",
   "comments.replyCount": "{{count}} réponses",
   "slash.items.link.title": "Lien vers une page",
-  "slash.items.link.description": "Insérer un lien vers une page, sous forme de bloc."
+  "slash.items.link.description": "Insérer un lien vers une page, sous forme de bloc.",
+  "slash.preview.text": "Être le moteur du progrès, pionnier des dernières avancées.",
+  "slash.preview.heading": "Nos valeurs",
+  "slash.preview.item1": "Responsabilité",
+  "slash.preview.item2": "Altruisme",
+  "slash.preview.item3": "Curiosité",
+  "slash.preview.quote": "Créez ce que les gens veulent.",
+  "slash.preview.callout": "Une note à retenir.",
+  "slash.preview.bookmarkTitle": "Page d'exemple",
+  "slash.preview.page": "Plan du projet",
+  "slash.preview.mentionBefore": "Demander à",
+  "slash.preview.person": "Alex",
+  "slash.preview.button": "Cliquez ici"
 }

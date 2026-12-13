@@ -8,6 +8,11 @@ import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
 import "./slash-command-list.scss";
 import { useMenuNavigation } from "src/hooks/use-menu-navigation";
 import type { SlashCommand as SlashItem } from "./slash-commands";
+import { SlashPreviewCard } from "./slash-preview-card";
+import { slashPreviewFor } from "./slash-previews";
+
+// The preview card appears this long after the pointer settles on a row.
+const PREVIEW_DELAY = 120;
 
 // The Markdown you could have typed instead, shown at the end of the row.
 const MARKDOWN_HINTS: Record<string, string> = {
@@ -105,6 +110,29 @@ export default function SlashList(props: Props) {
     }
   }, [selectedIndex, selectedFullIndex]);
 
+  // ── Preview card ────────────────────────────────────────────────────────
+  // For the row under the pointer, else the one chosen with the keyboard.
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [scrollTick, setScrollTick] = useState(0);
+  const targetId = hoveredId ?? selectedItem?.id ?? null;
+
+  // The keyboard takes over from the pointer.
+  const [prevSelected, setPrevSelected] = useState(selectedFullIndex);
+  if (prevSelected !== selectedFullIndex) {
+    setPrevSelected(selectedFullIndex);
+    setHoveredId(null);
+  }
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setPreviewId(targetId), PREVIEW_DELAY);
+    return () => window.clearTimeout(id);
+  }, [targetId]);
+
+  const previewIndex = items.findIndex((i) => i.id === previewId);
+  const previewItem = previewIndex >= 0 ? items[previewIndex] : null;
+  const previewArt = previewItem ? slashPreviewFor(previewItem.id, t) : null;
+
   if (items.length === 0) return null;
 
   return (
@@ -116,7 +144,12 @@ export default function SlashList(props: Props) {
       aria-label={t("slash.commandsAria")}
       data-slash-menu-open={menuVisible}
     >
-      <div className="slash-menu__scroll" ref={scrollRef}>
+      <div
+        className="slash-menu__scroll"
+        ref={scrollRef}
+        onScroll={() => setScrollTick((n) => n + 1)}
+        onMouseLeave={() => setHoveredId(null)}
+      >
         {items.map((item, i) => {
           const selectable = isSelectable(item);
           const isActive = selectedFullIndex === i;
@@ -135,6 +168,9 @@ export default function SlashList(props: Props) {
               }}
               role={selectable ? "option" : undefined}
               aria-selected={selectable ? isActive : undefined}
+              onMouseEnter={() => {
+                if (selectable) setHoveredId(item.id);
+              }}
               onMouseDown={(e) => {
                 if (!selectable) return;
                 e.preventDefault();
@@ -158,7 +194,6 @@ export default function SlashList(props: Props) {
                   // data-highlighted={highlighted}
                   data-active-state={highlighted ? "on" : "off"}
                   className="slash-item"
-                  title={item.description}
                 >
                   <span
                     className={`slash-item__icon${
@@ -201,6 +236,15 @@ export default function SlashList(props: Props) {
           );
         })}
       </div>
+      {previewItem && (previewArt || previewItem.description) && (
+        <SlashPreviewCard
+          getAnchor={() => itemRefs.current[previewIndex]}
+          getMenu={() => containerRef.current}
+          art={previewArt}
+          description={previewItem.description}
+          tick={scrollTick}
+        />
+      )}
     </Card>
   );
 }

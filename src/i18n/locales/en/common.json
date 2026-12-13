@@ -2737,5 +2737,17 @@
   "comments.oneReply": "1 reply",
   "comments.replyCount": "{{count}} replies",
   "slash.items.link.title": "Link to page",
-  "slash.items.link.description": "Insert a link to a page, as a block."
+  "slash.items.link.description": "Insert a link to a page, as a block.",
+  "slash.preview.text": "To be the foremost driver of progress, pioneering the latest breakthroughs.",
+  "slash.preview.heading": "Our Values",
+  "slash.preview.item1": "Ownership",
+  "slash.preview.item2": "Altruism",
+  "slash.preview.item3": "Curiosity",
+  "slash.preview.quote": "Make something people want.",
+  "slash.preview.callout": "A note worth remembering.",
+  "slash.preview.bookmarkTitle": "Example page",
+  "slash.preview.page": "Project plan",
+  "slash.preview.mentionBefore": "Ask",
+  "slash.preview.person": "Alex",
+  "slash.preview.button": "Click me"
 }
