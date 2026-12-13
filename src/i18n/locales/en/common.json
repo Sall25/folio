@@ -2753,5 +2753,5 @@
   "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here.",
   "backlinks.count_one": "{{count}} backlink",
   "backlinks.count_other": "{{count}} backlinks",
-  "backlinks.title": "Linked from"
+  "backlinks.title": "Linked to this page"
 }

@@ -2753,5 +2753,5 @@
   "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici.",
   "backlinks.count_one": "{{count}} rétrolien",
   "backlinks.count_other": "{{count}} rétroliens",
-  "backlinks.title": "Lié depuis"
+  "backlinks.title": "Liée à cette page"
 }
