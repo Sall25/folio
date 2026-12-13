@@ -2750,5 +2750,8 @@
   "slash.preview.mentionBefore": "Demander à",
   "slash.preview.person": "Alex",
   "slash.preview.button": "Cliquez ici",
-  "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici."
+  "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici.",
+  "backlinks.count_one": "{{count}} rétrolien",
+  "backlinks.count_other": "{{count}} rétroliens",
+  "backlinks.title": "Lié depuis"
 }

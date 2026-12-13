@@ -7,7 +7,10 @@
 // site never has to know which is which.
 
 export type { LucideIcon, LucideProps } from "lucide-react";
-export type { LucideIcon as IconComponent, LucideProps as IconProps } from "lucide-react";
+export type {
+  LucideIcon as IconComponent,
+  LucideProps as IconProps,
+} from "lucide-react";
 export { IconByName } from "./icon-by-name";
 export * from "./icon-style";
 export { CaretRight } from "./caret-right-icon";
@@ -67,6 +70,7 @@ export {
   Building2,
   ArrowUpRight,
   ArrowDown,
+  ArrowDownLeft,
   Table,
   SlidersHorizontal,
   Sigma,

@@ -27,6 +27,9 @@ import { useActivePageState } from "src/features/pages/context/active-page-conte
 import type { Thread } from "src/types";
 import { usePage } from "src/hooks/use-pages";
 import { useDataSource } from "src/features/database/hooks/use-data-source";
+import { useBacklinks } from "src/features/backlinks/use-backlinks";
+import { useTrackLiveLinks } from "src/features/backlinks/live-links";
+import { PageBacklinks } from "src/features/backlinks/page-backlinks";
 import "./page-comment-view.scss";
 import { useToggleCommentReaction } from "src/hooks/use-toggle-comment-reaction";
 
@@ -35,7 +38,7 @@ import { useToggleCommentReaction } from "src/hooks/use-toggle-comment-reaction"
 // filled reply field at the bottom. Renders NOTHING until there's an existing
 // page comment or the user opens the composer (the page-top "Comment" button
 // fires "folio:open-page-comment"). A thread is born only on submit.
-export function PageCommentView({ node }: NodeViewProps) {
+export function PageCommentView({ node, editor }: NodeViewProps) {
   const { t } = useTranslation();
   const pageId = node.attrs.pageId as string;
   const { data: threads = [] } = useThreadsByPage(pageId);
@@ -55,14 +58,22 @@ export function PageCommentView({ node }: NodeViewProps) {
     return () => document.removeEventListener("folio:open-page-comment", open);
   }, []);
 
-  const showAnything = pageThreads.length > 0 || composerOpen;
+  // The pages that link here, shown as "N backlinks" above the comments.
+  const backlinks = useBacklinks(pageId);
+  // This page's own links, from its live editor, for the pages it links to.
+  useTrackLiveLinks(editor, pageId);
+
+  const showAnything =
+    pageThreads.length > 0 || composerOpen || backlinks.length > 0;
 
   // A database row's page: comments made on one of its cells say which.
   const { data: page } = usePage(pageId);
   const { source } = useDataSource(page?.sourceId ?? undefined);
   const aboutLabel = (thread: Thread) => {
     if (!thread.propertyId) return undefined;
-    const name = source?.properties.find((p) => p.id === thread.propertyId)?.name;
+    const name = source?.properties.find(
+      (p) => p.id === thread.propertyId,
+    )?.name;
     return name ? t("comments.onProperty", { name }) : undefined;
   };
 
@@ -72,6 +83,8 @@ export function PageCommentView({ node }: NodeViewProps) {
       contentEditable={false}
       data-type="page-comment"
     >
+      <PageBacklinks pages={backlinks} />
+
       {openThreads.length > 0 && (
         <div className="page-comment__threads">
           {openThreads.map((thread) => (

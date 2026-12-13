@@ -2750,5 +2750,8 @@
   "slash.preview.mentionBefore": "Ask",
   "slash.preview.person": "Alex",
   "slash.preview.button": "Click me",
-  "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here."
+  "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here.",
+  "backlinks.count_one": "{{count}} backlink",
+  "backlinks.count_other": "{{count}} backlinks",
+  "backlinks.title": "Linked from"
 }
