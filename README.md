@@ -14,7 +14,7 @@ Folio is built mostly by one person, and it has grown faster than one person can
 - **Translations:** add your language; a translation is one JSON file ([how](#translating-folio)).
 - **Tests, docs and bug reports:** just as valuable as features.
 
-Open an issue to say what you'd like to take, or start with something small. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Open an issue to say what you'd like to take, or start with something small. See [CONTRIBUTING.md](CONTRIBUTING.md), and come say hello on [Discord](https://discord.gg/4BJQ9Ew42R).
 
 ## What's in it
 
