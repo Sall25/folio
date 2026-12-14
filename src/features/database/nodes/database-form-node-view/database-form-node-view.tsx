@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useEffect,
   useMemo,
@@ -167,7 +168,9 @@ function DatabaseFormNodeViewImpl() {
   );
   // The question whose options panel is open: its card is the selected one.
   const [optionsFor, setOptionsFor] = useState<ID | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
+  // Where the question being added goes (an index into the questions), while
+  // its type panel is open.
+  const [addAt, setAddAt] = useState<number | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const { workspace } = useCurrentWorkspace();
 
@@ -210,7 +213,8 @@ function DatabaseFormNodeViewImpl() {
   );
   // "New question" in View options opens the question menu.
   useEffect(
-    () => onNewQuestionRequest(view.id, () => setAddOpen(true)),
+    () => onNewQuestionRequest(view.id, () => setAddAt(latest.current.questions?.length ?? 0),
+    ),
     [view.id],
   );
   const setQuestions = (next: FormQuestion[]) => patch({ questions: next });
@@ -252,15 +256,21 @@ function DatabaseFormNodeViewImpl() {
         ),
     );
   const addExisting = (propertyId: ID) => {
-    setQuestions([...questions, { propertyId }]);
-    setAddOpen(false);
+    const at = Math.min(addAt ?? questions.length, questions.length);
+    setQuestions([
+      ...questions.slice(0, at),
+      { propertyId },
+      ...questions.slice(at),
+    ]);
+    setAddAt(null);
   };
   const renameProperty = (id: ID, name: string) =>
     void updatePropertiesAsync(
       properties.map((p) => (p.id === id ? { ...p, name } : p)),
     );
   const addNew = async (type: PropertyType) => {
-    setAddOpen(false);
+    const at = addAt ?? latest.current.questions?.length ?? 0;
+    setAddAt(null);
     // Named for how it is asked ("Multiple choice 2", "Question 3"): the
     // property's name, which the question (synced) is titled with. A name
     // the database already has takes the next number.
@@ -275,10 +285,13 @@ function DatabaseFormNodeViewImpl() {
       width: 160,
     };
     await updatePropertiesAsync([...properties, property]);
+    const current = latest.current.questions ?? [];
+    const index = Math.min(at, current.length);
     patch({
       questions: [
-        ...(latest.current.questions ?? []),
+        ...current.slice(0, index),
         { propertyId: property.id },
+        ...current.slice(index),
       ],
     });
   };
@@ -530,8 +543,19 @@ function DatabaseFormNodeViewImpl() {
                 );
               const hint = choiceHint(q, property);
               return (
+                <Fragment key={q.propertyId}>
+                {!locked && index > 0 && (
+                  <FormAddQuestion
+                    between
+                    open={addAt === index}
+                    onOpenChange={(o) => setAddAt(o ? index : null)}
+                    types={NEW_TYPES}
+                    unasked={unasked}
+                    onPickType={(type) => void addNew(type)}
+                    onPickProperty={addExisting}
+                  />
+                )}
                 <SortableCard
-                  key={q.propertyId}
                   id={q.propertyId}
                   disabled={locked}
                   selected={optionsFor === q.propertyId}
@@ -683,6 +707,7 @@ function DatabaseFormNodeViewImpl() {
                     </>
                   )}
                 </SortableCard>
+                </Fragment>
               );
             })}
           </SortableContext>
@@ -690,8 +715,8 @@ function DatabaseFormNodeViewImpl() {
 
         {!locked && (
           <FormAddQuestion
-            open={addOpen}
-            onOpenChange={setAddOpen}
+            open={addAt === questions.length}
+            onOpenChange={(o) => setAddAt(o ? questions.length : null)}
             types={NEW_TYPES}
             unasked={unasked}
             onPickType={(type) => void addNew(type)}

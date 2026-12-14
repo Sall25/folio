@@ -522,17 +522,78 @@
     min-height: 44px;
   }
 
+  // Round, tinted with the theme color; the one between cards also has a
+  // small point toward the gap it inserts into.
   &__add {
+    --db-form-add-bg: color-mix(
+      in srgb,
+      var(--tt-brand-color-500, #2383e2) 22%,
+      var(--tt-bg-color)
+    );
+    position: relative;
     width: 36px;
     height: 36px;
     padding: 0;
     border-radius: 50%;
-    background: var(--tt-brand-color-500, #2383e2);
-    color: #fff;
+    background: var(--db-form-add-bg);
+    color: var(--tt-brand-color-500, #2383e2);
 
     &:hover {
-      background: var(--tt-brand-color-600, #1b6ec2);
-      color: #fff;
+      background: color-mix(
+        in srgb,
+        var(--tt-brand-color-500, #2383e2) 32%,
+        var(--tt-bg-color)
+      );
+      --db-form-add-bg: color-mix(
+        in srgb,
+        var(--tt-brand-color-500, #2383e2) 32%,
+        var(--tt-bg-color)
+      );
+      color: var(--tt-brand-color-500, #2383e2);
+    }
+
+    &.is-between::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -4px;
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      border-radius: 2px;
+      background: var(--db-form-add-bg);
+      transform: rotate(45deg);
+    }
+  }
+
+  // The gap between two cards: a + for inserting a question there, shown
+  // while the pointer is in the gap. It takes no room of its own.
+  &__gap {
+    position: relative;
+    height: 0;
+
+    // Hover area: the gap itself, reaching out to the left where the + sits.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -12px 0;
+      left: -64px;
+    }
+
+    .db-form__add.is-between {
+      position: absolute;
+      top: 50%;
+      left: -54px;
+      transform: translateY(-50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+
+    &:hover .db-form__add.is-between,
+    .db-form__add.is-between:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
     }
   }
 

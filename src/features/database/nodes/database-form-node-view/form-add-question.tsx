@@ -15,10 +15,12 @@ import type { DatabaseProperty, PropertyType } from "src/types";
 import { formTypeKey } from "../../forms/form-logic";
 import "./form-question-options.scss";
 
-/** The round + under the questions. It puts an empty card where the new
- *  question will be, and "Select type" beside it; a choice fills the card in
- *  as that question, closing the panel takes the card away. */
+/** A round + that adds a question: under the last one, or (`between`) in the
+ *  gap above one, shown while the pointer is in that gap. It puts an empty
+ *  card where the new question will be and "Select type" below it; a choice
+ *  fills the card in as that question, closing the panel takes the card away. */
 export function FormAddQuestion({
+  between,
   open,
   onOpenChange,
   types,
@@ -26,6 +28,7 @@ export function FormAddQuestion({
   onPickType,
   onPickProperty,
 }: {
+  between?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   types: PropertyType[];
@@ -38,7 +41,9 @@ export function FormAddQuestion({
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <div className="db-form__add-zone">
+      <div
+        className={between && !open ? "db-form__gap" : "db-form__add-zone"}
+      >
         {open ? (
           <PopoverAnchor asChild>
             <div className="db-form__card db-form__placeholder" />
@@ -47,7 +52,7 @@ export function FormAddQuestion({
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
-              className="db-form__add"
+              className={between ? "db-form__add is-between" : "db-form__add"}
               aria-label={t("database.form.addQuestion")}
               tooltip={t("database.form.addQuestion")}
             >
