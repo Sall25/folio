@@ -140,21 +140,6 @@ export function FormSettings({
           <span className="form-settings__title">
             {t("database.form.afterTitle")}
           </span>
-          <label className="form-settings__block">
-            <span>{t("database.form.confirmMessage")}</span>
-            <textarea
-              key={`msg-${view.id}`}
-              className="form-settings__input"
-              rows={2}
-              defaultValue={confirmation.message ?? ""}
-              placeholder={t("database.form.thanks")}
-              onBlur={(e) => {
-                const v = e.target.value.trim();
-                if (v !== (confirmation.message ?? ""))
-                  setConfirmation({ message: v || undefined });
-              }}
-            />
-          </label>
           <MenuRow
             label={t("database.form.allowAnother")}
             toggle

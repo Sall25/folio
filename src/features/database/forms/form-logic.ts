@@ -5,6 +5,7 @@ import type {
   PageCover,
   PropertyType,
   SelectOption,
+  FormSubmitColor,
 } from "src/types";
 
 // A form's rules, shared by the builder and the fill page. The server
@@ -298,3 +299,23 @@ export const hasCover = (cover: PageCover | null | undefined) =>
 /** Whether a form's cover has an icon to draw. */
 export const hasIcon = (cover: PageCover | null | undefined) =>
   !!cover?.iconName;
+
+/** The colours of the submit button, in the order they are offered. A form
+ *  with none uses the theme's own colour. */
+export const FORM_SUBMIT_COLORS: { id: FormSubmitColor; value: string }[] = [
+  { id: "gray", value: "#6b6b6b" },
+  { id: "brown", value: "#8b5e3c" },
+  { id: "orange", value: "#d9730d" },
+  { id: "yellow", value: "#c18a1f" },
+  { id: "green", value: "#2f8f6b" },
+  { id: "blue", value: "#2383e2" },
+  { id: "purple", value: "#8a52c4" },
+  { id: "pink", value: "#c14c8a" },
+  { id: "red", value: "#d44c47" },
+];
+
+/** The colour a saved button colour stands for (null: the theme's). Unknown
+ *  names, as an older or hand-edited form could hold, count as none. */
+export const submitColorValue = (
+  id: string | null | undefined,
+): string | null => FORM_SUBMIT_COLORS.find((c) => c.id === id)?.value ?? null;

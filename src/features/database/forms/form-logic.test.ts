@@ -11,6 +11,8 @@ import {
   prefillFromQuery,
   safeRedirect,
   shownAnswers,
+  FORM_SUBMIT_COLORS,
+  submitColorValue,
 } from "./form-logic";
 
 const online: DatabaseProperty = {
@@ -224,5 +226,19 @@ describe("choiceHint", () => {
     });
     expect(choiceHint({ propertyId: "topics" }, multi)).toBeNull();
     expect(choiceHint({ propertyId: "link" }, link)).toBeNull();
+  });
+});
+
+describe("submit button colour", () => {
+  it("maps a saved colour to its value", () => {
+    expect(submitColorValue("blue")).toBe(
+      FORM_SUBMIT_COLORS.find((c) => c.id === "blue")?.value,
+    );
+  });
+
+  it("treats none or an unknown name as the theme's colour", () => {
+    expect(submitColorValue(undefined)).toBeNull();
+    expect(submitColorValue(null)).toBeNull();
+    expect(submitColorValue("chartreuse")).toBeNull();
   });
 });

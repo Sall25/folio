@@ -683,13 +683,37 @@ export interface FormView extends BaseView {
   cover?: PageCover;
   /** What people see after they answer. */
   confirmation?: FormConfirmation;
+  /** The submit button: its text and colour. */
+  submit?: FormSubmit;
   /** People told when someone answers (inbox, and email where they allow). */
   notify?: ID[];
 }
 
+/** The colours a form's submit button can take (see FORM_SUBMIT_COLORS). */
+export type FormSubmitColor =
+  | "gray"
+  | "brown"
+  | "orange"
+  | "yellow"
+  | "green"
+  | "blue"
+  | "purple"
+  | "pink"
+  | "red";
+
+/** A form's submit button. */
+export interface FormSubmit {
+  /** Replaces "Submit". */
+  label?: string;
+  /** Replaces the theme colour. */
+  color?: FormSubmitColor;
+}
+
 /** What a form says after an answer. */
 export interface FormConfirmation {
-  /** Replaces the default thank-you. */
+  /** Replaces the default thank-you line. */
+  title?: string;
+  /** Said under the title (replaces the default hint). */
   message?: string;
   /** Offer "Submit another response". */
   allowAnother?: boolean;
@@ -742,7 +766,8 @@ export type PanelView =
   | { type: "group" }
   | { type: "conditional-color" }
   | { type: "sub-items" }
-  | { type: "dependencies" };
+  | { type: "dependencies" }
+  | { type: "customize" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Property registry

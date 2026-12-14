@@ -3,6 +3,7 @@ import type {
   DatabaseProperty,
   FormConfirmation,
   FormQuestion,
+  FormSubmit,
   ID,
   PageCover,
 } from "src/types";
@@ -30,6 +31,8 @@ export interface FormPayload {
     cover?: PageCover | null;
     /** What people see after answering. */
     confirmation?: FormConfirmation | null;
+    /** The submit button's text and colour. */
+    submit?: FormSubmit | null;
   };
   /** The questions' properties, in the form's order. */
   properties: DatabaseProperty[];

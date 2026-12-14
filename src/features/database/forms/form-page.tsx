@@ -23,6 +23,7 @@ import {
   prefillFromQuery,
   safeRedirect,
   shownAnswers,
+  submitColorValue,
 } from "./form-logic";
 import { FormCoverBand, FormIcon } from "./form-cover";
 import "./form.scss";
@@ -249,12 +250,18 @@ export function FormPage({
         <div className="form-page__column">
           <div className="form-page__card form-page__state">
             <h1 className="form-page__title">
-              {confirmation?.message?.trim() || t("database.form.thanks")}
+              {confirmation?.title?.trim() || t("database.form.thanks")}
             </h1>
-            {!confirmation?.message?.trim() && !data.anonymous && (
+            {confirmation?.message?.trim() ? (
               <p className="form-page__description">
-                {t("database.form.thanksHint")}
+                {confirmation.message.trim()}
               </p>
+            ) : (
+              !data.anonymous && (
+                <p className="form-page__description">
+                  {t("database.form.thanksHint")}
+                </p>
+              )
             )}
             {redirectTo && (
               <p className="form-page__description">
@@ -303,6 +310,7 @@ export function FormPage({
     );
 
   const title = data.view.formTitle || data.databaseTitle;
+  const submitColor = submitColorValue(data.view.submit?.color);
 
   return (
     <div
@@ -429,10 +437,15 @@ export function FormPage({
             variant="primary"
             className="form-page__submit"
             disabled={preview || submit.isPending}
+            style={
+              submitColor
+                ? { background: submitColor, borderColor: submitColor }
+                : undefined
+            }
           >
             {submit.isPending
               ? t("database.form.sending")
-              : t("database.form.submit")}
+              : data.view.submit?.label?.trim() || t("database.form.submit")}
           </Button>
         </div>
       </form>
