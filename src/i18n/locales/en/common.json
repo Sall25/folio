@@ -1908,7 +1908,19 @@
         "files": "File upload",
         "other": "Question"
       },
-      "questionN": "Question {{n}}",
+      "opts": {
+        "title": "Question options",
+        "description": "Description",
+        "long": "Long answer",
+        "type": "Question type",
+        "property": "View linked property",
+        "sync": "Sync with property name",
+        "move": "Move question",
+        "delete": "Delete question",
+        "close": "Close",
+        "propertyName": "Property name",
+        "propertyNote": "The property is the column this question fills in the table."
+      },
       "questionMenu": "Question menu",
       "copySuffix": "copy",
       "duplicate": "Duplicate question",

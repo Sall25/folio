@@ -15,6 +15,7 @@ export function FormQuestionInput({
   disabled,
   inputId,
   maxChoices,
+  long,
 }: {
   property: DatabaseProperty;
   value: unknown;
@@ -24,6 +25,8 @@ export function FormQuestionInput({
   inputId: string;
   /** A multi-select's limit: once reached, the other choices wait. */
   maxChoices?: number | null;
+  /** A text question: a long box rather than one line. */
+  long?: boolean;
 }) {
   const { t } = useTranslation();
   const config = property.config;
@@ -56,6 +59,18 @@ export function FormQuestionInput({
       );
 
     case "text":
+      if (!long)
+        return (
+          <input
+            id={inputId}
+            className="form-input"
+            type="text"
+            value={(value as string) ?? ""}
+            placeholder={t("database.form.yourAnswer")}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        );
       return (
         <textarea
           id={inputId}

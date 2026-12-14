@@ -16,6 +16,8 @@ export * from "./icon-style";
 export { CaretRight } from "./caret-right-icon";
 
 export {
+  Asterisk,
+  AlignLeft,
   Minimize2,
   Share2,
   ListTree,

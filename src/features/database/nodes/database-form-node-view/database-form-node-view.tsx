@@ -55,7 +55,7 @@ import { useDatabaseContext } from "../../context/database-context";
 import { FormSettings } from "./form-settings";
 import { FormOptionsPopover } from "./form-options-popover";
 import { onNewQuestionRequest } from "./new-question-event";
-import { FormQuestionMenu } from "./form-question-menu";
+import { FormQuestionOptions } from "./form-question-options";
 import { useDataSource } from "../../hooks/use-data-source";
 import { FormQuestionInput } from "../../forms/form-question-input";
 import { FormCoverBand, FormIcon } from "../../forms/form-cover";
@@ -100,8 +100,11 @@ class CardSensor extends PointerSensor {
         // Only what is inside the card counts: the editor around it is a
         // contenteditable too.
         const card = target.closest(".db-form__question");
+        // (React events of a portal, the options panel, bubble to the card
+        // too: a press outside the card's own DOM is not a drag.)
+        if (!card) return false;
         const hit = target.closest(NO_DRAG);
-        return !(hit && card?.contains(hit));
+        return !(hit && card.contains(hit));
       },
     },
   ];
@@ -111,10 +114,12 @@ class CardSensor extends PointerSensor {
 function SortableCard({
   id,
   disabled,
+  selected,
   children,
 }: {
   id: ID;
   disabled: boolean;
+  selected: boolean;
   children: ReactNode;
 }) {
   const { listeners, setNodeRef, transform, transition, isDragging } =
@@ -122,7 +127,7 @@ function SortableCard({
   return (
     <div
       ref={setNodeRef}
-      className="db-form__card db-form__question"
+      className={`db-form__card db-form__question${selected ? " is-selected" : ""}`}
       data-dragging={isDragging || undefined}
       tabIndex={-1}
       style={{
@@ -157,7 +162,11 @@ const NO_COVER: PageCover = {
 function DatabaseFormNodeViewImpl() {
   const { t } = useTranslation();
   const { db, source, title: dbTitle, attrs } = useDatabaseContext();
-  const { updatePropertiesAsync } = useDataSource(source?.id);
+  const { updatePropertiesAsync, changePropertyTypeAsync } = useDataSource(
+    source?.id,
+  );
+  // The question whose options panel is open: its card is the selected one.
+  const [optionsFor, setOptionsFor] = useState<ID | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const { workspace } = useCurrentWorkspace();
@@ -234,22 +243,6 @@ function DatabaseFormNodeViewImpl() {
     if (from < 0 || to < 0) return;
     setQuestions(sanitize(arrayMove(questions, from, to)));
   };
-  // A copy of the question, with a property of its own right after it.
-  const duplicate = async (index: number) => {
-    const q = questions[index];
-    const property = byId.get(q.propertyId);
-    if (!property) return;
-    const copy: DatabaseProperty = {
-      ...structuredClone(property),
-      id: crypto.randomUUID(),
-      name: `${property.name} ${t("database.form.copySuffix")}`,
-    };
-    await updatePropertiesAsync([...properties, copy]);
-    const next = [...(latest.current.questions ?? [])];
-    const at = next.findIndex((x) => x.propertyId === q.propertyId);
-    next.splice(at + 1, 0, { ...structuredClone(q), propertyId: copy.id });
-    setQuestions(next);
-  };
   const remove = (propertyId: ID) =>
     setQuestions(
       questions
@@ -262,11 +255,15 @@ function DatabaseFormNodeViewImpl() {
     setQuestions([...questions, { propertyId }]);
     setAddOpen(false);
   };
+  const renameProperty = (id: ID, name: string) =>
+    void updatePropertiesAsync(
+      properties.map((p) => (p.id === id ? { ...p, name } : p)),
+    );
   const addNew = async (type: PropertyType) => {
     setAddOpen(false);
     // Named for how it is asked ("Multiple choice 2", "Question 3"): the
-    // card's title, and the property's name in the table too. A name the
-    // database already has takes the next number.
+    // property's name, which the question (synced) is titled with. A name
+    // the database already has takes the next number.
     const list = latest.current.questions ?? [];
     let n = list.length + 1;
     const titleOf = (k: number) => `${t(formTypeKey(type))} ${k}`;
@@ -281,7 +278,7 @@ function DatabaseFormNodeViewImpl() {
     patch({
       questions: [
         ...(latest.current.questions ?? []),
-        { propertyId: property.id, label: property.name },
+        { propertyId: property.id },
       ],
     });
   };
@@ -540,24 +537,30 @@ function DatabaseFormNodeViewImpl() {
                   key={q.propertyId}
                   id={q.propertyId}
                   disabled={locked}
+                  selected={optionsFor === q.propertyId}
                 >
                   {(
                     <>
                       <div className="db-form__question-top">
                         <input
-                          key={`label-${property.id}`}
+                          key={`label-${property.id}-${property.name}-${q.label ?? ""}`}
                           className="db-form__question-name"
-                          defaultValue={q.label ?? ""}
+                          defaultValue={q.label ?? property.name}
                           placeholder={property.name}
                           aria-label={t("database.form.question")}
                           disabled={locked}
                           {...keepKeys}
                           onBlur={(e) => {
                             const v = e.target.value.trim();
-                            if (v !== (q.label ?? ""))
+                            if (q.label === undefined) {
+                              // Synced: the title is the property's name.
+                              if (v && v !== property.name) renameProperty(property.id, v);
+                              else e.target.value = property.name;
+                            } else if (v !== q.label) {
                               updateQuestion(q.propertyId, {
                                 label: v || undefined,
                               });
+                            }
                           }}
                         />
                         <span className="db-form__type">
@@ -569,18 +572,44 @@ function DatabaseFormNodeViewImpl() {
                         </span>
                         {!locked && (
                           <span className="db-form__question-actions">
-                            <FormQuestionMenu
+                            <FormQuestionOptions
+                              open={optionsFor === q.propertyId}
+                              onOpenChange={(o) =>
+                                setOptionsFor(o ? q.propertyId : null)
+                              }
+                              question={q}
+                              property={property}
                               canMoveUp={index > 0}
                               canMoveDown={index < questions.length - 1}
-                              canDuplicate={property.config.type !== "title"}
+                              onUpdate={(next) =>
+                                updateQuestion(q.propertyId, next)
+                              }
+                              onSyncChange={(on) =>
+                                updateQuestion(q.propertyId, {
+                                  label: on ? undefined : property.name,
+                                })
+                              }
+                              onChangeType={(type) => {
+                                void changePropertyTypeAsync(property.id, {
+                                  ...property,
+                                  config: DEFAULT_CONFIGS[type],
+                                });
+                                updateQuestion(q.propertyId, {
+                                  long: undefined,
+                                  maxChoices: undefined,
+                                });
+                              }}
+                              onRename={(name) =>
+                                renameProperty(property.id, name)
+                              }
                               onMove={(by) => move(index, by)}
-                              onDuplicate={() => void duplicate(index)}
                               onDelete={() => remove(q.propertyId)}
                             />
                           </span>
                         )}
                       </div>
 
+                      {(q.showDescription || q.description) && (
                       <input
                         key={`help-${property.id}`}
                         className="db-form__help"
@@ -597,6 +626,7 @@ function DatabaseFormNodeViewImpl() {
                             });
                         }}
                       />
+                      )}
 
                       {hint && (
                         <p className="db-form__hint">
@@ -617,6 +647,7 @@ function DatabaseFormNodeViewImpl() {
                           disabled
                           inputId={`db-form-${view.id}-${property.id}`}
                           maxChoices={choiceLimit(q, property)}
+                          long={q.long}
                         />
                       </div>
                       {!locked &&
@@ -635,18 +666,6 @@ function DatabaseFormNodeViewImpl() {
 
                       {!locked && (
                         <div className="db-form__question-bottom">
-                          <label className="db-form__check">
-                            <input
-                              type="checkbox"
-                              checked={!!q.required}
-                              onChange={(e) =>
-                                updateQuestion(q.propertyId, {
-                                  required: e.target.checked,
-                                })
-                              }
-                            />
-                            {t("database.form.required")}
-                          </label>
 
                           <FormOptionsPopover
                             property={property}

@@ -635,12 +635,18 @@ export interface TimelineView extends BaseView {
 /** One question of a form: the property its answer fills. */
 export interface FormQuestion {
   propertyId: ID;
-  /** The question as asked; unset = the property's name. The property keeps
-   *  its own (column) name. */
+  /** The question as asked. Unset = "synced": the question is titled with
+   *  the property's name (and renaming the question renames the property).
+   *  Set = an alias for this form; the property keeps its own (column)
+   *  name. */
   label?: string;
   required?: boolean;
   /** Help under the question. */
   description?: string;
+  /** The description field is on (it can be on and still empty). */
+  showDescription?: boolean;
+  /** A text question answered in a long box rather than one line. */
+  long?: boolean;
   /** Shown only when an earlier select, status or checkbox question has one
    *  of these answers (option ids, status item ids, "true" / "false"). */
   showIf?: { propertyId: ID; values: string[] } | null;

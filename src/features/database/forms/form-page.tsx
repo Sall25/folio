@@ -389,6 +389,7 @@ export function FormPage({
                 onChange={(v) => setAnswer(q.propertyId, v)}
                 inputId={inputId}
                 maxChoices={limit}
+                long={q.long}
               />
               {isMissing && (
                 <span className="form-page__error" role="alert">

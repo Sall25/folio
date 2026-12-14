@@ -1908,7 +1908,19 @@
         "files": "Fichier joint",
         "other": "Question"
       },
-      "questionN": "Question {{n}}",
+      "opts": {
+        "title": "Options de la question",
+        "description": "Description",
+        "long": "Réponse longue",
+        "type": "Type de question",
+        "property": "Voir la propriété liée",
+        "sync": "Synchroniser avec le nom de la propriété",
+        "move": "Déplacer la question",
+        "delete": "Supprimer la question",
+        "close": "Fermer",
+        "propertyName": "Nom de la propriété",
+        "propertyNote": "La propriété est la colonne que cette question remplit dans le tableau."
+      },
       "questionMenu": "Menu de la question",
       "copySuffix": "copie",
       "duplicate": "Dupliquer la question",

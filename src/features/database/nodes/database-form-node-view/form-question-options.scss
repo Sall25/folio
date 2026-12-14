@@ -1,0 +1,64 @@
+// The "Question options" panel beside a question card.
+.db-form-opts {
+  width: 260px;
+  padding: 8px;
+  box-shadow: var(--tt-shadow-elevated-md);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 6px;
+  }
+
+  &__title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+  }
+
+  &__close {
+    border-radius: 999px;
+  }
+
+  &__property {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 8px 8px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+
+  }
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--tt-text-primary);
+    background: transparent;
+    border: 1px solid var(--tt-border-color);
+    border-radius: var(--tt-radius-sm);
+    outline: none;
+
+    &:focus {
+      border-color: var(--tt-brand-color-500);
+    }
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+}

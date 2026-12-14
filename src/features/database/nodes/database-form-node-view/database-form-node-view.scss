@@ -198,6 +198,15 @@
     }
   }
 
+  // The card whose options panel is open.
+  &__question.is-selected {
+    border-color: var(--tt-brand-color-500);
+    box-shadow: 0 0 0 1px var(--tt-brand-color-500);
+  }
+  &__question.is-selected &__question-actions {
+    opacity: 1;
+  }
+
   // A card is dragged by its body.
   &__question {
     cursor: grab;
