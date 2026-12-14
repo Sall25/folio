@@ -195,6 +195,8 @@ function block(n: Node): string {
       return a.title ? `Live session: ${esc(String(a.title))}` : "";
     case "bookmark":
       return a.url ? `[${esc(String(a.title || a.url))}](${a.url})` : "";
+    case "formEmbed":
+      return "";
     case "video":
     case "audio":
     case "pdf":

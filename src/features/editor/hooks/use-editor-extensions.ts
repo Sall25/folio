@@ -72,6 +72,7 @@ import {
   YoutubeExtension,
 } from "src/components/tiptap-node/video-node";
 import { BookmarkNode } from "src/components/tiptap-node/bookmark-node/bookmark-node-extension";
+import { FormEmbedNode } from "src/features/database/nodes/form-embed-node/form-embed-node";
 import { LiveActivityNode } from "src/components/tiptap-node/live-activity-node/live-activity-extension";
 import { RecordPropertyPanelNode } from "../../database/record-property-panel/record-property-panel-node";
 import { MathInlineNode } from "src/components/tiptap-node/math-inline-node";
@@ -289,6 +290,7 @@ export function useEditorExtensions(
         onError: (error) => console.error("Upload failed:", error),
       }),
       BookmarkNode,
+      FormEmbedNode,
       LiveActivityNode,
       RecordPropertyPanelNode,
       MathInlineNode,

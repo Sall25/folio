@@ -1,0 +1,17 @@
+// A form on a page: the fill page, in the page's own column.
+.form-embed {
+  margin: 8px 0;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 12px;
+  overflow: hidden;
+
+  // The fill page covers the window on its own; here it's a block.
+  .form-page {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    overflow: visible;
+    background: transparent;
+    padding: 0 0 32px;
+  }
+}

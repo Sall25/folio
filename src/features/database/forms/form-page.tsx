@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ID } from "src/types";
 import {
+  formPath,
   getForm,
   rememberPendingForm,
   submitFormResponse,
@@ -47,7 +48,14 @@ export function FormPage({
   sourceId,
   viewId,
   onClose,
-}: { sourceId?: ID; viewId?: ID; onClose?: () => void } = {}) {
+  inline,
+}: {
+  sourceId?: ID;
+  viewId?: ID;
+  onClose?: () => void;
+  /** Filled in on a page (a pasted form link), not in a window of its own. */
+  inline?: boolean;
+} = {}) {
   const { t } = useTranslation();
   // Plain location: this page also opens outside the app's router, for
   // people who aren't signed in (App.tsx).
@@ -55,7 +63,7 @@ export function FormPage({
     sourceId && viewId
       ? { sourceId, viewId }
       : idsFromPath(window.location.pathname);
-  const embedded = !!onClose;
+  const embedded = !!onClose || !!inline;
   const leave = () => (onClose ? onClose() : window.location.assign("/"));
   const leaveLabel = embedded
     ? t("database.form.close")
@@ -174,9 +182,11 @@ export function FormPage({
                 {t("database.form.seeAnswer")}
               </Button>
             )}
-            <Button variant="ghost" onClick={leave}>
-              {leaveLabel}
-            </Button>
+            {!inline && (
+              <Button variant="ghost" onClick={leave}>
+                {leaveLabel}
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -214,9 +224,11 @@ export function FormPage({
               <Button variant="primary" onClick={() => void form.refetch()}>
                 {t("database.form.retry")}
               </Button>
-              <Button variant="ghost" onClick={leave}>
-                {leaveLabel}
-              </Button>
+              {!inline && (
+                <Button variant="ghost" onClick={leave}>
+                  {leaveLabel}
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -236,7 +248,11 @@ export function FormPage({
             <Button
               variant="primary"
               onClick={() => {
-                rememberPendingForm(window.location.pathname);
+                rememberPendingForm(
+                  ids
+                    ? formPath(ids.sourceId, ids.viewId)
+                    : window.location.pathname,
+                );
                 window.location.assign("/signin");
               }}
             >
@@ -299,9 +315,11 @@ export function FormPage({
                   {t("database.form.seeAnswer")}
                 </Button>
               )}
-              <Button variant="ghost" onClick={leave}>
-                {leaveLabel}
-              </Button>
+              {!inline && (
+                <Button variant="ghost" onClick={leave}>
+                  {leaveLabel}
+                </Button>
+              )}
             </div>
           </div>
         </div>
