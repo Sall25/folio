@@ -36,6 +36,27 @@
   }
 }
 
+// Preview and Share form on the toolbar: the same height, outlined and
+// filled.
+.form-toolbar__button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .form-toolbar__preview {
   border: 1px solid var(--tt-border-color);
+  color: var(--tt-text-primary);
+}
+
+.form-toolbar__share {
+  background: var(--tt-brand-color-500, #2383e2);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--tt-brand-color-600, #1b6ec2);
+    color: #fff;
+  }
 }
