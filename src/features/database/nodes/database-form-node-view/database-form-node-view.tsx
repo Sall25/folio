@@ -28,7 +28,6 @@ import {
   Image as ImageIcon,
   Lock,
   Plus,
-  SmilePlus,
 } from "src/components/icons";
 import type { JSONContent } from "@tiptap/react";
 import {
@@ -60,8 +59,7 @@ import { onNewQuestionRequest } from "./new-question-event";
 import { FormQuestionOptions } from "./form-question-options";
 import { useDataSource } from "../../hooks/use-data-source";
 import { FormQuestionInput } from "../../forms/form-question-input";
-import { FormCoverBand, FormIcon } from "../../forms/form-cover";
-import { IconPickerPopover } from "src/features/pages/cover/icon-picker-popover";
+import { FormCoverBand } from "../../forms/form-cover";
 import { CoverPickerCard } from "src/features/pages/cover/cover-picker-card";
 import { FormDescription } from "../../forms/form-description";
 import { hasDescription } from "../../forms/form-description-doc";
@@ -70,7 +68,6 @@ import {
   choiceHint,
   choiceLimit,
   hasCover,
-  hasIcon,
   isAnswerable,
   isTriggerType,
   formTypeKey,
@@ -392,26 +389,8 @@ function DatabaseFormNodeViewImpl() {
             </div>
           )}
 
-          {!locked && (!hasIcon(view.cover) || !hasCover(view.cover)) && (
+          {!locked && !hasCover(view.cover) && (
             <div className="db-form__head-tools">
-              {!hasIcon(view.cover) && (
-                <IconPickerPopover
-                  onSelect={(name, color, target) =>
-                    setCover({
-                      iconName: name,
-                      color: color ?? null,
-                      target: target ?? "Emoji",
-                    })
-                  }
-                >
-                  <Button variant="ghost" size="small">
-                    <SmilePlus className="tiptap-button-icon" size={14} />
-                    <span className="tiptap-button-text">
-                      {t("database.form.addIcon")}
-                    </span>
-                  </Button>
-                </IconPickerPopover>
-              )}
               {!hasCover(view.cover) && (
                 <Popover>
                   <PopoverTrigger asChild>
@@ -443,32 +422,6 @@ function DatabaseFormNodeViewImpl() {
               )}
             </div>
           )}
-
-          {hasIcon(view.cover) &&
-            (locked ? (
-              <FormIcon cover={view.cover} size={40} />
-            ) : (
-              <IconPickerPopover
-                onSelect={(name, color, target) =>
-                  setCover({
-                    iconName: name,
-                    color: color ?? null,
-                    target: target ?? "Emoji",
-                  })
-                }
-                onRemove={() =>
-                  setCover({ iconName: null, target: null, color: null })
-                }
-              >
-                <button
-                  type="button"
-                  className="db-form__icon-button"
-                  aria-label={t("database.form.changeIcon")}
-                >
-                  <FormIcon cover={view.cover} size={40} />
-                </button>
-              </IconPickerPopover>
-            ))}
 
           <input
             key={`title-${view.id}`}

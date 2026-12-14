@@ -185,19 +185,6 @@
     opacity: 1;
   }
 
-  &__icon-button {
-    align-self: flex-start;
-    padding: 2px 6px;
-    border: none;
-    border-radius: var(--tt-radius-md, 8px);
-    background: transparent;
-    cursor: pointer;
-
-    &:hover {
-      background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
-    }
-  }
-
   // The card whose options panel is open.
   &__question.is-selected {
     border-color: var(--tt-brand-color-500);

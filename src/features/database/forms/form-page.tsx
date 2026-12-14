@@ -22,7 +22,7 @@ import {
   safeRedirect,
   shownAnswers,
 } from "./form-logic";
-import { FormCoverBand, FormIcon } from "./form-cover";
+import { FormCoverBand } from "./form-cover";
 import "./form.scss";
 
 /** The source and view ids in /form/<sourceId>/<viewId>. */
@@ -320,7 +320,6 @@ export function FormPage({
         )}
         <FormCoverBand cover={data.view.cover} />
         <div className="form-page__card form-page__head">
-          <FormIcon cover={data.view.cover} />
           {data.view.closesAt != null && (
             <span className="form-page__eyebrow">
               {t("database.form.closesOn", {
