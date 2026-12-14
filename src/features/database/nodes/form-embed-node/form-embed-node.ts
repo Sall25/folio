@@ -6,7 +6,8 @@ import { FormEmbedNodeView } from "./form-embed-node-view";
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     formEmbed: {
-      insertFormEmbed: (sourceId: ID, viewId: ID) => ReturnType;
+      /** Without ids: an empty block that asks which form to show. */
+      insertFormEmbed: (sourceId?: ID, viewId?: ID) => ReturnType;
     };
   }
 }
@@ -49,7 +50,7 @@ export const FormEmbedNode = Node.create({
         ({ commands }) =>
           commands.insertContent({
             type: this.name,
-            attrs: { sourceId, viewId },
+            attrs: { sourceId: sourceId ?? null, viewId: viewId ?? null },
           }),
     };
   },

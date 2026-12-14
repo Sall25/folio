@@ -1409,6 +1409,10 @@
         "title": "Web bookmark",
         "description": "Save a link as a visual card."
       },
+      "form": {
+        "title": "Form",
+        "description": "Fill in a form of your databases right on the page."
+      },
       "page": {
         "title": "Page",
         "description": "Create a nested sub-page."
@@ -1466,7 +1470,7 @@
         "description": "See how pages link to one another."
       },
       "formView": {
-        "title": "Form",
+        "title": "Form view",
         "description": "Collect answers into a new database."
       },
       "liveCode": {
@@ -1941,6 +1945,11 @@
         "choose": "Choose…",
         "chooseDatabase": "Choose a related database",
         "signedInOnly": "Only asked of signed-in people."
+      },
+      "embed": {
+        "add": "Choose a form",
+        "empty": "No forms yet. Create one from a database.",
+        "untitled": "Untitled form"
       },
       "customize": {
         "title": "Customize",

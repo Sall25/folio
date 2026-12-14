@@ -1409,6 +1409,10 @@
         "title": "Marque-page web",
         "description": "Enregistrer un lien sous forme de carte."
       },
+      "form": {
+        "title": "Formulaire",
+        "description": "Remplir un formulaire de vos bases de données directement sur la page."
+      },
       "page": {
         "title": "Page",
         "description": "Créer une sous-page imbriquée."
@@ -1466,7 +1470,7 @@
         "description": "Voir comment les fiches sont reliées entre elles."
       },
       "formView": {
-        "title": "Formulaire",
+        "title": "Vue formulaire",
         "description": "Recueillir des réponses dans une nouvelle base."
       },
       "liveCode": {
@@ -1941,6 +1945,11 @@
         "choose": "Choisir…",
         "chooseDatabase": "Choisir une base de données liée",
         "signedInOnly": "Posée uniquement aux personnes connectées."
+      },
+      "embed": {
+        "add": "Choisir un formulaire",
+        "empty": "Aucun formulaire. Créez-en un depuis une base de données.",
+        "untitled": "Formulaire sans titre"
       },
       "customize": {
         "title": "Personnaliser",
