@@ -31,9 +31,6 @@ export interface DragStorage {
    *  hold several; a drop goes to the one it lands in. */
   databases: Map<string, DatabaseDropHandler>;
   draggingId: string | null;
-  /** Every form builder on the page, by its form view's id: where a
-   *  dragged question lands (database-form-node-view.tsx). */
-  forms: Map<string, (questionId: string, clientY: number) => void>;
 }
 
 declare module "@tiptap/core" {
@@ -43,12 +40,13 @@ declare module "@tiptap/core" {
 }
 
 const boardDragKey = new PluginKey("boardDrag");
+let lastLine = 0;
 
 export const BoardDrag = Extension.create<unknown, DragStorage>({
   name: "boardDrag",
 
   addStorage() {
-    return { databases: new Map(), draggingId: null, forms: new Map() };
+    return { databases: new Map(), draggingId: null };
   },
 
   addProseMirrorPlugins() {
@@ -67,22 +65,6 @@ export const BoardDrag = Extension.create<unknown, DragStorage>({
               if (!draggingId) return false;
 
               const target = event.target as HTMLElement;
-
-              // A form's question (dragged by its grip, drag-handle.tsx).
-              const formEl =
-                target.closest<HTMLElement>("[data-form-view]") ??
-                target
-                  .closest<HTMLElement>("[data-database-id]")
-                  ?.querySelector<HTMLElement>("[data-form-view]");
-              const dropQuestion = formEl?.dataset.formView
-                ? storage.forms.get(formEl.dataset.formView)
-                : undefined;
-              if (dropQuestion) {
-                event.preventDefault();
-                dropQuestion(draggingId, event.clientY);
-                storage.draggingId = null;
-                return true;
-              }
 
               // The database the drop landed in. Every database view root
               // carries data-database-id; its handler knows its own view.
@@ -241,6 +223,12 @@ export const BoardDrag = Extension.create<unknown, DragStorage>({
             },
             dragover(_view, event) {
               event.preventDefault();
+
+              // The line is worked out from every row's box: not on each of
+              // the browser's dozens of events a second.
+              const now = performance.now();
+              if (now - lastLine < 40) return true;
+              lastLine = now;
 
               // While a row is dragged over a table / list, draw the line
               // where it will land (the same calculation as the drop).

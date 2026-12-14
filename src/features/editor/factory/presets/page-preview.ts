@@ -69,7 +69,6 @@ import {
   DatabaseCellNode,
   DatabaseNode,
   DatabaseRecordNode,
-  FormQuestionNode,
 } from "src/features/database/nodes/database-node/database-node";
 import { RecordPropertyPanelNode } from "src/features/database/record-property-panel/record-property-panel-node";
 import { PageComment } from "src/features/comments/page-comment-node";
@@ -144,7 +143,6 @@ export function createPagePreviewExtensions(): Extensions {
     FileNode.configure({ upload: handleImageUpload, accept: "*/*" }),
     DatabaseCellNode,
     DatabaseRecordNode,
-    FormQuestionNode,
     DatabaseNode,
     AudioExtension,
     PdfExtension,

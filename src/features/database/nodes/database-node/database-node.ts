@@ -5,7 +5,6 @@ import { Plugin } from "@tiptap/pm/state";
 import { DatabaseNodeViewLazy } from "./database-node-view-lazy";
 import { DatabaseRecordNodeViewLazy } from "../database-record-node-view/database-record-node-view-lazy";
 import { DatabaseCellNodeViewLazy } from "./database-cell-node-view-lazy";
-import FormQuestionNodeView from "../database-form-question-node/form-question-node-view";
 import {
   createDatabaseStorage,
   type DatabaseStorage,
@@ -25,7 +24,7 @@ declare module "@tiptap/core" {
 export const DatabaseNode = Node.create<unknown, DatabaseStorage>({
   name: "database",
   group: "block",
-  content: "(databaseRecord | formQuestion)*",
+  content: "databaseRecord*",
   selectable: false,
   draggable: true,
   isolating: true,
@@ -225,44 +224,8 @@ export const DatabaseCellNode = Node.create({
   },
 });
 
-// A question of a form view. Its card is drawn by the form builder, into the
-// element this node's view offers (database-form-question-node).
-export const FormQuestionNode = Node.create({
-  name: "formQuestion",
-  group: "formQuestion",
-  atom: true,
-  isolating: true,
-  selectable: true,
-  draggable: true,
-
-  addAttributes() {
-    return {
-      /** The form view it belongs to (a database can have several). */
-      viewId: { default: null },
-      /** The property the question asks. */
-      questionId: { default: null },
-    };
-  },
-
-  parseHTML() {
-    return [{ tag: 'div[data-type="form-question"]' }];
-  },
-
-  renderHTML({ HTMLAttributes }) {
-    return [
-      "div",
-      mergeAttributes(HTMLAttributes, { "data-type": "form-question" }),
-    ];
-  },
-
-  addNodeView() {
-    return ReactNodeViewRenderer(FormQuestionNodeView);
-  },
-});
-
 export const DatabaseNodes = [
   DatabaseNode,
   DatabaseRecordNode,
   DatabaseCellNode,
-  FormQuestionNode,
 ];

@@ -49,7 +49,6 @@ import {
   DatabaseCellNode,
   DatabaseNode,
   DatabaseRecordNode,
-  FormQuestionNode,
 } from "src/features/database/nodes/database-node/database-node";
 
 import { handleImageUpload, MAX_FILE_SIZE } from "src/lib/tiptap-utils";
@@ -271,7 +270,6 @@ export function useEditorExtensions(
       DatabaseOpenRecord,
       DatabaseCellNode,
       DatabaseRecordNode,
-      FormQuestionNode,
       DatabaseNode,
       BoardDrag,
       AudioExtension.configure({

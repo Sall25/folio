@@ -1,5 +1,4 @@
 import type { Editor } from "@tiptap/core";
-import { requestQuestionAction } from "src/features/database/nodes/database-form-question-node/form-question-events";
 
 // The + next to the drag handle: a new empty line below the hovered block
 // (above it with Alt / Option), with the block menu ("/") open on it, like
@@ -14,18 +13,6 @@ export function insertBlockWithMenu(
   const node = pos >= 0 ? state.doc.nodeAt(pos) : null;
   if (!node) return;
   const paragraph = state.schema.nodes.paragraph;
-
-  // A form question: the + adds a question next to it, which the form
-  // builder makes (it owns the form's properties).
-  if (node.type.name === "formQuestion") {
-    requestQuestionAction({
-      kind: "insert",
-      viewId: node.attrs.viewId as string,
-      questionId: node.attrs.questionId as string,
-      above,
-    });
-    return;
-  }
 
   // Already an empty line: open the menu right there.
   if (node.type === paragraph && node.content.size === 0) {
