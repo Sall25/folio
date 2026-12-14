@@ -71,7 +71,6 @@ import {
   hasIcon,
   isAnswerable,
   isTriggerType,
-  triggerChoices,
   formTypeKey,
 } from "../../forms/form-logic";
 import "../../forms/form.scss";
@@ -528,9 +527,6 @@ function DatabaseFormNodeViewImpl() {
                   (p): p is DatabaseProperty =>
                     !!p && isTriggerType(p.config.type),
                 );
-              const trigger = q.showIf
-                ? byId.get(q.showIf.propertyId)
-                : undefined;
               const hint = choiceHint(q, property);
               return (
                 <SortableCard
@@ -579,6 +575,7 @@ function DatabaseFormNodeViewImpl() {
                               }
                               question={q}
                               property={property}
+                              triggers={triggers}
                               canMoveUp={index > 0}
                               canMoveDown={index < questions.length - 1}
                               onUpdate={(next) =>
@@ -678,96 +675,9 @@ function DatabaseFormNodeViewImpl() {
                             }
                           />
 
-                          {property.config.type === "multi_select" && (
-                            <label className="db-form__rule">
-                              <span>{t("database.form.limit")}</span>
-                              <input
-                                key={`limit-${property.id}`}
-                                className="db-form__select db-form__limit"
-                                type="number"
-                                min={1}
-                                step={1}
-                                defaultValue={q.maxChoices ?? ""}
-                                placeholder={t("database.form.noLimit")}
-                                {...keepKeys}
-                                onBlur={(e) => {
-                                  const n = Math.floor(Number(e.target.value));
-                                  const next =
-                                    e.target.value !== "" && n > 0 ? n : null;
-                                  if (next !== (q.maxChoices ?? null))
-                                    updateQuestion(q.propertyId, {
-                                      maxChoices: next,
-                                    });
-                                  if (next == null) e.target.value = "";
-                                }}
-                              />
-                            </label>
-                          )}
-
-                          {triggers.length > 0 && (
-                            <span className="db-form__rule">
-                              <label htmlFor={`rule-${view.id}-${property.id}`}>
-                                {t("database.form.showIf")}
-                              </label>
-                              <select
-                                id={`rule-${view.id}-${property.id}`}
-                                className="db-form__select"
-                                {...keepKeys}
-                                value={q.showIf?.propertyId ?? ""}
-                                onChange={(e) =>
-                                  updateQuestion(q.propertyId, {
-                                    showIf: e.target.value
-                                      ? {
-                                          propertyId: e.target.value,
-                                          values: [],
-                                        }
-                                      : null,
-                                  })
-                                }
-                              >
-                                <option value="">
-                                  {t("database.form.always")}
-                                </option>
-                                {triggers.map((p) => (
-                                  <option key={p.id} value={p.id}>
-                                    {p.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </span>
-                          )}
                         </div>
                       )}
 
-                      {!locked && q.showIf && trigger && (
-                        <div className="db-form__rule-values">
-                          <span>{t("database.form.isOneOf")}</span>
-                          {triggerChoices(trigger, t).map((c) => {
-                            const on = q.showIf!.values.includes(c.value);
-                            return (
-                              <label key={c.value} className="db-form__chip">
-                                <input
-                                  type="checkbox"
-                                  checked={on}
-                                  onChange={() =>
-                                    updateQuestion(q.propertyId, {
-                                      showIf: {
-                                        propertyId: q.showIf!.propertyId,
-                                        values: on
-                                          ? q.showIf!.values.filter(
-                                              (v) => v !== c.value,
-                                            )
-                                          : [...q.showIf!.values, c.value],
-                                      },
-                                    })
-                                  }
-                                />
-                                {c.label}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
                     </>
                   )}
                 </SortableCard>

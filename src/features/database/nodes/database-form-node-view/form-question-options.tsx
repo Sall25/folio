@@ -7,6 +7,8 @@ import {
   Asterisk,
   ChevronLeft,
   Database,
+  Eye,
+  ListChecks,
   LayoutGrid,
   MoreHorizontal,
   Trash2,
@@ -25,10 +27,14 @@ import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import type { DatabaseProperty, FormQuestion, PropertyType } from "src/types";
 import { MenuRow } from "../../components/menu-row";
-import { ANSWERABLE_TYPES, formTypeKey } from "../../forms/form-logic";
+import {
+  ANSWERABLE_TYPES,
+  formTypeKey,
+  triggerChoices,
+} from "../../forms/form-logic";
 import "./form-question-options.scss";
 
-type Panel = "main" | "type" | "property" | "move";
+type Panel = "main" | "type" | "property" | "move" | "limit" | "showIf";
 
 const CHANGEABLE = ANSWERABLE_TYPES.filter((t) => t !== "title");
 
@@ -40,6 +46,7 @@ export function FormQuestionOptions({
   onOpenChange,
   question,
   property,
+  triggers,
   canMoveUp,
   canMoveDown,
   onUpdate,
@@ -53,6 +60,8 @@ export function FormQuestionOptions({
   onOpenChange: (open: boolean) => void;
   question: FormQuestion;
   property: DatabaseProperty;
+  /** The earlier questions this one's "show only if" can follow. */
+  triggers: DatabaseProperty[];
   canMoveUp: boolean;
   canMoveDown: boolean;
   onUpdate: (next: Partial<FormQuestion>) => void;
@@ -67,6 +76,9 @@ export function FormQuestionOptions({
   const [panel, setPanel] = useState<Panel>("main");
   const type = property.config.type;
   const synced = question.label === undefined;
+  const trigger = question.showIf
+    ? triggers.find((p) => p.id === question.showIf!.propertyId)
+    : undefined;
   const hasDescription = !!question.showDescription || !!question.description;
 
   const close = () => onOpenChange(false);
@@ -75,6 +87,8 @@ export function FormQuestionOptions({
     type: t("database.form.opts.type"),
     property: t("database.form.opts.property"),
     move: t("database.form.opts.move"),
+    limit: t("database.form.opts.limit"),
+    showIf: t("database.form.showIf"),
   };
 
   return (
@@ -157,6 +171,28 @@ export function FormQuestionOptions({
                     toggle
                     checked={!!question.long}
                     onToggle={(on) => onUpdate({ long: !!on })}
+                  />
+                )}
+                {type === "multi_select" && (
+                  <MenuRow
+                    Icon={ListChecks}
+                    label={t("database.form.opts.limit")}
+                    sub={
+                      question.maxChoices
+                        ? String(question.maxChoices)
+                        : t("database.form.noLimit")
+                    }
+                    navigable
+                    onClick={() => setPanel("limit")}
+                  />
+                )}
+                {triggers.length > 0 && (
+                  <MenuRow
+                    Icon={Eye}
+                    label={t("database.form.showIf")}
+                    sub={trigger ? trigger.name : t("database.form.always")}
+                    navigable
+                    onClick={() => setPanel("showIf")}
                   />
                 )}
                 <Separator orientation="horizontal" />
@@ -242,6 +278,92 @@ export function FormQuestionOptions({
                   {t("database.form.opts.propertyNote")}
                 </p>
               </div>
+            )}
+
+            {panel === "limit" && (
+              <div className="db-form-opts__property">
+                <label className="db-form-opts__field">
+                  <span>{t("database.form.limit")}</span>
+                  <input
+                    className="db-form-opts__input"
+                    type="number"
+                    min={1}
+                    step={1}
+                    defaultValue={question.maxChoices ?? ""}
+                    placeholder={t("database.form.noLimit")}
+                    onKeyDownCapture={(e) => e.stopPropagation()}
+                    onBlur={(e) => {
+                      const n = Math.floor(Number(e.target.value));
+                      const next = e.target.value !== "" && n > 0 ? n : null;
+                      if (next !== (question.maxChoices ?? null))
+                        onUpdate({ maxChoices: next });
+                      if (next == null) e.target.value = "";
+                    }}
+                  />
+                </label>
+                <MenuRow
+                  label={t("database.form.noLimit")}
+                  selected={!question.maxChoices}
+                  onClick={() => {
+                    onUpdate({ maxChoices: null });
+                    setPanel("main");
+                  }}
+                />
+              </div>
+            )}
+
+            {panel === "showIf" && (
+              <>
+                <MenuRow
+                  label={t("database.form.always")}
+                  selected={!question.showIf}
+                  onClick={() => onUpdate({ showIf: null })}
+                />
+                {triggers.map((p) => (
+                  <MenuRow
+                    key={p.id}
+                    label={p.name}
+                    selected={question.showIf?.propertyId === p.id}
+                    onClick={() =>
+                      question.showIf?.propertyId === p.id
+                        ? undefined
+                        : onUpdate({
+                            showIf: { propertyId: p.id, values: [] },
+                          })
+                    }
+                  />
+                ))}
+                {question.showIf && trigger && (
+                  <>
+                    <Separator orientation="horizontal" />
+                    <span className="db-form-opts__label">
+                      {t("database.form.isOneOf")}
+                    </span>
+                    {triggerChoices(trigger, t).map((c) => {
+                      const on = question.showIf!.values.includes(c.value);
+                      return (
+                        <MenuRow
+                          key={c.value}
+                          label={c.label}
+                          selected={on}
+                          onClick={() =>
+                            onUpdate({
+                              showIf: {
+                                propertyId: question.showIf!.propertyId,
+                                values: on
+                                  ? question.showIf!.values.filter(
+                                      (v) => v !== c.value,
+                                    )
+                                  : [...question.showIf!.values, c.value],
+                              },
+                            })
+                          }
+                        />
+                      );
+                    })}
+                  </>
+                )}
+              </>
             )}
 
             {panel === "move" && (

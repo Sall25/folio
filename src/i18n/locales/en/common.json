@@ -1919,6 +1919,7 @@
         "delete": "Delete question",
         "close": "Close",
         "propertyName": "Property name",
+        "limit": "Limit choices",
         "propertyNote": "The property is the column this question fills in the table."
       },
       "questionMenu": "Question menu",

@@ -56,6 +56,13 @@
     }
   }
 
+  &__label {
+    display: block;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
   &__note {
     margin: 0;
     font-size: 13px;
