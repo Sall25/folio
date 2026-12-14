@@ -114,8 +114,7 @@ import { recordOpenerBlock } from "../../utils/record-opener";
 type AttrsPatch = { [K in keyof DatabaseAttrs]?: DatabaseAttrs[K] | null };
 
 const EMPTY_SOURCE = { properties: [] };
-// Views that show as the real view, empty, while the block has no data source
-// (the others still use the picker, data-source-picker.tsx).
+// Views that show as the real view, empty, while the block has no data source.
 const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "table",
   "gallery",
@@ -124,6 +123,7 @@ const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
   "calendar",
   "timeline",
   "form",
+  "graph",
 ]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
