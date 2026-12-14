@@ -69,3 +69,62 @@
     color: var(--tt-text-secondary);
   }
 }
+
+// "Select type": the wider panel of the + button, a row per question type.
+.db-form-opts--pick {
+  width: 300px;
+  padding: 6px;
+  overflow: hidden;
+
+  // The card centers its children; the list has to fill it.
+  .tiptap-card-body {
+    width: 100%;
+    max-height: min(480px, var(--radix-popover-content-available-height, 480px));
+    padding: 0;
+
+    // Slim pill like the app's other scroll areas (only the ::-webkit rules:
+    // scrollbar-width / scrollbar-color make Chrome ignore them).
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      min-height: 24px;
+      border: 0;
+      border-radius: 9999px;
+      background-color: var(--app-scrollbar-thumb);
+
+      &:hover {
+        background-color: var(--app-scrollbar-thumb-hover);
+      }
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--app-scrollbar-thumb) transparent;
+    }
+  }
+}
+
+.db-form-pick__row {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: var(--tt-radius-sm);
+  color: var(--tt-text-primary);
+}
+
+.db-form-pick__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 6px;
+  color: var(--tt-text-secondary);
+}

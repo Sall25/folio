@@ -44,7 +44,7 @@ import { HIGHLIGHT_COLORS } from "src/components/tiptap-ui/color-highlight-butto
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import { Card, CardItemGroup } from "src/components/tiptap-ui-primitive/card";
+import { Card } from "src/components/tiptap-ui-primitive/card";
 import {
   Popover,
   PopoverContent,
@@ -53,6 +53,7 @@ import {
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useDatabaseContext } from "../../context/database-context";
 import { FormSettings } from "./form-settings";
+import { FormAddQuestion } from "./form-add-question";
 import { FormChoiceList } from "./form-choice-list";
 import { onNewQuestionRequest } from "./new-question-event";
 import { FormQuestionOptions } from "./form-question-options";
@@ -688,62 +689,14 @@ function DatabaseFormNodeViewImpl() {
         </DndContext>
 
         {!locked && (
-          <Popover open={addOpen} onOpenChange={setAddOpen}>
-            <PopoverTrigger asChild>
-              <button type="button" className="db-form__add">
-                <Plus size={16} aria-hidden />
-                {t("database.form.addQuestion")}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent side="bottom" align="start" className="db-panel">
-              <Card style={{ padding: "6px", minWidth: 240, maxHeight: 420, overflowY: "auto" }}>
-                {unasked.length > 0 && (
-                  <CardItemGroup>
-                    <span className="db-form__menu-label">
-                      {t("database.form.fromProperties")}
-                    </span>
-                    {unasked.map((p) => (
-                      <Button
-                        key={p.id}
-                        variant="ghost"
-                        className="db-form__menu-item"
-                        onClick={() => addExisting(p.id)}
-                      >
-                        <DynamicIcon
-                          name={PROPERTY_TYPE_ICONS[p.config.type]}
-                          size={16}
-                          className="tiptap-button-icon"
-                        />
-                        <span className="tiptap-button-text">{p.name}</span>
-                      </Button>
-                    ))}
-                  </CardItemGroup>
-                )}
-                <CardItemGroup>
-                  <span className="db-form__menu-label">
-                    {t("database.form.newQuestion")}
-                  </span>
-                  {NEW_TYPES.map((type) => (
-                    <Button
-                      key={type}
-                      variant="ghost"
-                      className="db-form__menu-item"
-                      onClick={() => void addNew(type)}
-                    >
-                      <DynamicIcon
-                        name={PROPERTY_TYPE_ICONS[type]}
-                        size={16}
-                        className="tiptap-button-icon"
-                      />
-                      <span className="tiptap-button-text">
-                        {t(formTypeKey(type))}
-                      </span>
-                    </Button>
-                  ))}
-                </CardItemGroup>
-              </Card>
-            </PopoverContent>
-          </Popover>
+          <FormAddQuestion
+            open={addOpen}
+            onOpenChange={setAddOpen}
+            types={NEW_TYPES}
+            unasked={unasked}
+            onPickType={(type) => void addNew(type)}
+            onPickProperty={addExisting}
+          />
         )}
       </div>
 
