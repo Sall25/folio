@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next";
 import type {
   DatabaseProperty,
   FileValue,
+  ID,
   SelectOption,
 } from "src/types";
 import { FilesCellDisplay } from "../primitives/files-cell-display";
+import { FormRelationInput } from "./form-relation-input";
 
 /** One question's answer field, by its property's type. `name` groups a
  *  question's radio buttons. */
@@ -16,6 +18,7 @@ export function FormQuestionInput({
   inputId,
   maxChoices,
   long,
+  form,
 }: {
   property: DatabaseProperty;
   value: unknown;
@@ -27,6 +30,8 @@ export function FormQuestionInput({
   maxChoices?: number | null;
   /** A text question: a long box rather than one line. */
   long?: boolean;
+  /** The form being filled in: a relation question lists pages through it. */
+  form?: { sourceId: ID; viewId: ID };
 }) {
   const { t } = useTranslation();
   const config = property.config;
@@ -207,6 +212,31 @@ export function FormQuestionInput({
             large
           />
         </div>
+      );
+
+    case "relation":
+      // Only a form being filled in can list pages; the builder's card shows
+      // the box it will be.
+      if (disabled || !form)
+        return (
+          <div
+            id={inputId}
+            className="form-input form-relation__preview"
+            aria-disabled
+          >
+            {t("database.form.relation.select")}
+          </div>
+        );
+      return (
+        <FormRelationInput
+          sourceId={form.sourceId}
+          viewId={form.viewId}
+          propertyId={property.id}
+          value={Array.isArray(value) ? (value as ID[]) : []}
+          onChange={onChange}
+          maxChoices={maxChoices}
+          inputId={inputId}
+        />
       );
 
     default:

@@ -1906,7 +1906,8 @@
         "email": "E-mail",
         "phone": "Numéro de téléphone",
         "files": "Fichier joint",
-        "other": "Question"
+        "other": "Question",
+        "relation": "Relation"
       },
       "opts": {
         "title": "Options de la question",
@@ -1920,7 +1921,8 @@
         "close": "Fermer",
         "propertyName": "Nom de la propriété",
         "limit": "Limiter les choix",
-        "propertyNote": "La propriété est la colonne que cette question remplit dans le tableau."
+        "propertyNote": "La propriété est la colonne que cette question remplit dans le tableau.",
+        "relation": "Base de données liée"
       },
       "option": "Choix",
       "removeOption": "Retirer le choix",
@@ -1929,6 +1931,16 @@
       "duplicate": "Dupliquer la question",
       "addCover": "Ajouter une couverture",
       "changeIcon": "Changer l'icône",
+      "relation": {
+        "select": "Choisir des pages",
+        "search": "Rechercher des pages…",
+        "empty": "Aucune page trouvée",
+        "loading": "Chargement…",
+        "untitled": "Sans titre",
+        "remove": "Retirer {{name}}",
+        "choose": "Choisir…",
+        "chooseDatabase": "Choisir une base de données liée"
+      },
       "customize": {
         "title": "Personnaliser",
         "submit": "Bouton d’envoi",

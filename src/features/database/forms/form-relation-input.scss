@@ -1,0 +1,86 @@
+// A relation question: the picked pages as chips, and a button to pick more.
+.form-relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    padding: 0 2px 0 10px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 999px;
+    font-size: 15px;
+    line-height: 28px;
+  }
+
+  &__chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__chip-remove.tiptap-button {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  &__add.tiptap-button {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px dashed var(--tt-border-color);
+    border-radius: 999px;
+    color: var(--tt-text-secondary);
+    font-size: 14px;
+  }
+
+  &__panel.tiptap-card {
+    width: min(300px, 92vw);
+    align-items: stretch;
+    background-color: var(--tt-bg-color);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    margin-top: 6px;
+    overflow-y: auto;
+  }
+
+  &__row.tiptap-button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 34px;
+    text-align: left;
+
+    .tiptap-button-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__empty {
+    padding: 8px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  // The builder's preview of the question.
+  &__preview {
+    display: flex;
+    align-items: center;
+    color: var(--tt-text-secondary);
+    cursor: default;
+  }
+}

@@ -75,7 +75,7 @@ import {
   choiceLimit,
   hasCover,
   hasIcon,
-  isAnswerable,
+  isAnswerableProperty,
   isTriggerType,
   formTypeKey,
 } from "../../forms/form-logic";
@@ -301,6 +301,8 @@ function DatabaseFormNodeViewImpl() {
         ...current.slice(index),
       ],
     });
+    // A relation question starts by asking which database it points at.
+    if (type === "relation") setOptionsFor(property.id);
   };
 
   const cover = view.cover ?? NO_COVER;
@@ -329,7 +331,7 @@ function DatabaseFormNodeViewImpl() {
 
   const unasked = properties.filter(
     (p) =>
-      isAnswerable(p.config.type) &&
+      isAnswerableProperty(p) &&
       !questions.some((q) => q.propertyId === p.id),
   );
 
@@ -615,6 +617,16 @@ function DatabaseFormNodeViewImpl() {
                               onRename={(name) =>
                                 renameProperty(property.id, name)
                               }
+                              source={source ?? undefined}
+                              onRelationChange={(config, name) =>
+                                void updatePropertiesAsync(
+                                  properties.map((p) =>
+                                    p.id === property.id
+                                      ? { ...p, config, name: name ?? p.name }
+                                      : p,
+                                  ),
+                                )
+                              }
                               onMove={(by) => move(index, by)}
                               onDelete={() => remove(q.propertyId)}
                             />
@@ -680,6 +692,20 @@ function DatabaseFormNodeViewImpl() {
                         />
                       </div>
                       )}
+                      {!locked &&
+                        property.config.type === "relation" &&
+                        !property.config.targetSourceId && (
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            className="db-form__choose-database"
+                            onClick={() => setOptionsFor(q.propertyId)}
+                          >
+                            <span className="tiptap-button-text">
+                              {t("database.form.relation.chooseDatabase")}
+                            </span>
+                          </Button>
+                        )}
                       {!locked &&
                         (property.config.type === "select" ||
                           property.config.type === "multi_select") && (

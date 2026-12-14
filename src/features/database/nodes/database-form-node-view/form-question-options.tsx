@@ -25,7 +25,15 @@ import {
 import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
-import type { DatabaseProperty, FormQuestion, PropertyType } from "src/types";
+import type {
+  DatabaseProperty,
+  DataSource,
+  FormQuestion,
+  PropertyConfig,
+  PropertyType,
+} from "src/types";
+import { useDataSources } from "src/hooks/use-data-sources";
+import { RelationEditDisplay } from "../../components/relation-edit-display";
 import { MenuRow } from "../../components/menu-row";
 import {
   ANSWERABLE_TYPES,
@@ -34,9 +42,18 @@ import {
 } from "../../forms/form-logic";
 import "./form-question-options.scss";
 
-type Panel = "main" | "type" | "property" | "move" | "limit" | "showIf";
+type Panel =
+  | "main"
+  | "type"
+  | "property"
+  | "move"
+  | "limit"
+  | "showIf"
+  | "relation";
 
-const CHANGEABLE = ANSWERABLE_TYPES.filter((t) => t !== "title");
+const CHANGEABLE = ANSWERABLE_TYPES.filter(
+  (t) => t !== "title" && t !== "relation",
+);
 
 /** The ••• of a question card and its "Question options" panel: what the
  *  form asks (required, description, long answer), how it is tied to its
@@ -46,6 +63,7 @@ export function FormQuestionOptions({
   onOpenChange,
   question,
   property,
+  source,
   triggers,
   canMoveUp,
   canMoveDown,
@@ -53,6 +71,7 @@ export function FormQuestionOptions({
   onSyncChange,
   onChangeType,
   onRename,
+  onRelationChange,
   onMove,
   onDelete,
 }: {
@@ -69,12 +88,27 @@ export function FormQuestionOptions({
   onSyncChange: (on: boolean) => void;
   onChangeType: (type: PropertyType) => void;
   onRename: (name: string) => void;
+  /** The database this form belongs to (a relation question points away
+   *  from it). */
+  source?: DataSource;
+  /** A relation question's related database (and the two-way link). */
+  onRelationChange: (config: PropertyConfig, name?: string) => void;
   onMove: (by: -1 | 1) => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
-  const [panel, setPanel] = useState<Panel>("main");
   const type = property.config.type;
+  // A relation question starts by asking which database it points at.
+  const needsTarget =
+    property.config.type === "relation" && !property.config.targetSourceId;
+  const [panel, setPanel] = useState<Panel>(needsTarget ? "relation" : "main");
+  const { data: sources } = useDataSources();
+  const targetName =
+    property.config.type === "relation"
+      ? (((sources as DataSource[] | undefined) ?? []).find(
+          (s) => s.id === (property.config as { targetSourceId: string }).targetSourceId,
+        )?.name?.trim() ?? "")
+      : "";
   const synced = question.label === undefined;
   const trigger = question.showIf
     ? triggers.find((p) => p.id === question.showIf!.propertyId)
@@ -89,13 +123,14 @@ export function FormQuestionOptions({
     move: t("database.form.opts.move"),
     limit: t("database.form.opts.limit"),
     showIf: t("database.form.showIf"),
+    relation: t("database.form.opts.relation"),
   };
 
   return (
     <Popover
       open={open}
       onOpenChange={(o) => {
-        if (o) setPanel("main");
+        if (o) setPanel(needsTarget ? "relation" : "main");
         onOpenChange(o);
       }}
     >
@@ -173,7 +208,16 @@ export function FormQuestionOptions({
                     onToggle={(on) => onUpdate({ long: !!on })}
                   />
                 )}
-                {type === "multi_select" && (
+                {type === "relation" && (
+                  <MenuRow
+                    Icon={Database}
+                    label={t("database.form.opts.relation")}
+                    sub={targetName || t("database.form.relation.choose")}
+                    navigable
+                    onClick={() => setPanel("relation")}
+                  />
+                )}
+                {(type === "multi_select" || type === "relation") && (
                   <MenuRow
                     Icon={ListChecks}
                     label={t("database.form.opts.limit")}
@@ -199,9 +243,13 @@ export function FormQuestionOptions({
                 <MenuRow
                   Icon={LayoutGrid}
                   label={t("database.form.opts.type")}
-                  sub={type === "title" ? t("database.form.types.title") : t(formTypeKey(type))}
-                  navigable={type !== "title"}
-                  disabled={type === "title"}
+                  sub={
+                    type === "title"
+                      ? t("database.form.types.title")
+                      : t(formTypeKey(type))
+                  }
+                  navigable={type !== "title" && type !== "relation"}
+                  disabled={type === "title" || type === "relation"}
                   onClick={() => setPanel("type")}
                 />
                 <MenuRow
@@ -257,6 +305,14 @@ export function FormQuestionOptions({
                   )}
                 />
               ))}
+
+            {panel === "relation" && property.config.type === "relation" && (
+              <RelationEditDisplay
+                prop={property}
+                source={source}
+                onChange={onRelationChange}
+              />
+            )}
 
             {panel === "property" && (
               <div className="db-form-opts__property">

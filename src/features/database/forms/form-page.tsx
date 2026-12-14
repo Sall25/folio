@@ -17,6 +17,7 @@ import {
   choiceLimit,
   hasCover,
   hasIcon,
+  isAnswerableProperty,
   isQuestionShown,
   missingAnswers,
   overLimitAnswers,
@@ -371,7 +372,7 @@ export function FormPage({
 
         {questions.map((q) => {
           const property = byId.get(q.propertyId);
-          if (!property) return null;
+          if (!property || !isAnswerableProperty(property)) return null;
           if (!isQuestionShown(q, questions, answers)) return null;
           const inputId = `form-q-${q.propertyId}`;
           const isMissing = missing.includes(q.propertyId);
@@ -409,6 +410,7 @@ export function FormPage({
                 inputId={inputId}
                 maxChoices={limit}
                 long={q.long}
+                form={ids}
               />
               {isMissing && (
                 <span className="form-page__error" role="alert">

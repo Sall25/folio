@@ -13,6 +13,7 @@ import {
   shownAnswers,
   FORM_SUBMIT_COLORS,
   submitColorValue,
+  isAnswerableProperty,
 } from "./form-logic";
 
 const online: DatabaseProperty = {
@@ -240,5 +241,53 @@ describe("submit button colour", () => {
     expect(submitColorValue(undefined)).toBeNull();
     expect(submitColorValue(null)).toBeNull();
     expect(submitColorValue("chartreuse")).toBeNull();
+  });
+});
+
+describe("relation questions", () => {
+  const relation = (
+    config: Partial<Extract<DatabaseProperty["config"], { type: "relation" }>>,
+  ): DatabaseProperty => ({
+    id: "r",
+    name: "Product",
+    width: 160,
+    config: {
+      type: "relation",
+      showOnTarget: false,
+      targetSourceId: "ds-target",
+      mirrorPropertyId: null,
+      ...config,
+    },
+  });
+
+  it("can ask the side of a relation that stores its links", () => {
+    expect(isAnswerableProperty(relation({}))).toBe(true);
+    expect(
+      isAnswerableProperty(
+        relation({ mirrorPropertyId: "m", showOnTarget: true }),
+      ),
+    ).toBe(true);
+  });
+
+  it("can't ask the derived side, sub-items, dependencies or no database", () => {
+    expect(
+      isAnswerableProperty(
+        relation({ mirrorPropertyId: "m", showOnTarget: false }),
+      ),
+    ).toBe(false);
+    expect(isAnswerableProperty(relation({ subItems: true }))).toBe(false);
+    expect(isAnswerableProperty(relation({ dependency: true }))).toBe(false);
+    expect(isAnswerableProperty(relation({ targetSourceId: "" }))).toBe(false);
+  });
+
+  it("doesn't ask a required relation that has no database yet", () => {
+    const unset = relation({ targetSourceId: "" });
+    expect(
+      missingAnswers([{ propertyId: "r", required: true }], [unset], {}),
+    ).toEqual([]);
+  });
+
+  it("limits how many pages one answer picks, like a multi-select", () => {
+    expect(choiceLimit({ propertyId: "r", maxChoices: 2 }, relation({}))).toBe(2);
   });
 });

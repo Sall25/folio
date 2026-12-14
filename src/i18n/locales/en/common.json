@@ -1906,7 +1906,8 @@
         "email": "Email",
         "phone": "Phone number",
         "files": "File upload",
-        "other": "Question"
+        "other": "Question",
+        "relation": "Relation"
       },
       "opts": {
         "title": "Question options",
@@ -1920,7 +1921,8 @@
         "close": "Close",
         "propertyName": "Property name",
         "limit": "Limit choices",
-        "propertyNote": "The property is the column this question fills in the table."
+        "propertyNote": "The property is the column this question fills in the table.",
+        "relation": "Related database"
       },
       "option": "Choice",
       "removeOption": "Remove choice",
@@ -1929,6 +1931,16 @@
       "duplicate": "Duplicate question",
       "addCover": "Add cover",
       "changeIcon": "Change icon",
+      "relation": {
+        "select": "Select pages",
+        "search": "Search pages…",
+        "empty": "No pages found",
+        "loading": "Loading…",
+        "untitled": "Untitled",
+        "remove": "Remove {{name}}",
+        "choose": "Choose…",
+        "chooseDatabase": "Choose a related database"
+      },
       "customize": {
         "title": "Customize",
         "submit": "Submit button",

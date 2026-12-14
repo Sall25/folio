@@ -8,12 +8,15 @@ import type {
   FormSubmitColor,
 } from "src/types";
 
+import { isMirrorRelation } from "src/lib/relation-ids";
+
 // A form's rules, shared by the builder and the fill page. The server
 // (submit_form_response, migration 056) applies the same ones; these are
 // for showing them.
 
-/** Property types a form can ask. Person, relation and computed types
- *  can't be answered (a person property set to "Me" records who answered). */
+/** Property types a form can ask. Person and computed types can't be
+ *  answered (a person property set to "Me" records who answered); a relation
+ *  only when it stores its links (isAnswerableProperty). */
 export const ANSWERABLE_TYPES: PropertyType[] = [
   "title",
   "text",
@@ -27,6 +30,7 @@ export const ANSWERABLE_TYPES: PropertyType[] = [
   "email",
   "phone",
   "files",
+  "relation",
 ];
 
 /** What a form calls each type of question (the property keeps its type;
@@ -37,6 +41,21 @@ export const formTypeKey = (type: PropertyType) =>
 
 export const isAnswerable = (type: PropertyType) =>
   ANSWERABLE_TYPES.includes(type);
+
+/** Whether a form can ask this property. A relation must point at a
+ *  database and be the side that stores its links: the derived side of a
+ *  two-way relation, sub-items and dependencies can't be answered. (The
+ *  server applies the same rule, form_relation_askable.) */
+export function isAnswerableProperty(property: DatabaseProperty): boolean {
+  const config = property.config;
+  if (config.type !== "relation") return isAnswerable(config.type);
+  return (
+    !!config.targetSourceId &&
+    !config.subItems &&
+    !config.dependency &&
+    !isMirrorRelation(property)
+  );
+}
 
 /** Types a "show only if" can follow: those with a fixed set of answers. */
 export const isTriggerType = (type: PropertyType) =>
@@ -117,7 +136,13 @@ export function missingAnswers(
     .filter((q) => q.required && isQuestionShown(q, questions, answers))
     .filter((q) => {
       const p = byId.get(q.propertyId);
-      return !!p && isEmptyAnswer(answers[q.propertyId], p.config.type);
+      // A question the form can't ask (a relation without its database)
+      // isn't shown, so it can't hold the answer up.
+      return (
+        !!p &&
+        isAnswerableProperty(p) &&
+        isEmptyAnswer(answers[q.propertyId], p.config.type)
+      );
     })
     .map((q) => q.propertyId);
 }
@@ -144,13 +169,17 @@ export function isFormOpen(view: {
   return !(view.closesAt != null && view.closesAt <= Date.now());
 }
 
-/** The most choices a multi-select question lets one answer pick (a positive
- *  whole number), or null for no limit. */
+/** The most choices a multi-select or relation question lets one answer
+ *  pick (a positive whole number), or null for no limit. */
 export function choiceLimit(
   question: FormQuestion,
   property: DatabaseProperty,
 ): number | null {
-  if (property.config.type !== "multi_select") return null;
+  if (
+    property.config.type !== "multi_select" &&
+    property.config.type !== "relation"
+  )
+    return null;
   const n = question.maxChoices;
   return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
 }

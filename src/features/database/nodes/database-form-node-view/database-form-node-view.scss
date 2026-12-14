@@ -692,3 +692,9 @@
 .db-form__cover + .db-form__main .db-form__icon {
   margin-top: -60px;
 }
+
+// A relation question that doesn't point at a database yet.
+.db-form__choose-database {
+  align-self: flex-start;
+  color: var(--tt-brand-color-500, #2383e2);
+}

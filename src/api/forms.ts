@@ -111,6 +111,30 @@ export async function getFormSummary(
   return (data as FormSummary | null) ?? null;
 }
 
+/** A page a relation question can pick. */
+export interface FormRelationOption {
+  id: ID;
+  title: string;
+}
+
+/** The pages a relation question lists (form_relation_options): searched by
+ *  title, fifty at most, only for a question the form asks. */
+export async function getFormRelationOptions(
+  sourceId: ID,
+  viewId: ID,
+  propertyId: ID,
+  query: string,
+): Promise<FormRelationOption[]> {
+  const { data, error } = await supabase.rpc("form_relation_options", {
+    p_source_id: sourceId,
+    p_view_id: viewId,
+    p_property_id: propertyId,
+    p_query: query,
+  });
+  fail(error);
+  return (data as FormRelationOption[] | null) ?? [];
+}
+
 /** The form's address, to share. */
 export const formPath = (sourceId: ID, viewId: ID) =>
   `/form/${sourceId}/${viewId}`;
