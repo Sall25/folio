@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { DatabaseView, FormAudience, FormView, Group } from "src/types";
 import { useGroups } from "src/hooks/use-groups";
+import { useCurrentPerson } from "src/hooks/use-session";
+import { safeRedirect } from "../../forms/form-logic";
 import type { UseDatabaseReturn } from "../../hooks";
 import { MenuRow } from "../../components/menu-row";
 import "./form-settings.scss";
@@ -30,6 +32,11 @@ export function FormSettings({
     db.updateView(view.id, next as Partial<DatabaseView>);
   const setAudience = (audience: FormAudience) => patch({ audience });
   const picked = view.audience?.kind === "groups" ? view.audience.groupIds : [];
+  const { person } = useCurrentPerson();
+  const confirmation = view.confirmation ?? {};
+  const setConfirmation = (next: Partial<typeof confirmation>) =>
+    patch({ confirmation: { ...confirmation, ...next } });
+  const notified = !!person && (view.notify ?? []).includes(person.id);
 
   return (
     <div className="form-settings">
@@ -129,6 +136,75 @@ export function FormSettings({
           <span className="form-settings__note">
             {t("database.form.privacyNote")}
           </span>
+
+          <span className="form-settings__title">
+            {t("database.form.afterTitle")}
+          </span>
+          <label className="form-settings__block">
+            <span>{t("database.form.confirmMessage")}</span>
+            <textarea
+              key={`msg-${view.id}`}
+              className="form-settings__input"
+              rows={2}
+              defaultValue={confirmation.message ?? ""}
+              placeholder={t("database.form.thanks")}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v !== (confirmation.message ?? ""))
+                  setConfirmation({ message: v || undefined });
+              }}
+            />
+          </label>
+          <MenuRow
+            label={t("database.form.allowAnother")}
+            toggle
+            checked={!!confirmation.allowAnother}
+            onToggle={() =>
+              setConfirmation({ allowAnother: !confirmation.allowAnother })
+            }
+          />
+          <label className="form-settings__block">
+            <span>{t("database.form.redirectTo")}</span>
+            <input
+              key={`redirect-${view.id}`}
+              className="form-settings__input"
+              type="url"
+              inputMode="url"
+              defaultValue={confirmation.redirectUrl ?? ""}
+              placeholder="https://"
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                // Only an http or https address is kept.
+                const next = v === "" ? undefined : (safeRedirect(v) ?? undefined);
+                if (next !== confirmation.redirectUrl)
+                  setConfirmation({ redirectUrl: next });
+                if (v !== "" && !next) e.target.value = "";
+              }}
+            />
+          </label>
+
+          {person && (
+            <>
+              <span className="form-settings__title">
+                {t("database.form.notifyTitle")}
+              </span>
+              <MenuRow
+                label={t("database.form.notifyMe")}
+                toggle
+                checked={notified}
+                onToggle={() =>
+                  patch({
+                    notify: notified
+                      ? (view.notify ?? []).filter((id) => id !== person.id)
+                      : [...(view.notify ?? []), person.id],
+                  })
+                }
+              />
+              <span className="form-settings__note">
+                {t("database.form.notifyNote")}
+              </span>
+            </>
+          )}
         </>
       )}
     </div>

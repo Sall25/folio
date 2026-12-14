@@ -1,5 +1,11 @@
 import type { JSONContent } from "@tiptap/core";
-import type { DatabaseProperty, FormQuestion, ID } from "src/types";
+import type {
+  DatabaseProperty,
+  FormConfirmation,
+  FormQuestion,
+  ID,
+  PageCover,
+} from "src/types";
 import { supabase } from "./supabase-client";
 import { appUrl } from "src/lib/app-url";
 
@@ -20,6 +26,10 @@ export interface FormPayload {
     questions: FormQuestion[];
     closesAt?: number | null;
     onePerPerson: boolean;
+    /** The form's icon and cover. */
+    cover?: PageCover | null;
+    /** What people see after answering. */
+    confirmation?: FormConfirmation | null;
   };
   /** The questions' properties, in the form's order. */
   properties: DatabaseProperty[];
@@ -68,6 +78,34 @@ export async function submitFormResponse(
   });
   fail(error);
   return data as ID;
+}
+
+/** How a form was answered (get_form_summary), for those who can edit it. */
+export interface FormSummary {
+  total: number;
+  questions: {
+    propertyId: ID;
+    name: string;
+    type: string;
+    /** How many answers left this question filled in. */
+    answered: number;
+    /** Choices, with how many picked each (a checkbox: "true" / "false"). */
+    options?: { id: string; label: string; count: number }[];
+    /** A number question's range. */
+    stats?: { min: number; max: number; avg: number };
+  }[];
+}
+
+export async function getFormSummary(
+  sourceId: ID,
+  viewId: ID,
+): Promise<FormSummary | null> {
+  const { data, error } = await supabase.rpc("get_form_summary", {
+    p_source_id: sourceId,
+    p_view_id: viewId,
+  });
+  fail(error);
+  return (data as FormSummary | null) ?? null;
 }
 
 /** The form's address, to share. */

@@ -644,6 +644,9 @@ export interface FormQuestion {
   /** Shown only when an earlier select, status or checkbox question has one
    *  of these answers (option ids, status item ids, "true" / "false"). */
   showIf?: { propertyId: ID; values: string[] } | null;
+  /** A multi-select question: the most choices one answer may pick. Unset =
+   *  no limit. */
+  maxChoices?: number | null;
 }
 
 /** Who can answer a form. */
@@ -670,6 +673,22 @@ export interface FormView extends BaseView {
   onePerPerson?: boolean;
   /** Closed by hand, whatever the date. */
   closed?: boolean;
+  /** An icon and a cover for the form: the same shape as a page's. */
+  cover?: PageCover;
+  /** What people see after they answer. */
+  confirmation?: FormConfirmation;
+  /** People told when someone answers (inbox, and email where they allow). */
+  notify?: ID[];
+}
+
+/** What a form says after an answer. */
+export interface FormConfirmation {
+  /** Replaces the default thank-you. */
+  message?: string;
+  /** Offer "Submit another response". */
+  allowAnother?: boolean;
+  /** An address to go to after answering (http or https). */
+  redirectUrl?: string;
 }
 
 export type DatabaseView =
@@ -1178,6 +1197,8 @@ export type NotificationType =
   | "row-look"
   /** Someone added you to a row's person property. */
   | "row-assign"
+  /** Someone answered a form you asked to be told about. */
+  | "form-response"
   /** A live activity started on a page you can open. */
   | "live-started";
 

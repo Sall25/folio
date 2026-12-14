@@ -213,3 +213,31 @@
     transform: rotate(360deg);
   }
 }
+
+// ── A form's cover and icon ──────────────────────────────────────────────────
+.form-cover {
+  width: 100%;
+  height: 140px;
+  border-radius: var(--tt-radius-lg, 12px);
+  overflow: hidden;
+
+  &__image,
+  &__gradient {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__image {
+    object-fit: cover;
+  }
+}
+
+.form-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  line-height: 1;
+}

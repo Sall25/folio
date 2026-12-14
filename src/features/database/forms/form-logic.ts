@@ -2,6 +2,7 @@ import type {
   DatabaseProperty,
   FormQuestion,
   ID,
+  PageCover,
   PropertyType,
   SelectOption,
 } from "src/types";
@@ -135,3 +136,159 @@ export function isFormOpen(view: {
   if (view.closed) return false;
   return !(view.closesAt != null && view.closesAt <= Date.now());
 }
+
+/** The most choices a multi-select question lets one answer pick (a positive
+ *  whole number), or null for no limit. */
+export function choiceLimit(
+  question: FormQuestion,
+  property: DatabaseProperty,
+): number | null {
+  if (property.config.type !== "multi_select") return null;
+  const n = question.maxChoices;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** The questions whose answer picks more choices than they allow. */
+export function overLimitAnswers(
+  questions: FormQuestion[],
+  properties: DatabaseProperty[],
+  answers: Record<ID, unknown>,
+): ID[] {
+  const byId = new Map(properties.map((p) => [p.id, p]));
+  return questions
+    .filter((q) => isQuestionShown(q, questions, answers))
+    .filter((q) => {
+      const p = byId.get(q.propertyId);
+      const limit = p ? choiceLimit(q, p) : null;
+      const picked = answers[q.propertyId];
+      return (
+        limit != null && Array.isArray(picked) && picked.length > limit
+      );
+    })
+    .map((q) => q.propertyId);
+}
+
+/** An address a form may send people to after they answer: http or https
+ *  only (never a script or data address). Null when it isn't one. */
+export function safeRedirect(url: string | null | undefined): string | null {
+  const text = url?.trim();
+  if (!text) return null;
+  try {
+    const parsed = new URL(text);
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Answers filled in from a form's address: `?Name=Maya&Level=Beginner`.
+ *  A question is named by what it asks (or its property's name), or by its
+ *  property's id. Choices are named by their label; several are separated by
+ *  commas. Whatever doesn't fit the question is left unanswered. */
+export function prefillFromQuery(
+  search: string,
+  questions: FormQuestion[],
+  properties: DatabaseProperty[],
+): Record<ID, unknown> {
+  const byId = new Map(properties.map((p) => [p.id, p]));
+  const params = new URLSearchParams(search);
+  const out: Record<ID, unknown> = {};
+
+  for (const q of questions) {
+    const property = byId.get(q.propertyId);
+    if (!property) continue;
+    let raw: string | null = params.get(property.id);
+    if (raw == null) {
+      for (const [key, value] of params) {
+        if (
+          (q.label && same(key, q.label)) ||
+          same(key, property.name)
+        ) {
+          raw = value;
+          break;
+        }
+      }
+    }
+    if (raw == null || raw.trim() === "") continue;
+    const value = raw.trim();
+    const config = property.config;
+
+    switch (config.type) {
+      case "title":
+      case "text":
+      case "url":
+      case "email":
+      case "phone":
+        out[property.id] = value;
+        break;
+      case "number": {
+        const n = Number(value);
+        if (Number.isFinite(n)) out[property.id] = n;
+        break;
+      }
+      case "checkbox":
+        out[property.id] = ["true", "1", "yes", "on"].includes(
+          value.toLowerCase(),
+        );
+        break;
+      case "date": {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(value);
+        const d = new Date(day ? `${value}T00:00:00` : value);
+        if (!Number.isNaN(d.getTime())) out[property.id] = d.toISOString();
+        break;
+      }
+      case "select": {
+        const o = config.options.find(
+          (x) => x.id === value || same(x.label, value),
+        );
+        if (o) out[property.id] = o;
+        break;
+      }
+      case "multi_select": {
+        const wanted = value.split(",").map((x) => x.trim());
+        const picked = config.options.filter((o) =>
+          wanted.some((w) => o.id === w || same(o.label, w)),
+        );
+        const limit = choiceLimit(q, property);
+        const kept = limit != null ? picked.slice(0, limit) : picked;
+        if (kept.length) out[property.id] = kept;
+        break;
+      }
+      case "status": {
+        const item = config.groups
+          .flatMap((g) => g.items)
+          .find((i) => i.id === value || same(i.name, value));
+        if (item) out[property.id] = item.id;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/** The line under a choice question that says how many to pick: a key under
+ *  `database.form` and what goes in it. Null when it has nothing to say. */
+export function choiceHint(
+  question: FormQuestion,
+  property: DatabaseProperty,
+): { key: "hintOne" | "hintUpTo"; count?: number } | null {
+  const type = property.config.type;
+  if (type === "select" || type === "status") return { key: "hintOne" };
+  const limit = choiceLimit(question, property);
+  return limit != null ? { key: "hintUpTo", count: limit } : null;
+}
+
+/** Whether a form's cover has a picture or gradient to draw. */
+export const hasCover = (cover: PageCover | null | undefined) =>
+  !!cover && (!!cover.coverImage || !!cover.gradient);
+
+/** Whether a form's cover has an icon to draw. */
+export const hasIcon = (cover: PageCover | null | undefined) =>
+  !!cover?.iconName;

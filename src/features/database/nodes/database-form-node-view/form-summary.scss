@@ -1,0 +1,87 @@
+// The summary of a form's answers, in a popover from the toolbar.
+.form-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, 92vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px;
+
+  &__note {
+    margin: 0;
+    padding: 12px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__total {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__question {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__answered {
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(70px, 30%) 1fr auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  &__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__bar {
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    overflow: hidden;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tt-brand-color-500, #2383e2);
+  }
+
+  &__count {
+    font-size: 12px;
+    color: var(--tt-text-secondary);
+    white-space: nowrap;
+  }
+
+  &__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+
+    b {
+      color: var(--tt-text-primary);
+    }
+  }
+}

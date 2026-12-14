@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Link } from "src/components/icons";
+import { ChartBar, Eye, Link } from "src/components/icons";
 import {
   DEFAULT_CONFIGS,
   type DatabaseProperty,
@@ -20,6 +20,7 @@ import { useDataSource } from "../../hooks/use-data-source";
 import { MenuRow } from "../../components/menu-row";
 import { FormSettings } from "./form-settings";
 import { FormPreview } from "./form-preview";
+import { FormSummaryPanel } from "./form-summary";
 import "./form-share.scss";
 
 const recordsWho = (p: DatabaseProperty) =>
@@ -36,6 +37,7 @@ export function FormToolbarActions({ view }: { view: FormView }) {
   );
   const [previewing, setPreviewing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const locked = !!attrs.locked;
 
   const properties = source?.properties ?? [];
@@ -88,6 +90,26 @@ export function FormToolbarActions({ view }: { view: FormView }) {
         <Eye className="tiptap-button-icon" size={14} />
         <span className="tiptap-button-text">{t("database.form.preview")}</span>
       </Button>
+
+      {source && (
+        <Popover open={summaryOpen} onOpenChange={setSummaryOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="small">
+              <ChartBar className="tiptap-button-icon" size={14} />
+              <span className="tiptap-button-text">
+                {t("database.form.summary")}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="end" className="db-panel">
+            <Card style={{ padding: 8 }}>
+              {summaryOpen && (
+                <FormSummaryPanel sourceId={source.id} viewId={view.id} />
+              )}
+            </Card>
+          </PopoverContent>
+        </Popover>
+      )}
 
       <Popover open={shareOpen} onOpenChange={setShareOpen}>
         <PopoverTrigger asChild>

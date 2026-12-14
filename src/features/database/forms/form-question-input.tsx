@@ -14,6 +14,7 @@ export function FormQuestionInput({
   onChange,
   disabled,
   inputId,
+  maxChoices,
 }: {
   property: DatabaseProperty;
   value: unknown;
@@ -21,6 +22,8 @@ export function FormQuestionInput({
   disabled?: boolean;
   /** The field's id, for the question's <label>. */
   inputId: string;
+  /** A multi-select's limit: once reached, the other choices wait. */
+  maxChoices?: number | null;
 }) {
   const { t } = useTranslation();
   const config = property.config;
@@ -134,6 +137,7 @@ export function FormQuestionInput({
 
     case "multi_select": {
       const picked = (value as SelectOption[] | null) ?? [];
+      const full = maxChoices != null && picked.length >= maxChoices;
       return (
         <div className="form-choices" id={inputId}>
           {config.options.map((o) => {
@@ -143,7 +147,7 @@ export function FormQuestionInput({
                 <input
                   type="checkbox"
                   checked={on}
-                  disabled={disabled}
+                  disabled={disabled || (full && !on)}
                   onChange={() =>
                     onChange(
                       on ? picked.filter((p) => p.id !== o.id) : [...picked, o],

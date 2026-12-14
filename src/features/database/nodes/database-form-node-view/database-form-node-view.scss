@@ -32,12 +32,23 @@
     display: none;
   }
 
+  // The questions: one centred column.
   &__main {
     flex: 999 1 420px;
     min-width: 0;
+    max-width: 750px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  // The title and description sit on the page, not in a card.
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 0 0;
   }
 
   &__side {
@@ -56,11 +67,18 @@
   &__card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
+    gap: 10px;
+    padding: 18px 22px;
     border: 1px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-lg, 12px);
+    border-radius: 14px;
     background: var(--tt-bg-color);
+    outline: none;
+    transition: border-color 120ms ease;
+
+    // The question being edited.
+    &:focus-within {
+      border-color: var(--tt-brand-color-500, #2383e2);
+    }
   }
 
   &__title,
@@ -81,18 +99,126 @@
   }
 
   &__title {
-    font-size: 22px;
+    font-size: 38px;
     font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+
+    &::placeholder {
+      color: color-mix(in srgb, var(--tt-text-primary) 22%, transparent);
+    }
   }
 
   &__description {
-    min-height: 28px;
-    font-size: 15px;
+    min-height: 0;
+    font-size: 16px;
+    color: var(--tt-text-secondary);
+
+    // The page editor's class brings 96px of room under its last block.
+    .simple-editor-content {
+      padding-bottom: 0;
+    }
+
+    // No space around the description's lines: the gap below is the main
+    // column's own.
+    p {
+      margin: 0;
+    }
 
     .form-description__doc {
       padding: 0;
       outline: none;
     }
+  }
+
+  // Who can fill the form in.
+  &__audience {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    font-size: 14px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__audience-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // The cover, and the buttons for an icon and a cover that aren't there yet
+  // (they show while the head is hovered).
+  &__cover {
+    position: relative;
+    margin-bottom: 8px;
+  }
+
+  &__cover-actions {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 120ms ease;
+    border-radius: var(--tt-radius-md, 8px);
+    background: var(--tt-bg-color);
+  }
+
+  &__cover:hover &__cover-actions,
+  &__cover:focus-within &__cover-actions {
+    opacity: 1;
+  }
+
+  &__head-tools {
+    display: flex;
+    gap: 4px;
+    min-height: 28px;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__head:hover &__head-tools,
+  &__head:focus-within &__head-tools {
+    opacity: 1;
+  }
+
+  &__icon-button {
+    align-self: flex-start;
+    padding: 2px 6px;
+    border: none;
+    border-radius: var(--tt-radius-md, 8px);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
+    }
+  }
+
+  // The drag handle and the line that says how many choices to pick.
+  &__grip {
+    flex: none;
+    cursor: grab;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__question:hover &__grip,
+  &__question:focus-within &__grip {
+    opacity: 1;
+  }
+
+  &__hint {
+    margin: -4px 0 0;
+    font-size: 14px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__limit {
+    width: 80px;
   }
 
   &__bar {
@@ -119,12 +245,22 @@
   &__question-name {
     flex: 1 1 auto;
     min-width: 0;
-    font-weight: 600;
-    font-size: 15px;
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1.3;
+
+    // A question with no label of its own is asked as its property's name,
+    // which is what it is: not a hint to type over.
+    &::placeholder {
+      color: inherit;
+    }
   }
 
+  // The type shows while the question is hovered or being edited.
   &__type {
     flex: none;
+    opacity: 0;
+    transition: opacity 120ms ease;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -140,28 +276,97 @@
   }
 
   &__question:hover &__question-actions,
-  &__question:focus-within &__question-actions {
+  &__question:focus-within &__question-actions,
+  &__question:hover &__type,
+  &__question:focus-within &__type {
     opacity: 1;
   }
 
   &__help {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--tt-text-secondary);
+
+    // An empty description only shows while the question is being edited.
+    &:placeholder-shown:not(:focus) {
+      display: none;
+    }
   }
 
+  &__card:focus-within &__help:placeholder-shown {
+    display: block;
+  }
+
+  // What people answer in: how the form will look, not a field to fill.
   &__preview {
     display: flex;
     flex-direction: column;
     gap: 4px;
     pointer-events: none;
-    opacity: 0.75;
+
+    .form-input {
+      min-height: 42px;
+      padding: 0 12px;
+      font-size: 15px;
+      opacity: 1;
+      background: transparent;
+      border-radius: 8px;
+
+      &::placeholder {
+        color: var(--tt-text-secondary);
+      }
+    }
+
+    .form-input--long {
+      padding: 12px 14px;
+    }
+
+    // Choices are plain rows with a round marker, not boxed buttons.
+    .form-choices {
+      gap: 0;
+    }
+
+    .form-choice {
+      min-height: 34px;
+      padding: 0;
+      gap: 12px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      font-size: 15px;
+
+      input {
+        appearance: none;
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border: 1.5px solid var(--tt-border-color);
+        border-radius: 50%;
+        background: transparent;
+      }
+
+      input[type="checkbox"] {
+        border-radius: 6px;
+      }
+    }
   }
 
-  &__preview-label {
-    font-size: 11px;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+  &__add-option {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    padding: 0;
+    border: none;
+    background: none;
     color: var(--tt-text-secondary);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
   }
 
   &__question-bottom {
@@ -169,9 +374,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 16px;
-    padding-top: 6px;
-    border-top: 1px solid var(--tt-border-color);
+    padding-top: 8px;
     font-size: 13px;
+    color: var(--tt-text-secondary);
   }
 
   &__check,
