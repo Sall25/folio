@@ -692,6 +692,12 @@ function DatabaseFormNodeViewImpl() {
                         />
                       </div>
                       )}
+                      {property.config.type === "relation" &&
+                        property.config.targetSourceId && (
+                          <p className="db-form__hint">
+                            {t("database.form.relation.signedInOnly")}
+                          </p>
+                        )}
                       {!locked &&
                         property.config.type === "relation" &&
                         !property.config.targetSourceId && (

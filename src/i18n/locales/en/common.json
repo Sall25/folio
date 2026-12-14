@@ -1939,7 +1939,8 @@
         "untitled": "Untitled",
         "remove": "Remove {{name}}",
         "choose": "Choose…",
-        "chooseDatabase": "Choose a related database"
+        "chooseDatabase": "Choose a related database",
+        "signedInOnly": "Only asked of signed-in people."
       },
       "customize": {
         "title": "Customize",

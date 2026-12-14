@@ -93,7 +93,15 @@ export function FormPage({
   const needsSignIn = !!raw && "needsSignIn" in raw;
   const data = raw && !needsSignIn ? (raw as FormPayload) : null;
   const questions = useMemo(() => data?.view.questions ?? [], [data]);
-  const properties = useMemo(() => data?.properties ?? [], [data]);
+  // Relation questions list pages of another database, so they're only
+  // asked of signed-in people.
+  const properties = useMemo(
+    () =>
+      (data?.properties ?? []).filter(
+        (p) => !data?.anonymous || p.config.type !== "relation",
+      ),
+    [data],
+  );
   const byId = useMemo(
     () => new Map(properties.map((p) => [p.id, p])),
     [properties],
