@@ -198,6 +198,26 @@
     }
   }
 
+  // A card is dragged by its body.
+  &__question {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  &__question[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+    opacity: 0.85;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+  &__question input,
+  &__question textarea {
+    cursor: text;
+  }
+  &__question button,
+  &__question label {
+    cursor: pointer;
+  }
+
   // The line that says how many choices to pick.
   &__hint {
     margin: -4px 0 0;

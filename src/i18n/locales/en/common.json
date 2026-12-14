@@ -1908,6 +1908,7 @@
         "files": "File upload",
         "other": "Question"
       },
+      "questionN": "Question {{n}}",
       "questionMenu": "Question menu",
       "copySuffix": "copy",
       "duplicate": "Duplicate question",

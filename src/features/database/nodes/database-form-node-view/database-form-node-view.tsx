@@ -1,4 +1,26 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { NodeViewContent } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,7 +32,6 @@ import {
 import type { JSONContent } from "@tiptap/react";
 import {
   DEFAULT_CONFIGS,
-  PROPERTY_TYPE_META,
   type DatabaseProperty,
   type FormQuestion,
   type FormView,
@@ -63,6 +84,62 @@ const NEW_TYPES = ANSWERABLE_TYPES.filter((t) => t !== "title");
 // editor never sees them.
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 const keepKeys = { onKeyDownCapture: stop, onMouseDown: stop };
+
+// A card is dragged by itself (no handle), but not from its fields, buttons
+// or links: a press there types, clicks or selects text instead.
+const NO_DRAG =
+  'input, textarea, select, button, a, label, [contenteditable="true"], [role="button"], [data-no-drag]';
+
+class CardSensor extends PointerSensor {
+  static activators = [
+    {
+      eventName: "onPointerDown" as const,
+      handler: ({ nativeEvent: e }: { nativeEvent: PointerEvent }) => {
+        if (e.button !== 0) return false;
+        const target = e.target as HTMLElement;
+        // Only what is inside the card counts: the editor around it is a
+        // contenteditable too.
+        const card = target.closest(".db-form__question");
+        const hit = target.closest(NO_DRAG);
+        return !(hit && card?.contains(hit));
+      },
+    },
+  ];
+}
+
+// A question card, dragged by its body.
+function SortableCard({
+  id,
+  disabled,
+  children,
+}: {
+  id: ID;
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  const { listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      className="db-form__card db-form__question"
+      data-dragging={isDragging || undefined}
+      tabIndex={-1}
+      style={{
+        // Only up and down.
+        transform: CSS.Transform.toString(
+          transform ? { ...transform, x: 0 } : null,
+        ),
+        transition,
+        zIndex: isDragging ? 1 : undefined,
+      }}
+      {...listeners}
+      onMouseDown={stop}
+    >
+      {children}
+    </div>
+  );
+}
 
 const NO_COVER: PageCover = {
   iconName: null,
@@ -147,6 +224,16 @@ function DatabaseFormNodeViewImpl() {
     next.splice(index + by, 0, q);
     setQuestions(sanitize(next));
   };
+  const sensors = useSensors(
+    useSensor(CardSensor, { activationConstraint: { distance: 6 } }),
+  );
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = questions.findIndex((q) => q.propertyId === active.id);
+    const to = questions.findIndex((q) => q.propertyId === over.id);
+    if (from < 0 || to < 0) return;
+    setQuestions(sanitize(arrayMove(questions, from, to)));
+  };
   // A copy of the question, with a property of its own right after it.
   const duplicate = async (index: number) => {
     const q = questions[index];
@@ -177,15 +264,25 @@ function DatabaseFormNodeViewImpl() {
   };
   const addNew = async (type: PropertyType) => {
     setAddOpen(false);
+    // Named for how it is asked ("Multiple choice 2", "Question 3"): the
+    // card's title, and the property's name in the table too. A name the
+    // database already has takes the next number.
+    const list = latest.current.questions ?? [];
+    let n = list.length + 1;
+    const titleOf = (k: number) => `${t(formTypeKey(type))} ${k}`;
+    while (properties.some((p) => p.name === titleOf(n))) n += 1;
     const property: DatabaseProperty = {
       id: crypto.randomUUID(),
-      name: PROPERTY_TYPE_META.find((m) => m.type === type)?.label ?? type,
+      name: titleOf(n),
       config: DEFAULT_CONFIGS[type],
       width: 160,
     };
     await updatePropertiesAsync([...properties, property]);
     patch({
-      questions: [...(latest.current.questions ?? []), { propertyId: property.id }],
+      questions: [
+        ...(latest.current.questions ?? []),
+        { propertyId: property.id, label: property.name },
+      ],
     });
   };
 
@@ -416,7 +513,16 @@ function DatabaseFormNodeViewImpl() {
           )}
         </div>
 
-        {questions.map((q, index) => {
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
+          <SortableContext
+            items={questions.map((q) => q.propertyId)}
+            strategy={verticalListSortingStrategy}
+          >
+            {questions.map((q, index) => {
               const property = byId.get(q.propertyId)!;
               const triggers = questions
                 .slice(0, index)
@@ -429,11 +535,11 @@ function DatabaseFormNodeViewImpl() {
                 ? byId.get(q.showIf.propertyId)
                 : undefined;
               const hint = choiceHint(q, property);
-              const card = (
-                <div
+              return (
+                <SortableCard
                   key={q.propertyId}
-                  className="db-form__card db-form__question"
-                  tabIndex={-1}
+                  id={q.propertyId}
+                  disabled={locked}
                 >
                   {(
                     <>
@@ -645,10 +751,11 @@ function DatabaseFormNodeViewImpl() {
                       )}
                     </>
                   )}
-                </div>
+                </SortableCard>
               );
-              return card;
             })}
+          </SortableContext>
+        </DndContext>
 
         {!locked && (
           <Popover open={addOpen} onOpenChange={setAddOpen}>

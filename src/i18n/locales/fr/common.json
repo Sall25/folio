@@ -1908,6 +1908,7 @@
         "files": "Fichier joint",
         "other": "Question"
       },
+      "questionN": "Question {{n}}",
       "questionMenu": "Menu de la question",
       "copySuffix": "copie",
       "duplicate": "Dupliquer la question",
