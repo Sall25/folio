@@ -19,7 +19,8 @@ body.is-marquee-selecting {
   // Node views (callout, code block, toggle…) paint their own background over
   // the wrapper's, so the highlight goes on top of their root instead.
   .react-renderer:is(.is-block-selected, .ProseMirror-selectednode):not(
-      [class*="node-database"]
+      [class*="node-database"],
+      .node-formQuestion
     )
     > :first-child {
     position: relative;

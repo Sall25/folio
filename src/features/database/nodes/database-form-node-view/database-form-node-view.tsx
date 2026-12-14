@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
+import type { DragStorage } from "src/features/database/extensions/board-drag";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { NodeViewContent, useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
@@ -329,38 +330,49 @@ function DatabaseFormNodeViewImpl() {
       if (at) at.el.classList.add("is-drop-before");
       else t.list[t.list.length - 1]?.el.classList.add("is-drop-after");
     };
-    const drop = (e: DragEvent) => {
-      const t = target(e.clientY);
-      const id = questionDrag.questionId;
-      if (!t || !id) return;
-      // ProseMirror must not drop (copy) the node itself.
-      e.preventDefault();
-      e.stopPropagation();
+    const end = () => {
       clear();
       endQuestionDrag();
+    };
+    window.addEventListener("dragover", over, true);
+    window.addEventListener("dragend", end, true);
+    return () => {
+      window.removeEventListener("dragover", over, true);
+        window.removeEventListener("dragend", end, true);
+    };
+  }, [asNodes, view.id, attrs.id]);
+
+  // The drop of a question dragged by the grip: BoardDrag (board-drag.ts)
+  // hands it here, as it hands a row's drop to its database.
+  useEffect(() => {
+    if (!asNodes) return;
+    const storage = editor.storage.boardDrag as DragStorage;
+    const drop = (id: ID, clientY: number) => {
+      endQuestionDrag();
+      rootRef.current
+        ?.querySelectorAll(".is-drop-before, .is-drop-after")
+        .forEach((el) => el.classList.remove("is-drop-before", "is-drop-after"));
       const nodes = nodesNow();
       const moved = nodes.find((n) => n.id === id);
       const node = moved ? editor.state.doc.nodeAt(moved.pos) : null;
       if (!moved || !node) return;
-      const before = t.beforeId ? nodes.find((n) => n.id === t.beforeId) : null;
-      const at = before ? before.pos : nodes[nodes.length - 1].end;
+      const next = nodes.find((n) => {
+        if (n.id === id) return false;
+        const el = getQuestionSlot(view.id, n.id);
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return clientY < r.top + r.height / 2;
+      });
+      const at = next ? next.pos : nodes[nodes.length - 1].end;
       if (at === moved.pos || at === moved.end) return;
       const tr = editor.state.tr;
       if (at > moved.pos) tr.insert(at, node).delete(moved.pos, moved.end);
       else tr.delete(moved.pos, moved.end).insert(at, node);
       editor.view.dispatch(tr);
     };
-    const end = () => {
-      clear();
-      endQuestionDrag();
-    };
-    window.addEventListener("dragover", over, true);
-    window.addEventListener("drop", drop, true);
-    window.addEventListener("dragend", end, true);
+    storage.forms.set(view.id, drop);
     return () => {
-      window.removeEventListener("dragover", over, true);
-      window.removeEventListener("drop", drop, true);
-      window.removeEventListener("dragend", end, true);
+      if (storage.forms.get(view.id) === drop) storage.forms.delete(view.id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asNodes, view.id, attrs.id]);
@@ -491,7 +503,12 @@ function DatabaseFormNodeViewImpl() {
   );
 
   return (
-    <div className="db-form" contentEditable={false} ref={rootRef}>
+    <div
+      className="db-form"
+      contentEditable={false}
+      ref={rootRef}
+      data-form-view={view.id}
+    >
       <div className="db-form__main">
         <div className="db-form__head">
           {hasCover(view.cover) && (

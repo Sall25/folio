@@ -30,7 +30,9 @@
 
   // The question nodes: each is only a place for its card (drawn by the
   // builder), and the answers' rows in the same block stay hidden.
-  &__questions {
+  // (The content element holds the node views, so the gap goes on it.)
+  &__questions,
+  &__questions > [data-node-view-content-react] {
     display: flex;
     flex-direction: column;
     gap: 8px;

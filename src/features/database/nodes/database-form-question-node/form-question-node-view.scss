@@ -4,3 +4,14 @@
 .react-renderer.node-formQuestion {
   display: none;
 }
+
+// A question is picked by its grip, not selected: no selection colour or
+// box, whether the node or the marquee selects it.
+.tiptap.ProseMirror .react-renderer.node-formQuestion {
+  &.ProseMirror-selectednode,
+  &.is-block-selected {
+    background: none;
+    box-shadow: none;
+    outline: none;
+  }
+}

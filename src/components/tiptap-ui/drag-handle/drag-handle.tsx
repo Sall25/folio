@@ -688,11 +688,15 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
           }
         }
 
-        // A form question: the form builder drops it (form-question-drag.ts).
+        // A form question: dropped like a row (board-drag.ts hands the drop to
+        // its form builder).
         if (targetRef.current === "Question") {
           const attrs = editor.state.doc.nodeAt(posRef.current)?.attrs;
-          if (attrs?.viewId && attrs.questionId)
+          if (attrs?.viewId && attrs.questionId) {
             startQuestionDrag(attrs.viewId as string, attrs.questionId as string);
+            (editor.storage.boardDrag as DragStorage).draggingId =
+              attrs.questionId as string;
+          }
         }
 
         // On a block atom the library did not pick (see above): it dragged
