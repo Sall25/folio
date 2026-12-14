@@ -27,7 +27,10 @@ import { useTranslation } from "react-i18next";
 import {
   Image as ImageIcon,
   Lock,
+  Pencil,
   Plus,
+  Smile,
+  Trash2,
 } from "src/components/icons";
 import type { JSONContent } from "@tiptap/react";
 import {
@@ -43,7 +46,8 @@ import type { SelectOption } from "src/types";
 import { HIGHLIGHT_COLORS } from "src/components/tiptap-ui/color-highlight-button";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
-import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
+import { Separator } from "src/components/tiptap-ui-primitive/separator";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import {
   Popover,
@@ -59,7 +63,9 @@ import { onNewQuestionRequest } from "./new-question-event";
 import { FormQuestionOptions } from "./form-question-options";
 import { useDataSource } from "../../hooks/use-data-source";
 import { FormQuestionInput } from "../../forms/form-question-input";
-import { FormCoverBand } from "../../forms/form-cover";
+import { FormCoverBand, FormIcon } from "../../forms/form-cover";
+import { IconPickerPopover } from "src/features/pages/cover/icon-picker-popover";
+import "src/features/shell/floating-actions.scss";
 import { CoverPickerCard } from "src/features/pages/cover/cover-picker-card";
 import { FormDescription } from "../../forms/form-description";
 import { hasDescription } from "../../forms/form-description-doc";
@@ -68,12 +74,16 @@ import {
   choiceHint,
   choiceLimit,
   hasCover,
+  hasIcon,
   isAnswerable,
   isTriggerType,
   formTypeKey,
 } from "../../forms/form-logic";
 import "../../forms/form.scss";
 import "./database-form-node-view.scss";
+
+// What "Add cover" puts up, as on a page.
+const DEFAULT_COVER = "/covers/default-cover.jpg";
 
 const NEW_TYPES = ANSWERABLE_TYPES.filter((t) => t !== "title");
 
@@ -328,97 +338,125 @@ function DatabaseFormNodeViewImpl() {
       className="db-form"
       contentEditable={false}
     >
+      {hasCover(view.cover) && (
+        <div className="db-form__cover">
+          <FormCoverBand
+            cover={
+              coverY == null ? view.cover : { ...cover, positionY: coverY }
+            }
+          />
+          {!locked && (
+            <ButtonGroup
+              orientation="horizontal"
+              className="db-form__cover-actions"
+            >
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" className="db-form__cover-btn">
+                    <Pencil size={11} />
+                    <span>{t("database.form.changeCover")}</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent side="bottom" align="end" className="db-panel">
+                  <CoverPickerCard
+                    coverImage={cover.coverImage}
+                    positionY={coverY ?? cover.positionY ?? 50}
+                    onCoverImageChange={(url) =>
+                      setCover({ coverImage: url, gradient: null })
+                    }
+                    onGradientChange={(gradient) =>
+                      setCover({ gradient, coverImage: null })
+                    }
+                    onPositionChange={setCoverY}
+                    handlePositionDragEndAsync={async () => {
+                      if (coverY != null) setCover({ positionY: coverY });
+                      setCoverY(null);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+              <Separator orientation="vertical" />
+              <Button
+                variant="ghost"
+                className="db-form__cover-btn"
+                onClick={() =>
+                  setCover({
+                    coverImage: null,
+                    gradient: null,
+                    positionY: null,
+                  })
+                }
+              >
+                <Trash2 size={12} />
+                <span>{t("database.form.removeCover")}</span>
+              </Button>
+            </ButtonGroup>
+          )}
+        </div>
+      )}
+
       <div className="db-form__main">
         <div className="db-form__head">
-          {hasCover(view.cover) && (
-            <div className="db-form__cover">
-              <FormCoverBand
-                cover={
-                  coverY == null ? view.cover : { ...cover, positionY: coverY }
-                }
-              />
-              {!locked && (
-                <span className="db-form__cover-actions">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="ghost" size="small">
-                        <span className="tiptap-button-text">
-                          {t("database.form.changeCover")}
-                        </span>
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      side="bottom"
-                      align="end"
-                      className="db-panel"
-                    >
-                      <CoverPickerCard
-                        coverImage={cover.coverImage}
-                        positionY={coverY ?? cover.positionY ?? 50}
-                        onCoverImageChange={(url) =>
-                          setCover({ coverImage: url, gradient: null })
-                        }
-                        onGradientChange={(gradient) =>
-                          setCover({ gradient, coverImage: null })
-                        }
-                        onPositionChange={setCoverY}
-                        handlePositionDragEndAsync={async () => {
-                          if (coverY != null) setCover({ positionY: coverY });
-                          setCoverY(null);
-                        }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    onClick={() =>
-                      setCover({
-                        coverImage: null,
-                        gradient: null,
-                        positionY: null,
-                      })
-                    }
-                  >
-                    <span className="tiptap-button-text">
-                      {t("database.form.removeCover")}
-                    </span>
+          {!locked && (!hasIcon(view.cover) || !hasCover(view.cover)) && (
+            <div className="floating-actions db-form__head-tools">
+              {!hasIcon(view.cover) && (
+                <IconPickerPopover
+                  onSelect={(name, color, target) =>
+                    setCover({
+                      iconName: name,
+                      color: color ?? null,
+                      target: target ?? "Emoji",
+                    })
+                  }
+                >
+                  <Button variant="ghost">
+                    <Smile className="tiptap-button-icon" />
+                    <span>{t("ui.addIcon")}</span>
                   </Button>
-                </span>
+                </IconPickerPopover>
+              )}
+              {!hasCover(view.cover) && (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    setCover({
+                      coverImage: DEFAULT_COVER,
+                      gradient: null,
+                    })
+                  }
+                >
+                  <ImageIcon className="tiptap-button-icon" />
+                  <span>{t("ui.addCover")}</span>
+                </Button>
               )}
             </div>
           )}
 
-          {!locked && !hasCover(view.cover) && (
-            <div className="db-form__head-tools">
-              {!hasCover(view.cover) && (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="small">
-                      <ImageIcon className="tiptap-button-icon" size={14} />
-                      <span className="tiptap-button-text">
-                        {t("database.form.addCover")}
-                      </span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    side="bottom"
-                    align="start"
-                    className="db-panel"
+          {hasIcon(view.cover) && (
+            <div className="db-form__icon">
+              {locked ? (
+                <FormIcon cover={view.cover} />
+              ) : (
+                <IconPickerPopover
+                  onSelect={(name, color, target) =>
+                    setCover({
+                      iconName: name,
+                      color: color ?? null,
+                      target: target ?? "Emoji",
+                    })
+                  }
+                  onRemove={() =>
+                    setCover({ iconName: null, target: null, color: null })
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    className="db-form__icon-button"
+                    aria-label={t("database.form.changeIcon")}
                   >
-                    <CoverPickerCard
-                      coverImage={cover.coverImage}
-                      positionY={cover.positionY ?? 50}
-                      onCoverImageChange={(url) =>
-                        setCover({ coverImage: url, gradient: null })
-                      }
-                      onGradientChange={(gradient) =>
-                        setCover({ gradient, coverImage: null })
-                      }
-                      onPositionChange={() => {}}
-                    />
-                  </PopoverContent>
-                </Popover>
+                    <FormIcon cover={view.cover} />
+                  </Button>
+                </IconPickerPopover>
               )}
             </div>
           )}

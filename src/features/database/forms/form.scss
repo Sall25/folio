@@ -116,13 +116,24 @@
   overflow-y: auto;
   background: var(--tt-bg-color);
   color: var(--tt-text-primary);
-  padding: 32px 16px 64px;
+  padding: 0 0 64px;
   box-sizing: border-box;
+
+  // The back link sits above the cover, in the column's own width.
+  &__top {
+    width: 100%;
+    max-width: 672px;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+    box-sizing: border-box;
+  }
 
   &__column {
     width: 100%;
-    max-width: 640px;
+    max-width: 672px;
     margin: 0 auto;
+    padding: 32px 16px 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 28px;
@@ -265,8 +276,7 @@
 // ── A form's cover and icon ──────────────────────────────────────────────────
 .form-cover {
   width: 100%;
-  height: 140px;
-  border-radius: var(--tt-radius-lg, 12px);
+  height: 260px;
   overflow: hidden;
 
   &__image,
@@ -279,4 +289,28 @@
   &__image {
     object-fit: cover;
   }
+}
+
+// The icon sits above the title; with a cover it overlaps the cover's lower
+// edge, and the column starts right under the cover.
+.form-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.form-page[data-cover] .form-page__column {
+  padding-top: 0;
+}
+
+.form-page__icon {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+
+.form-page[data-cover] .form-page__icon {
+  margin-top: -40px;
 }

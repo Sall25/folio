@@ -294,3 +294,7 @@ export function choiceHint(
 /** Whether a form's cover has a picture or gradient to draw. */
 export const hasCover = (cover: PageCover | null | undefined) =>
   !!cover && (!!cover.coverImage || !!cover.gradient);
+
+/** Whether a form's cover has an icon to draw. */
+export const hasIcon = (cover: PageCover | null | undefined) =>
+  !!cover?.iconName;

@@ -148,23 +148,34 @@
     min-width: 0;
   }
 
-  // The cover, and the buttons for an icon and a cover that aren't there yet
-  // (they show while the head is hovered).
+  // The cover runs the full width of the builder, as on a page; its buttons
+  // show while it is hovered.
   &__cover {
     position: relative;
-    margin-bottom: 8px;
+    flex: 0 0 100%;
+    width: 100%;
+    margin-top: -16px;
+
+    .form-cover {
+      height: 260px;
+    }
   }
 
   &__cover-actions {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
-    display: inline-flex;
-    gap: 4px;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 28px;
+    padding: 2px 5px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: var(--tt-radius-sm);
+    background: var(--action-buttons-bg-color);
+    font-size: 12px;
     opacity: 0;
     transition: opacity 120ms ease;
-    border-radius: var(--tt-radius-md, 8px);
-    background: var(--tt-bg-color);
   }
 
   &__cover:hover &__cover-actions,
@@ -172,10 +183,30 @@
     opacity: 1;
   }
 
+  &__cover-btn {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-size: inherit;
+    cursor: pointer;
+  }
+
+  // The icon above the title; with a cover it overlaps the cover's edge.
+  &__icon {
+    position: relative;
+    // Above the cover it overlaps (the cover is positioned too).
+    z-index: 1;
+    align-self: flex-start;
+  }
+
+  &__icon-button {
+    height: auto;
+    padding: 0;
+    background: transparent !important;
+  }
+
   &__head-tools {
-    display: flex;
-    gap: 4px;
-    min-height: 28px;
+    min-height: 32px;
     opacity: 0;
     transition: opacity 120ms ease;
   }
@@ -655,4 +686,9 @@
 
 .db-node[data-db-size="phone"] .db-form__side {
   max-width: none;
+}
+
+// With a cover the icon rides up over its lower edge.
+.db-form__cover + .db-form__main .db-form__icon {
+  margin-top: -60px;
 }

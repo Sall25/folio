@@ -15,6 +15,8 @@ import { hasDescription } from "./form-description-doc";
 import {
   choiceHint,
   choiceLimit,
+  hasCover,
+  hasIcon,
   isQuestionShown,
   missingAnswers,
   overLimitAnswers,
@@ -22,7 +24,7 @@ import {
   safeRedirect,
   shownAnswers,
 } from "./form-logic";
-import { FormCoverBand } from "./form-cover";
+import { FormCoverBand, FormIcon } from "./form-cover";
 import "./form.scss";
 
 /** The source and view ids in /form/<sourceId>/<viewId>. */
@@ -303,9 +305,12 @@ export function FormPage({
   const title = data.view.formTitle || data.databaseTitle;
 
   return (
-    <div className="form-page">
-      <form className="form-page__column" onSubmit={onSubmit} noValidate>
-        {!embedded && (
+    <div
+      className="form-page"
+      data-cover={hasCover(data.view.cover) ? "" : undefined}
+    >
+      {!embedded && (
+        <div className="form-page__top">
           <button
             type="button"
             className="form-page__back"
@@ -317,9 +322,16 @@ export function FormPage({
           >
             ← {t("database.form.back")}
           </button>
-        )}
-        <FormCoverBand cover={data.view.cover} />
+        </div>
+      )}
+      <FormCoverBand cover={data.view.cover} />
+      <form className="form-page__column" onSubmit={onSubmit} noValidate>
         <div className="form-page__card form-page__head">
+          {hasIcon(data.view.cover) && (
+            <div className="form-page__icon">
+              <FormIcon cover={data.view.cover} size={72} />
+            </div>
+          )}
           {data.view.closesAt != null && (
             <span className="form-page__eyebrow">
               {t("database.form.closesOn", {

@@ -1928,6 +1928,7 @@
       "copySuffix": "copy",
       "duplicate": "Duplicate question",
       "addCover": "Add cover",
+      "changeIcon": "Change icon",
       "changeCover": "Change cover",
       "removeCover": "Remove",
       "limit": "Pick at most",
