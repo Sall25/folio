@@ -21,10 +21,13 @@ export function FormSettings({
   view,
   db,
   section,
+  bare,
 }: {
   view: FormView;
   db: UseDatabaseReturn;
   section?: "who" | "answers";
+  /** Without the section's own title (a panel that already has one). */
+  bare?: boolean;
 }) {
   const { t } = useTranslation();
   const groups = (useGroups().data ?? []) as Group[];
@@ -42,9 +45,11 @@ export function FormSettings({
     <div className="form-settings">
       {section !== "answers" && (
         <>
-          <span className="form-settings__title">
-            {t("database.form.whoCanAnswer")}
-          </span>
+          {!bare && (
+            <span className="form-settings__title">
+              {t("database.form.whoCanAnswer")}
+            </span>
+          )}
           <MenuRow
             label={t("database.form.everyoneInWorkspace")}
             selected={!view.audience || view.audience.kind === "workspace"}

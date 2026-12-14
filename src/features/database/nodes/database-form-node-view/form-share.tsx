@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Link } from "src/components/icons";
+import { ChevronLeft, Eye, EyeOff, Link, Users } from "src/components/icons";
 import {
   DEFAULT_CONFIGS,
   type DatabaseProperty,
   type FormView,
 } from "src/types";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import { Card } from "src/components/tiptap-ui-primitive/card";
+import {
+  Card,
+  CardGroupLabel,
+  CardHeader,
+} from "src/components/tiptap-ui-primitive/card";
 import {
   Popover,
   PopoverContent,
@@ -36,6 +40,7 @@ export function FormToolbarActions({ view }: { view: FormView }) {
   );
   const [previewing, setPreviewing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [panel, setPanel] = useState<"main" | "who">("main");
   const locked = !!attrs.locked;
 
   const properties = source?.properties ?? [];
@@ -61,6 +66,14 @@ export function FormToolbarActions({ view }: { view: FormView }) {
     void updatePropertiesAsync([...properties, respondent]);
   };
 
+  const audienceLabel = t(
+    view.audience?.kind === "link"
+      ? "database.form.anyoneWithLink"
+      : view.audience?.kind === "groups"
+        ? "database.form.someGroups"
+        : "database.form.everyoneInWorkspace",
+  );
+
   const url = source ? formUrl(source.id, view.id) : "";
   // The fill page reads the saved copy of the view: save it first.
   const saveView = () => registerViewsAsync([view]).catch(() => {});
@@ -76,7 +89,6 @@ export function FormToolbarActions({ view }: { view: FormView }) {
   return (
     <>
       <Button
-        variant="ghost"
         className="form-toolbar__button form-toolbar__preview"
         disabled={!source}
         onClick={async () => {
@@ -88,7 +100,13 @@ export function FormToolbarActions({ view }: { view: FormView }) {
         <span className="tiptap-button-text">{t("database.form.preview")}</span>
       </Button>
 
-      <Popover open={shareOpen} onOpenChange={setShareOpen}>
+      <Popover
+        open={shareOpen}
+        onOpenChange={(open) => {
+          setShareOpen(open);
+          if (!open) setPanel("main");
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             variant="primary"
@@ -102,38 +120,80 @@ export function FormToolbarActions({ view }: { view: FormView }) {
         </PopoverTrigger>
         <PopoverContent side="bottom" align="end" className="db-panel">
           <Card className="form-share">
-            {!locked && (
+            {panel === "who" ? (
               <>
-                <FormSettings view={view} db={db} section="who" />
-                <MenuRow
-                  label={t("database.form.anonymous")}
-                  toggle
-                  checked={anonymous}
-                  onToggle={() => setAnonymous(!anonymous)}
-                />
-                <span className="form-share__note">
-                  {anonymous
-                    ? t("database.form.anonymousOn")
-                    : t("database.form.anonymousOff")}
-                </span>
+                <CardHeader
+                  style={{ borderBottom: "none", alignItems: "center" }}
+                >
+                  <Button
+                    variant="ghost"
+                    aria-label={t("database.form.back")}
+                    onClick={() => setPanel("main")}
+                    style={{
+                      background: "transparent",
+                      paddingRight: 0,
+                      minWidth: "fit-content",
+                      width: "fit-content",
+                    }}
+                  >
+                    <ChevronLeft size={16} className="tiptap-button-icon" />
+                  </Button>
+                  <CardGroupLabel>
+                    <span className="tiptap-button-text">
+                      {t("database.form.whoCanFill")}
+                    </span>
+                  </CardGroupLabel>
+                </CardHeader>
+                <FormSettings view={view} db={db} section="who" bare />
+              </>
+            ) : (
+              <>
+                {!locked && (
+                  <>
+                    <MenuRow
+                      Icon={Users}
+                      label={t("database.form.whoCanFill")}
+                      sub={audienceLabel}
+                      navigable
+                      onClick={() => setPanel("who")}
+                    />
+                    <MenuRow
+                      Icon={EyeOff}
+                      label={t("database.form.anonymous")}
+                      toggle
+                      checked={anonymous}
+                      onToggle={() => setAnonymous(!anonymous)}
+                    />
+                    <span className="form-share__note">
+                      {anonymous
+                        ? t("database.form.anonymousOn")
+                        : t("database.form.anonymousOff")}
+                    </span>
+                  </>
+                )}
+                <div className="form-share__link">
+                  <input
+                    className="form-share__url"
+                    readOnly
+                    value={url}
+                    aria-label={t("database.form.formLink")}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onKeyDownCapture={(e) => e.stopPropagation()}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    className="form-share__copy"
+                    onClick={() => void copy()}
+                  >
+                    <Link className="tiptap-button-icon" size={14} />
+                    <span className="tiptap-button-text">
+                      {t("database.form.copyFormLink")}
+                    </span>
+                  </Button>
+                </div>
               </>
             )}
-            <div className="form-share__link">
-              <input
-                className="form-share__url"
-                readOnly
-                value={url}
-                aria-label={t("database.form.formLink")}
-                onFocus={(e) => e.currentTarget.select()}
-                onKeyDownCapture={(e) => e.stopPropagation()}
-              />
-              <Button variant="ghost" size="small" onClick={() => void copy()}>
-                <Link className="tiptap-button-icon" size={14} />
-                <span className="tiptap-button-text">
-                  {t("database.form.copyFormLink")}
-                </span>
-              </Button>
-            </div>
           </Card>
         </PopoverContent>
       </Popover>
