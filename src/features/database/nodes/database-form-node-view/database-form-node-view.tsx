@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { NodeViewContent } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import {
-  GripVertical,
   Image as ImageIcon,
   Lock,
   Plus,
@@ -52,6 +51,7 @@ import {
   isAnswerable,
   isTriggerType,
   triggerChoices,
+  formTypeKey,
 } from "../../forms/form-logic";
 import "../../forms/form.scss";
 import "./database-form-node-view.scss";
@@ -189,72 +189,6 @@ function DatabaseFormNodeViewImpl() {
     });
   };
 
-  // ── Drag and drop of the cards ────────────────────────────────────────
-  // A card is dragged by its grip (the browser's own drag and drop); the
-  // line shows where it will land. The editor must not see these events: it
-  // would take a drop for text, and a drag start for a drag of the whole
-  // database.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const dragId = useRef<ID | null>(null);
-  const dropAt = useRef<{ id: ID | null } | null>(null);
-  const clearLine = () =>
-    rootRef.current
-      ?.querySelectorAll(".is-drop-before, .is-drop-after")
-      .forEach((el) => el.classList.remove("is-drop-before", "is-drop-after"));
-  const dropTarget = (y: number) => {
-    const root = rootRef.current;
-    if (!root) return null;
-    const cards = [
-      ...root.querySelectorAll<HTMLElement>(".db-form__question"),
-    ].filter((el) => el.dataset.questionId !== dragId.current);
-    const next = cards.find((el) => {
-      const r = el.getBoundingClientRect();
-      return y < r.top + r.height / 2;
-    });
-    return { cards, next };
-  };
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || locked) return;
-    const over = (e: DragEvent) => {
-      if (!dragId.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const t = dropTarget(e.clientY);
-      if (!t) return;
-      clearLine();
-      if (t.next) t.next.classList.add("is-drop-before");
-      else t.cards[t.cards.length - 1]?.classList.add("is-drop-after");
-      dropAt.current = { id: t.next?.dataset.questionId ?? null };
-    };
-    const drop = (e: DragEvent) => {
-      const id = dragId.current;
-      if (!id) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const at = dropAt.current;
-      dragId.current = null;
-      dropAt.current = null;
-      clearLine();
-      if (!at) return;
-      const list = [...(latest.current.questions ?? [])];
-      const from = list.findIndex((q) => q.propertyId === id);
-      if (from < 0) return;
-      const [q] = list.splice(from, 1);
-      const to = at.id ? list.findIndex((x) => x.propertyId === at.id) : -1;
-      list.splice(to < 0 ? list.length : to, 0, q);
-      patch({ questions: sanitize(list) });
-    };
-    // The capture phase: before the editor's own listeners.
-    root.addEventListener("dragover", over, true);
-    root.addEventListener("drop", drop, true);
-    return () => {
-      root.removeEventListener("dragover", over, true);
-      root.removeEventListener("drop", drop, true);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locked]);
-
   const cover = view.cover ?? NO_COVER;
   const setCover = (next: Partial<PageCover>) =>
     patch({ cover: { ...cover, ...next } });
@@ -289,7 +223,6 @@ function DatabaseFormNodeViewImpl() {
     <div
       className="db-form"
       contentEditable={false}
-      ref={rootRef}
     >
       <div className="db-form__main">
         <div className="db-form__head">
@@ -500,49 +433,11 @@ function DatabaseFormNodeViewImpl() {
                 <div
                   key={q.propertyId}
                   className="db-form__card db-form__question"
-                  data-question-id={q.propertyId}
                   tabIndex={-1}
                 >
                   {(
                     <>
                       <div className="db-form__question-top">
-                        {!locked && (
-                          <span
-                            className="db-form__grip"
-                            draggable
-                            role="button"
-                            aria-label={t("database.form.drag")}
-                            title={t("database.form.drag")}
-                            ref={(el) => {
-                              // The editor must not take this drag for one of
-                              // the database block.
-                              el?.addEventListener(
-                                "dragstart",
-                                (e) => e.stopPropagation(),
-                                { once: false },
-                              );
-                            }}
-                            onDragStart={(e) => {
-                              dragId.current = q.propertyId;
-                              e.dataTransfer.effectAllowed = "move";
-                              e.dataTransfer.setData(
-                                "text/plain",
-                                q.propertyId,
-                              );
-                              const card = e.currentTarget.closest<HTMLElement>(
-                                ".db-form__question",
-                              );
-                              if (card) e.dataTransfer.setDragImage(card, 16, 16);
-                            }}
-                            onDragEnd={() => {
-                              dragId.current = null;
-                              dropAt.current = null;
-                              clearLine();
-                            }}
-                          >
-                            <GripVertical size={16} aria-hidden />
-                          </span>
-                        )}
                         <input
                           key={`label-${property.id}`}
                           className="db-form__question-name"
@@ -564,9 +459,7 @@ function DatabaseFormNodeViewImpl() {
                             name={PROPERTY_TYPE_ICONS[property.config.type]}
                             size={16}
                           />
-                          {PROPERTY_TYPE_META.find(
-                            (m) => m.type === property.config.type,
-                          )?.label ?? property.config.type}
+                          {t(formTypeKey(property.config.type))}
                         </span>
                         {!locked && (
                           <span className="db-form__question-actions">
@@ -806,8 +699,7 @@ function DatabaseFormNodeViewImpl() {
                         className="tiptap-button-icon"
                       />
                       <span className="tiptap-button-text">
-                        {PROPERTY_TYPE_META.find((m) => m.type === type)?.label ??
-                          type}
+                        {t(formTypeKey(type))}
                       </span>
                     </Button>
                   ))}

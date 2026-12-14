@@ -28,6 +28,12 @@ export const ANSWERABLE_TYPES: PropertyType[] = [
   "files",
 ];
 
+/** What a form calls each type of question (the property keeps its type;
+ *  a text property is asked as a "Question", a select as a "Single choice").
+ *  The translation key. */
+export const formTypeKey = (type: PropertyType) =>
+  `database.form.types.${ANSWERABLE_TYPES.includes(type) ? type : "other"}`;
+
 export const isAnswerable = (type: PropertyType) =>
   ANSWERABLE_TYPES.includes(type);
 

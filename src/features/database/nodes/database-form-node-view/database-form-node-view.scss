@@ -32,14 +32,6 @@
     display: none;
   }
 
-  // Where a dragged question will land.
-  &__question.is-drop-before {
-    box-shadow: 0 -4px 0 -1px var(--tt-brand-color-500, #2383e2);
-  }
-  &__question.is-drop-after {
-    box-shadow: 0 4px 0 -1px var(--tt-brand-color-500, #2383e2);
-  }
-
   // The questions: one centred column.
   &__main {
     flex: 999 1 420px;
@@ -206,19 +198,7 @@
     }
   }
 
-  // The drag handle and the line that says how many choices to pick.
-  &__grip {
-    flex: none;
-    cursor: grab;
-    opacity: 0;
-    transition: opacity 120ms ease;
-  }
-
-  &__question:hover &__grip,
-  &__question:focus-within &__grip {
-    opacity: 1;
-  }
-
+  // The line that says how many choices to pick.
   &__hint {
     margin: -4px 0 0;
     font-size: 14px;
