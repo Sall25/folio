@@ -6,7 +6,7 @@ Thanks for wanting to help. Folio is a small project, mostly built by one person
 
 - **Small fix** (a typo, a clear bug): open a pull request directly.
 - **Anything bigger** (a new feature, a change to how something works, a new dependency): open an issue first and describe what you'd like to do. It saves you from building something that doesn't fit.
-- [Where things stand](README.md#where-things-stand) in the README lists what's coming next. If you'd like to take one of those on, say so in an issue so nobody does it twice.
+- [Folio needs your help](README.md#folio-needs-your-help) in the README lists where help is most wanted. If you'd like to take one of those on, say so in an issue so nobody does it twice.
 
 ## Setting up
 
