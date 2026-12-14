@@ -679,6 +679,9 @@ export interface FormView extends BaseView {
   confirmation?: FormConfirmation;
   /** People told when someone answers (inbox, and email where they allow). */
   notify?: ID[];
+  /** The questions are nodes of the document (so the editor's grip and +
+   *  work on them); view.questions follows their order. */
+  questionNodes?: boolean;
 }
 
 /** What a form says after an answer. */

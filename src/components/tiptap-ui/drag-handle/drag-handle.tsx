@@ -18,6 +18,8 @@ import type { NormalizedNestedOptions } from "@tiptap/extension-drag-handle";
 import { createPortal } from "react-dom";
 import { recordSelection } from "src/features/database/utils/record-selection-store";
 import { RecordDragMenu } from "src/features/database/components/record-drag-menu";
+import { startQuestionDrag } from "src/features/database/nodes/database-form-question-node/form-question-drag";
+import { FormQuestionDragMenu } from "src/features/database/nodes/database-form-question-node/form-question-drag-menu";
 import type { DragStorage } from "src/features/database/extensions";
 import { Trans, useTranslation } from "react-i18next";
 import { insertBlockWithMenu } from "./insert-block";
@@ -62,6 +64,7 @@ const NODE_LABELS: Record<string, string> = {
   title: "Title",
   pageLink: "Page",
   databaseRecord: "Record",
+  formQuestion: "Question",
   callout: "Callout",
   ctaButton: "Button",
   container: "Container",
@@ -560,6 +563,22 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
             anchorRef={gripRef}
             onAction={onAction}
           />
+        ) : target === "Question" ? (
+          // A form question: its own small menu, like a record's.
+          <FormQuestionDragMenu
+            key={"question-drag-menu"}
+            read={() => {
+              const attrs = editor?.state.doc.nodeAt(posRef.current)?.attrs;
+              return attrs
+                ? {
+                    viewId: attrs.viewId as string | null,
+                    questionId: attrs.questionId as string | null,
+                  }
+                : null;
+            }}
+            anchorRef={gripRef}
+            onAction={onAction}
+          />
         ) : (
           createPortal(
             <DragHandleMenu
@@ -667,6 +686,13 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
             (editor.storage.boardDrag as DragStorage).draggingId = recordId;
             document.body.classList.add("db-row-dragging");
           }
+        }
+
+        // A form question: the form builder drops it (form-question-drag.ts).
+        if (targetRef.current === "Question") {
+          const attrs = editor.state.doc.nodeAt(posRef.current)?.attrs;
+          if (attrs?.viewId && attrs.questionId)
+            startQuestionDrag(attrs.viewId as string, attrs.questionId as string);
         }
 
         // On a block atom the library did not pick (see above): it dragged

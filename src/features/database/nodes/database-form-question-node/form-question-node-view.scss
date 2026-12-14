@@ -1,0 +1,6 @@
+// A form question in the document is only a place for its card. Outside the
+// form builder (the answers' table, say) it shows nothing; the builder
+// shows it again inside its own column (database-form-node-view.scss).
+.react-renderer.node-formQuestion {
+  display: none;
+}

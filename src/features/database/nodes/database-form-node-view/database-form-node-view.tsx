@@ -4,30 +4,17 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
+  useSyncExternalStore,
 } from "react";
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { NodeViewContent } from "@tiptap/react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/core";
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
+import { NodeViewContent, useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowDown,
   ArrowUp,
   Copy,
-  GripVertical,
   Image as ImageIcon,
   Lock,
   Plus,
@@ -61,6 +48,16 @@ import { useDatabaseContext } from "../../context/database-context";
 import { FormSettings } from "./form-settings";
 import { FormOptionsPopover } from "./form-options-popover";
 import { onNewQuestionRequest } from "./new-question-event";
+import {
+  getQuestionSlot,
+  questionSlotsVersion,
+  subscribeQuestionSlots,
+} from "../database-form-question-node/form-question-slots";
+import {
+  endQuestionDrag,
+  questionDrag,
+} from "../database-form-question-node/form-question-drag";
+import { onQuestionAction } from "../database-form-question-node/form-question-events";
 import { useDataSource } from "../../hooks/use-data-source";
 import { FormQuestionInput } from "../../forms/form-question-input";
 import { FormCoverBand, FormIcon } from "../../forms/form-cover";
@@ -89,56 +86,40 @@ const NEW_TYPES = ANSWERABLE_TYPES.filter((t) => t !== "title");
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 const keepKeys = { onKeyDownCapture: stop, onMouseDown: stop };
 
-// A question card that can be dragged by its handle.
-function SortableCard({
-  id,
-  disabled,
-  children,
-}: {
+interface QuestionNodeInfo {
   id: ID;
-  disabled: boolean;
-  children: (handle: ReactNode) => ReactNode;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id, disabled });
-  const { t } = useTranslation();
-  return (
-    <div
-      ref={setNodeRef}
-      className="db-form__card db-form__question"
-      tabIndex={-1}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.6 : undefined,
-        zIndex: isDragging ? 1 : undefined,
-      }}
-    >
-      {children(
-        disabled ? null : (
-          <Button
-            ref={setActivatorNodeRef}
-            variant="ghost"
-            size="small"
-            className="db-form__grip"
-            aria-label={t("database.form.drag")}
-            tooltip={t("database.form.drag")}
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical className="tiptap-button-icon" size={14} />
-          </Button>
-        ),
-      )}
-    </div>
-  );
+  pos: number;
+  end: number;
+}
+
+// This database's block in the document.
+function findDatabase(editor: Editor, databaseId: ID) {
+  let found: { node: PMNode; pos: number } | null = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (found) return false;
+    if (node.type.name === "database" && node.attrs.id === databaseId) {
+      found = { node, pos };
+      return false;
+    }
+    return true;
+  });
+  return found as { node: PMNode; pos: number } | null;
+}
+
+// The question nodes of one form view, in order.
+function questionNodes(
+  info: { node: PMNode; pos: number },
+  viewId: ID,
+): QuestionNodeInfo[] {
+  const out: QuestionNodeInfo[] = [];
+  let pos = info.pos + 1;
+  info.node.forEach((c) => {
+    if (c.type.name === "formQuestion" && c.attrs.viewId === viewId) {
+      out.push({ id: c.attrs.questionId as ID, pos, end: pos + c.nodeSize });
+    }
+    pos += c.nodeSize;
+  });
+  return out;
 }
 
 const NO_COVER: PageCover = {
@@ -156,7 +137,7 @@ const NO_COVER: PageCover = {
 // its settings in View options.
 function DatabaseFormNodeViewImpl() {
   const { t } = useTranslation();
-  const { db, source, title: dbTitle, attrs } = useDatabaseContext();
+  const { db, source, title: dbTitle, attrs, editor } = useDatabaseContext();
   const { updatePropertiesAsync } = useDataSource(source?.id);
   const [addOpen, setAddOpen] = useState(false);
   const [audienceOpen, setAudienceOpen] = useState(false);
@@ -209,38 +190,202 @@ function DatabaseFormNodeViewImpl() {
     setQuestions(
       questions.map((q) => (q.propertyId === propertyId ? { ...q, ...next } : q)),
     );
-  const move = (index: number, by: -1 | 1) => {
-    const next = [...questions];
-    const [q] = next.splice(index, 1);
-    next.splice(index + by, 0, q);
-    // A "show only if" can only follow an earlier question.
-    setQuestions(
-      next.map((x, i) =>
-        x.showIf &&
-        next.findIndex((y) => y.propertyId === x.showIf!.propertyId) >= i
-          ? { ...x, showIf: null }
-          : x,
-      ),
+  // A "show only if" can only follow an earlier question.
+  const sanitize = (list: FormQuestion[]) =>
+    list.map((x, i) =>
+      x.showIf &&
+      list.findIndex((y) => y.propertyId === x.showIf!.propertyId) >= i
+        ? { ...x, showIf: null }
+        : x,
     );
-  };
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+
+  // ── The questions are nodes of the document ───────────────────────────
+  // Each question is a formQuestion node in the database block, so the
+  // editor's grip, its + and drag and drop work on it. Their order and
+  // presence are the truth; view.questions follows them (the server builds
+  // the page people fill in from view.questions).
+  const slotsVersion = useSyncExternalStore(
+    subscribeQuestionSlots,
+    questionSlotsVersion,
   );
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-    const from = questions.findIndex((q) => q.propertyId === active.id);
-    const to = questions.findIndex((q) => q.propertyId === over.id);
-    if (from < 0 || to < 0) return;
-    const next = arrayMove(questions, from, to);
-    // A "show only if" can only follow an earlier question.
-    setQuestions(
-      next.map((x, i) =>
-        x.showIf &&
-        next.findIndex((y) => y.propertyId === x.showIf!.propertyId) >= i
-          ? { ...x, showIf: null }
-          : x,
-      ),
+  void slotsVersion;
+  const nodeKey = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const info = findDatabase(e, attrs.id);
+      return info ? questionNodes(info, view.id).map((n) => n.id).join("|") : "";
+    },
+  });
+  const nodeIds = useMemo(
+    () => [...new Set(nodeKey ? nodeKey.split("|") : [])],
+    [nodeKey],
+  );
+  const editable = editor.isEditable && !locked;
+  const asNodes = !!view.questionNodes && editable;
+
+  // The nodes of this form, as positions in the document.
+  const nodesNow = () => {
+    const info = findDatabase(editor, attrs.id);
+    return info ? questionNodes(info, view.id) : [];
+  };
+  const insertQuestionNodes = (ids: ID[], at?: number) => {
+    const info = findDatabase(editor, attrs.id);
+    if (!info) return;
+    // Never a second node for a question that has one.
+    const have = new Set(questionNodes(info, view.id).map((n) => n.id));
+    ids = ids.filter((id) => !have.has(id));
+    if (ids.length === 0) return;
+    const pos = at ?? info.pos + info.node.nodeSize - 1;
+    const nodes = ids.map((questionId) =>
+      editor.schema.nodes.formQuestion.create({ viewId: view.id, questionId }),
     );
+    editor.view.dispatch(editor.state.tr.insert(pos, Fragment.from(nodes)));
+  };
+  // A new question goes after (or before) another, or at the end.
+  const insertNear = (questionId: ID, near?: { id: ID; above: boolean }) => {
+    const target = near ? nodesNow().find((n) => n.id === near.id) : undefined;
+    const at = target ? (near!.above ? target.pos : target.end) : undefined;
+    insertQuestionNodes([questionId], at);
+  };
+
+  // First time (or a copy that lost its nodes): one node per question.
+  useEffect(() => {
+    if (!editable) return;
+    if (view.questionNodes && nodeIds.length > 0) return;
+    if (questions.length === 0) {
+      if (!view.questionNodes) patch({ questionNodes: true });
+      return;
+    }
+    if (nodeIds.length > 0) return;
+    insertQuestionNodes(questions.map((q) => q.propertyId));
+    if (!view.questionNodes) patch({ questionNodes: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable, view.questionNodes, nodeIds.length, questions.length]);
+
+  // The nodes changed (a drag, a delete, an undo, someone else's edit):
+  // view.questions follows their order.
+  useEffect(() => {
+    if (!asNodes || nodeIds.length === 0) return;
+    const known = nodeIds.filter((id) => byId.has(id));
+    const current = latest.current.questions ?? [];
+    if (
+      known.length === current.length &&
+      known.every((id, i) => current[i]?.propertyId === id)
+    )
+      return;
+    const byQ = new Map(current.map((q) => [q.propertyId, q]));
+    patch({
+      questions: sanitize(known.map((id) => byQ.get(id) ?? { propertyId: id })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asNodes, nodeKey, byId]);
+
+  // Copies of a question's node (a double insert, a drop that copied it)
+  // are removed, last first.
+  useEffect(() => {
+    if (!asNodes) return;
+    const nodes = nodesNow();
+    const seen = new Set<ID>();
+    const extra = nodes.filter((n) => (seen.has(n.id) ? true : !seen.add(n.id)));
+    if (extra.length === 0) return;
+    const tr = editor.state.tr;
+    extra.reverse().forEach((n) => tr.delete(n.pos, n.end));
+    editor.view.dispatch(tr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asNodes, nodeKey]);
+
+  // A question dragged by the editor's grip drops where the pointer is
+  // among the cards.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!asNodes) return;
+    const cards = () => {
+      const root = rootRef.current;
+      if (!root || questionDrag.viewId !== view.id) return null;
+      const dragged = questionDrag.questionId;
+      return [...root.querySelectorAll<HTMLElement>(".db-form__slot")]
+        .filter((el) => el.dataset.questionId !== dragged)
+        .map((el) => ({ el, id: el.dataset.questionId as ID }));
+    };
+    const target = (y: number) => {
+      const list = cards();
+      if (!list) return null;
+      const next = list.find(({ el }) => {
+        const r = el.getBoundingClientRect();
+        return y < r.top + r.height / 2;
+      });
+      return { list, beforeId: next?.id ?? null };
+    };
+    const clear = () =>
+      rootRef.current
+        ?.querySelectorAll(".is-drop-before, .is-drop-after")
+        .forEach((el) => el.classList.remove("is-drop-before", "is-drop-after"));
+    const over = (e: DragEvent) => {
+      const t = target(e.clientY);
+      if (!t) return;
+      e.preventDefault();
+      clear();
+      const at = t.list.find((c) => c.id === t.beforeId);
+      if (at) at.el.classList.add("is-drop-before");
+      else t.list[t.list.length - 1]?.el.classList.add("is-drop-after");
+    };
+    const drop = (e: DragEvent) => {
+      const t = target(e.clientY);
+      const id = questionDrag.questionId;
+      if (!t || !id) return;
+      // ProseMirror must not drop (copy) the node itself.
+      e.preventDefault();
+      e.stopPropagation();
+      clear();
+      endQuestionDrag();
+      const nodes = nodesNow();
+      const moved = nodes.find((n) => n.id === id);
+      const node = moved ? editor.state.doc.nodeAt(moved.pos) : null;
+      if (!moved || !node) return;
+      const before = t.beforeId ? nodes.find((n) => n.id === t.beforeId) : null;
+      const at = before ? before.pos : nodes[nodes.length - 1].end;
+      if (at === moved.pos || at === moved.end) return;
+      const tr = editor.state.tr;
+      if (at > moved.pos) tr.insert(at, node).delete(moved.pos, moved.end);
+      else tr.delete(moved.pos, moved.end).insert(at, node);
+      editor.view.dispatch(tr);
+    };
+    const end = () => {
+      clear();
+      endQuestionDrag();
+    };
+    window.addEventListener("dragover", over, true);
+    window.addEventListener("drop", drop, true);
+    window.addEventListener("dragend", end, true);
+    return () => {
+      window.removeEventListener("dragover", over, true);
+      window.removeEventListener("drop", drop, true);
+      window.removeEventListener("dragend", end, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asNodes, view.id, attrs.id]);
+
+  const move = (index: number, by: -1 | 1) => {
+    if (!asNodes) {
+      const next = [...questions];
+      const [q] = next.splice(index, 1);
+      next.splice(index + by, 0, q);
+      setQuestions(sanitize(next));
+      return;
+    }
+    const nodes = nodesNow();
+    const a = nodes[index];
+    const b = nodes[index + by];
+    if (!a || !b) return;
+    const tr = editor.state.tr;
+    const moved = editor.state.doc.nodeAt(a.pos);
+    if (!moved) return;
+    if (by === 1) {
+      tr.insert(b.end, moved).delete(a.pos, a.end);
+    } else {
+      tr.delete(a.pos, a.end).insert(b.pos, moved);
+    }
+    editor.view.dispatch(tr);
   };
   // A copy of the question, with a property of its own right after it.
   const duplicate = async (index: number) => {
@@ -256,8 +401,9 @@ function DatabaseFormNodeViewImpl() {
     const next = [...questions];
     next.splice(index + 1, 0, { ...structuredClone(q), propertyId: copy.id });
     setQuestions(next);
+    if (asNodes) insertNear(copy.id, { id: q.propertyId, above: false });
   };
-  const remove = (propertyId: ID) =>
+  const remove = (propertyId: ID) => {
     setQuestions(
       questions
         .filter((q) => q.propertyId !== propertyId)
@@ -265,12 +411,19 @@ function DatabaseFormNodeViewImpl() {
           q.showIf?.propertyId === propertyId ? { ...q, showIf: null } : q,
         ),
     );
+    const node = nodesNow().find((n) => n.id === propertyId);
+    if (node) editor.view.dispatch(editor.state.tr.delete(node.pos, node.end));
+  };
 
   const addExisting = (propertyId: ID) => {
     setQuestions([...questions, { propertyId }]);
+    if (asNodes) insertNear(propertyId);
     setAddOpen(false);
   };
-  const addNew = async (type: PropertyType) => {
+  const addNew = async (
+    type: PropertyType,
+    near?: { id: ID; above: boolean },
+  ) => {
     setAddOpen(false);
     const property: DatabaseProperty = {
       id: crypto.randomUUID(),
@@ -279,8 +432,33 @@ function DatabaseFormNodeViewImpl() {
       width: 160,
     };
     await updatePropertiesAsync([...properties, property]);
-    patch({ questions: [...questions, { propertyId: property.id }] });
+    const list = [...(latest.current.questions ?? [])];
+    const at = near ? list.findIndex((q) => q.propertyId === near.id) : -1;
+    list.splice(at < 0 ? list.length : at + (near!.above ? 0 : 1), 0, {
+      propertyId: property.id,
+    });
+    patch({ questions: list });
+    if (asNodes) insertNear(property.id, near);
   };
+
+  // The grip's menu and the + beside it, which live outside this tree.
+  const actionRef = useRef<(a: Parameters<Parameters<typeof onQuestionAction>[1]>[0]) => void>(
+    () => {},
+  );
+  useEffect(() => {
+    actionRef.current = (a) => {
+    const index = questions.findIndex((q) => q.propertyId === a.questionId);
+    if (a.kind === "duplicate" && index >= 0) void duplicate(index);
+    else if (a.kind === "delete") remove(a.questionId);
+    else if (a.kind === "insert")
+      void addNew("text", { id: a.questionId, above: a.above });
+  };
+  });
+
+  useEffect(
+    () => onQuestionAction(view.id, (a) => actionRef.current(a)),
+    [view.id],
+  );
 
   const cover = view.cover ?? NO_COVER;
   const setCover = (next: Partial<PageCover>) =>
@@ -313,7 +491,7 @@ function DatabaseFormNodeViewImpl() {
   );
 
   return (
-    <div className="db-form" contentEditable={false}>
+    <div className="db-form" contentEditable={false} ref={rootRef}>
       <div className="db-form__main">
         <div className="db-form__head">
           {hasCover(view.cover) && (
@@ -506,15 +684,11 @@ function DatabaseFormNodeViewImpl() {
           )}
         </div>
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-        >
-          <SortableContext
-            items={questions.map((q) => q.propertyId)}
-            strategy={verticalListSortingStrategy}
-          >
+        {/* The question nodes, whose slots the cards below are drawn into. */}
+        <NodeViewContent as="div" className="db-form__questions" />
+        {(() => {
+          return (
+            <>
             {questions.map((q, index) => {
               const property = byId.get(q.propertyId)!;
               const triggers = questions
@@ -528,16 +702,15 @@ function DatabaseFormNodeViewImpl() {
                 ? byId.get(q.showIf.propertyId)
                 : undefined;
               const hint = choiceHint(q, property);
-              return (
-                <SortableCard
+              const card = (
+                <div
                   key={q.propertyId}
-                  id={q.propertyId}
-                  disabled={locked}
+                  className="db-form__card db-form__question"
+                  tabIndex={-1}
                 >
-                  {(handle) => (
+                  {(
                     <>
                       <div className="db-form__question-top">
-                        {handle}
                         <input
                           key={`label-${property.id}`}
                           className="db-form__question-name"
@@ -791,11 +964,15 @@ function DatabaseFormNodeViewImpl() {
                       )}
                     </>
                   )}
-                </SortableCard>
+                </div>
               );
+              if (!asNodes) return card;
+              const slot = getQuestionSlot(view.id, q.propertyId);
+              return slot ? createPortal(card, slot, q.propertyId) : null;
             })}
-          </SortableContext>
-        </DndContext>
+            </>
+          );
+        })()}
 
         {!locked && (
           <Popover open={addOpen} onOpenChange={setAddOpen}>
@@ -859,8 +1036,6 @@ function DatabaseFormNodeViewImpl() {
       </div>
 
 
-      {/* The rows stay in the document; a form shows none of them. */}
-      <NodeViewContent as="div" className="db-form__rows" />
     </div>
   );
 }

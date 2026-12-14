@@ -28,7 +28,31 @@
     font-size: 14px;
   }
 
-  &__rows {
+  // The question nodes: each is only a place for its card (drawn by the
+  // builder), and the answers' rows in the same block stay hidden.
+  &__questions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .react-renderer.node-databaseRecord {
+      display: none;
+    }
+  }
+
+  &__questions .react-renderer.node-formQuestion {
+    display: block;
+  }
+
+  // Where a dragged question will land.
+  &__slot.is-drop-before {
+    box-shadow: 0 -4px 0 -1px var(--tt-brand-color-500, #2383e2);
+  }
+  &__slot.is-drop-after {
+    box-shadow: 0 4px 0 -1px var(--tt-brand-color-500, #2383e2);
+  }
+
+  &__slot:empty {
     display: none;
   }
 

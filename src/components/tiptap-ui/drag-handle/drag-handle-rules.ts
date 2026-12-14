@@ -88,6 +88,9 @@ export function basePenalty(
     return -800;
   }
 
+  // A form's question card is grabbed as itself, as a row is.
+  if (name === "formQuestion") return -800;
+
   // A database over whatever it sits in.
   if (name === "database") return -250;
 

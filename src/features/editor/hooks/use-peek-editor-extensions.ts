@@ -41,6 +41,7 @@ import { handleImageUpload, MAX_FILE_SIZE } from "src/lib/tiptap-utils";
 import {
   DatabaseCellNode,
   DatabaseRecordNode,
+  FormQuestionNode,
   DatabaseNode,
 } from "src/features/database/nodes/database-node/database-node";
 import { AudioExtension } from "src/components/tiptap-node/audio-node";
@@ -116,6 +117,7 @@ export function usePeekEditorExtensions(onNavigate?: (pageId: ID) => void) {
       }),
       DatabaseCellNode,
       DatabaseRecordNode,
+      FormQuestionNode,
       DatabaseNode,
       Containment,
       CalloutExtension,
