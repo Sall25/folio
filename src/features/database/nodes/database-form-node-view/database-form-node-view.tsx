@@ -53,7 +53,7 @@ import {
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useDatabaseContext } from "../../context/database-context";
 import { FormSettings } from "./form-settings";
-import { FormOptionsPopover } from "./form-options-popover";
+import { FormChoiceList } from "./form-choice-list";
 import { onNewQuestionRequest } from "./new-question-event";
 import { FormQuestionOptions } from "./form-question-options";
 import { useDataSource } from "../../hooks/use-data-source";
@@ -632,7 +632,23 @@ function DatabaseFormNodeViewImpl() {
                           })}
                         </p>
                       )}
-                      {/* What people answer in: a preview, not a field to fill. */}
+                      {/* A choice question's choices are edited here, in
+                          place; the others show what people answer in: a
+                          preview, not a field to fill. */}
+                      {property.config.type === "select" ||
+                      property.config.type === "multi_select" ? (
+                        <FormChoiceList
+                          property={property}
+                          disabled={locked}
+                          onChange={(next) =>
+                            void updatePropertiesAsync(
+                              properties.map((p) =>
+                                p.id === next.id ? next : p,
+                              ),
+                            )
+                          }
+                        />
+                      ) : (
                       <div
                         className="db-form__preview"
                         title={t("database.form.previewHint")}
@@ -647,6 +663,7 @@ function DatabaseFormNodeViewImpl() {
                           long={q.long}
                         />
                       </div>
+                      )}
                       {!locked &&
                         (property.config.type === "select" ||
                           property.config.type === "multi_select") && (
@@ -661,22 +678,6 @@ function DatabaseFormNodeViewImpl() {
                           </button>
                         )}
 
-                      {!locked && (
-                        <div className="db-form__question-bottom">
-
-                          <FormOptionsPopover
-                            property={property}
-                            onChange={(next) =>
-                              void updatePropertiesAsync(
-                                properties.map((p) =>
-                                  p.id === next.id ? next : p,
-                                ),
-                              )
-                            }
-                          />
-
-                        </div>
-                      )}
 
                     </>
                   )}

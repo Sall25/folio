@@ -367,6 +367,66 @@
     }
   }
 
+  // The choices of a choice question, edited in place.
+  &__choices {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+  }
+
+  &__option-mark {
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--tt-border-color);
+    border-radius: 999px;
+
+    &.is-multi {
+      border-radius: 5px;
+    }
+  }
+
+  &__option-input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    margin-left: -8px;
+    border: 1px solid transparent;
+    border-radius: var(--tt-radius-sm, 6px);
+    background: transparent;
+    color: var(--tt-text-primary);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+    cursor: text;
+
+    &:hover {
+      border-color: var(--tt-border-color);
+    }
+    &:focus {
+      border-color: var(--tt-brand-color-500);
+    }
+  }
+
+  &__option-remove {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__option:hover &__option-remove,
+  &__option:focus-within &__option-remove {
+    opacity: 1;
+  }
+
   &__add-option {
     align-self: flex-start;
     display: inline-flex;

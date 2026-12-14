@@ -1922,6 +1922,8 @@
         "limit": "Limiter les choix",
         "propertyNote": "La propriété est la colonne que cette question remplit dans le tableau."
       },
+      "option": "Choix",
+      "removeOption": "Retirer le choix",
       "questionMenu": "Menu de la question",
       "copySuffix": "copie",
       "duplicate": "Dupliquer la question",

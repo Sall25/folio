@@ -1922,6 +1922,8 @@
         "limit": "Limit choices",
         "propertyNote": "The property is the column this question fills in the table."
       },
+      "option": "Choice",
+      "removeOption": "Remove choice",
       "questionMenu": "Question menu",
       "copySuffix": "copy",
       "duplicate": "Duplicate question",
