@@ -71,7 +71,7 @@
     padding: 18px 22px;
     border: 1px solid var(--tt-border-color);
     border-radius: 14px;
-    background: var(--tt-bg-color);
+    background: transparent;
     outline: none;
     transition: border-color 120ms ease;
 
@@ -378,14 +378,14 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 36px;
+    min-height: 40px;
   }
 
   &__option-mark {
     flex: none;
     box-sizing: border-box;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border: 1.5px solid var(--tt-border-color);
     border-radius: 999px;
 
@@ -405,7 +405,7 @@
     background: transparent;
     color: var(--tt-text-primary);
     font: inherit;
-    font-size: 15px;
+    font-size: 17px;
     outline: none;
     cursor: text;
 
@@ -438,7 +438,7 @@
     background: none;
     color: var(--tt-text-secondary);
     font: inherit;
-    font-size: 15px;
+    font-size: 17px;
     cursor: pointer;
 
     &:hover {
