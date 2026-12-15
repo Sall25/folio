@@ -2753,5 +2753,37 @@
   "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here.",
   "backlinks.count_one": "{{count}} backlink",
   "backlinks.count_other": "{{count}} backlinks",
-  "backlinks.title": "Linked to this page"
+  "backlinks.title": "Linked to this page",
+  "automation": {
+    "namePlaceholder": "Button name",
+    "done": "Done",
+    "whenClicked": "When button is clicked",
+    "addStep": "Add a step",
+    "addAnother": "Add another step",
+    "stepOptions": "Step options",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "duplicate": "Duplicate",
+    "deleteStep": "Delete step",
+    "blocksPlaceholder": "Type / for blocks to insert…",
+    "confirmDefault": "Are you sure you want to continue?",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "ran": "Button automation ran successfully",
+    "steps": {
+      "insert": "Insert blocks",
+      "confirm": "Show confirmation",
+      "open": "Open page"
+    },
+    "position": {
+      "below": "Below button",
+      "above": "Above button",
+      "pageEnd": "End of page"
+    },
+    "mode": {
+      "page": "Full page",
+      "side": "Side peek",
+      "center": "Center peek"
+    }
+  }
 }

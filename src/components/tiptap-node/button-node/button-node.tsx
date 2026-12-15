@@ -4,7 +4,14 @@ import {
   NodeViewWrapper,
   type NodeViewProps,
 } from "@tiptap/react";
-import { useState, useContext, type CSSProperties, type Ref } from "react";
+import {
+  useRef,
+  useState,
+  useContext,
+  type CSSProperties,
+  type Ref,
+} from "react";
+import { useTranslation } from "react-i18next";
 import { Settings2 } from "src/components/icons";
 import {
   Popover,
@@ -12,7 +19,22 @@ import {
   PopoverPortal,
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
-import { LinkPicker } from "src/components/tiptap-ui/link-picker/link-picker";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Card } from "src/components/tiptap-ui-primitive/card";
+import { Input } from "src/components/tiptap-ui-primitive/input";
+import { useToast } from "src/features/shell/toast";
+import { ConfirmDialog } from "src/features/shell/confirm-dialog/confirm-dialog";
+import { usePageViewActions } from "src/features/pages/context/page-view-context";
+import { insertBlocks, insertionPoint } from "./automation/insert-blocks";
+import { runSteps, type RunEnv } from "./automation/run-steps";
+import { StepEditor } from "./automation/step-editor";
+import {
+  isRunnable,
+  isUrl,
+  newStep,
+  stepsOf,
+  type ButtonStep,
+} from "./automation/steps";
 import { useEditorEditable } from "./use-editor-editable";
 import { useOptionalActivePage } from "src/features/pages/context/active-page-context";
 import { ResizableNodeProvider } from "src/components/tiptap-node/resizable-node";
@@ -107,30 +129,106 @@ function ButtonBody({
   );
 }
 
-function ButtonView({ node, editor, updateAttributes }: NodeViewProps) {
+function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
   const { href, label, width } = node.attrs as {
     href: string | null;
     label: string;
     width: number | null;
   };
+  const steps = stepsOf(node.attrs.steps);
   const editable = useEditorEditable(editor);
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
+  const { show } = useToast();
+  const { setTarget } = usePageViewActions();
   // Optional: the node also renders on the landing, outside the app's providers.
   const { setActivePageId } = useOptionalActivePage();
+  const [asking, setAsking] = useState<{
+    message: string;
+    answer: (yes: boolean) => void;
+  } | null>(null);
+  const running = useRef(false);
 
-  const navigate = () => {
-    if (!href) return;
-    if (/^https?:\/\//i.test(href)) {
-      window.open(href, "_blank", "noopener,noreferrer");
+  const openTarget: RunEnv["open"] = (target, mode) => {
+    if (isUrl(target)) {
+      window.open(target, "_blank", "noopener,noreferrer");
+    } else if (mode === "page") {
+      setTarget(undefined);
+      setActivePageId(target);
     } else {
-      setActivePageId(href);
+      setTarget({
+        pageId: target,
+        view: mode === "center" ? "Center" : "Peek",
+      });
     }
   };
 
-  // configured button follows its link; an unconfigured one opens settings.
+  const run = async () => {
+    if (running.current) return;
+    running.current = true;
+    try {
+      const pos = getPos();
+      const result = await runSteps(steps, {
+        editable: editor.isEditable && pos != null,
+        confirm: (message) =>
+          new Promise<boolean>((resolve) =>
+            setAsking({
+              message: message.trim() || t("automation.confirmDefault"),
+              answer: resolve,
+            }),
+          ),
+        // The button may have moved while a confirmation was open.
+        insert: (position, blocks) => {
+          const at = getPos();
+          return insertBlocks(
+            editor,
+            at == null
+              ? editor.state.doc.content.size
+              : insertionPoint(editor, at, node.nodeSize, position),
+            blocks,
+          );
+        },
+        open: openTarget,
+      });
+      if (result.completed)
+        show(
+          t("automation.ran"),
+          "success",
+          result.undo
+            ? { label: t("trash.undo"), onClick: result.undo }
+            : undefined,
+        );
+    } finally {
+      running.current = false;
+    }
+  };
+
+  const navigate = () => {
+    if (!href) return;
+    openTarget(href, "page");
+  };
+
+  // The configuration: its steps. A button that only had a link gets it
+  // as an "Open page" step, so there's one thing to edit.
+  const setOpenConfig = (next: boolean) => {
+    if (next && steps.length === 0 && href) {
+      updateAttributes({
+        steps: [{ ...newStep("open"), target: href }],
+        href: null,
+      });
+    }
+    setOpen(next);
+  };
+
+  // A configured button runs its steps (or follows its link); an
+  // unconfigured one opens its settings.
   const handleClick = () => {
+    if (steps.some(isRunnable)) {
+      void run();
+      return;
+    }
     if (editable && !href) {
-      setOpen(true);
+      setOpenConfig(true);
       return;
     }
     navigate();
@@ -151,10 +249,25 @@ function ButtonView({ node, editor, updateAttributes }: NodeViewProps) {
           label={label}
           width={width}
           editable={false}
-          onActivate={navigate}
+          onActivate={handleClick}
           backgroundColor={node.attrs.backgroundColor ?? undefined}
           justifyContent={node.attrs.nodeAlign ?? undefined}
           color={node.attrs.color ?? undefined}
+        />
+        <ConfirmDialog
+          open={!!asking}
+          message={asking?.message ?? ""}
+          confirmLabel={t("automation.continue")}
+          cancelLabel={t("automation.cancel")}
+          destructive={false}
+          onCancel={() => {
+            asking?.answer(false);
+            setAsking(null);
+          }}
+          onConfirm={() => {
+            asking?.answer(true);
+            setAsking(null);
+          }}
         />
       </NodeViewWrapper>
     );
@@ -193,7 +306,7 @@ function ButtonView({ node, editor, updateAttributes }: NodeViewProps) {
         />
       </ResizableNodeProvider>
 
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={setOpenConfig}>
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -206,36 +319,52 @@ function ButtonView({ node, editor, updateAttributes }: NodeViewProps) {
           </button>
         </PopoverTrigger>
         <PopoverPortal container={document.getElementById("root")}>
-          <PopoverContent style={{ position: "fixed", zIndex: 999 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ padding: "10px 10px 0" }}>
-                <input
-                  placeholder="Button label"
+          <PopoverContent
+            className="folio-button__pop"
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            onOpenAutoFocus={(e) => e.preventDefault()}
+          >
+            <Card className="folio-button__config">
+              <div className="folio-button__config-name">
+                <Input
+                  placeholder={t("automation.namePlaceholder")}
                   value={label}
                   autoFocus
                   onChange={(e) => updateAttributes({ label: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "6px 8px",
-                    border: "1px solid var(--tt-border-color)",
-                    borderRadius: 6,
-                    fontSize: 13,
-                    outline: "none",
-                    background: "transparent",
-                    color: "var(--tt-text-primary)",
-                    boxSizing: "border-box",
-                  }}
                 />
+                <Button variant="primary" onClick={() => setOpen(false)}>
+                  <span className="tiptap-button-text">
+                    {t("automation.done")}
+                  </span>
+                </Button>
               </div>
-
-              <LinkPicker
-                href={href ?? null}
-                onChange={(h) => updateAttributes({ href: h })}
+              <StepEditor
+                steps={steps}
+                onChange={(next: ButtonStep[]) =>
+                  updateAttributes({ steps: next.length ? next : null })
+                }
               />
-            </div>
+            </Card>
           </PopoverContent>
         </PopoverPortal>
       </Popover>
+      <ConfirmDialog
+        open={!!asking}
+        message={asking?.message ?? ""}
+        confirmLabel={t("automation.continue")}
+        cancelLabel={t("automation.cancel")}
+        destructive={false}
+        onCancel={() => {
+          asking?.answer(false);
+          setAsking(null);
+        }}
+        onConfirm={() => {
+          asking?.answer(true);
+          setAsking(null);
+        }}
+      />
     </NodeViewWrapper>
   );
 }
@@ -253,6 +382,20 @@ export const ButtonNode = Node.create({
       label: { default: "Button" },
       href: { default: null },
       width: { default: null },
+      // What the button does when clicked (automation/steps.ts), as JSON.
+      steps: {
+        default: null,
+        parseHTML: (el) => {
+          try {
+            const raw = el.getAttribute("data-steps");
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (attrs) =>
+          attrs.steps ? { "data-steps": JSON.stringify(attrs.steps) } : {},
+      },
     };
   },
 
