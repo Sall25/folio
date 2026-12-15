@@ -21,6 +21,7 @@ import {
   type SavedContent,
 } from "src/lib/pages-content-cache";
 import { withLocalPages } from "src/lib/local-pages";
+import { applyPendingRemovals } from "src/lib/pending-page-removals";
 
 // ─── the ONE base query — everything below is a lens over this ──────────────
 // The workspace id stays in the query key even though fetchPages no longer
@@ -42,7 +43,7 @@ function pagesListQuery(qc: QueryClient, workspaceId: string) {
         const content = before.get(p.id);
         return content === undefined ? p : { ...p, content };
       });
-      return withLocalPages(light, workspaceId);
+      return applyPendingRemovals(withLocalPages(light, workspaceId));
     },
   };
 }

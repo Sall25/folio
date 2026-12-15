@@ -17,6 +17,7 @@ import {
   setCachedDeletedAt,
   type DeletedAtSnapshot,
 } from "src/lib/page-trash-cache";
+import { holdTrashed, releaseTrashed } from "src/lib/pending-page-removals";
 import { pageWritesScope } from "./use-patch-page";
 import { RETRY_DELAY_MS, retryWhenOffline } from "src/lib/connectivity";
 import { useRestorePage } from "./use-trash";
@@ -66,21 +67,29 @@ export function trashPageMutationOptions(
     meta: { suppressErrorToast: false }, // network failures still toast via global handler
     onMutate: async (vars: TrashPageVars) => {
       await qc.cancelQueries({ queryKey: ["pages"] });
-      const before = setCachedDeletedAt(
-        qc,
-        vars.ids ?? [vars.pageId],
-        Date.now(),
-      );
+      const ids = vars.ids ?? [vars.pageId];
+      const at = Date.now();
+      const before = setCachedDeletedAt(qc, ids, at);
+      // A refetch before the server has it must not bring the page back.
+      holdTrashed(ids, at);
       onTrashed?.(vars);
       return { before };
     },
-    onError: (_error, _vars, ctx?: { before: DeletedAtSnapshot }) => {
+    onError: (_error, vars, ctx?: { before: DeletedAtSnapshot }) => {
+      releaseTrashed(vars.ids ?? [vars.pageId]);
       if (ctx) restoreDeletedAt(qc, ctx.before);
     },
-    onSettled: () => {
-      if (qc.isMutating({ mutationKey: ["pages"] }) > 1) return;
-      void qc.invalidateQueries({ queryKey: ["pages"] });
-      void qc.invalidateQueries({ queryKey: ["trashed-pages"] });
+    onSettled: (_data, _error, vars) => {
+      const ids = vars.ids ?? [vars.pageId];
+      if (qc.isMutating({ mutationKey: ["pages"] }) > 1) {
+        releaseTrashed(ids);
+        return;
+      }
+      // The server has it now: let go once the list has been refetched.
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: ["pages"] }),
+        qc.invalidateQueries({ queryKey: ["trashed-pages"] }),
+      ]).finally(() => releaseTrashed(ids));
     },
   });
 }
