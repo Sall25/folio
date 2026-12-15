@@ -2095,7 +2095,19 @@
         "sort": "La liste triée.",
         "reverse": "La liste dans l'ordre inverse.",
         "unique": "La liste sans éléments répétés.",
-        "includes": "Vrai si la liste contient la valeur."
+        "includes": "Vrai si la liste contient la valeur.",
+        "let": "Donne un nom à une valeur pour l’utiliser dans l’expression : let(x, 2, x * 3).",
+        "lets": "Comme let, avec plusieurs noms ; chacun peut utiliser les précédents.",
+        "map": "Exécute l’expression sur chaque élément et donne les résultats. À l’intérieur, current est l’élément et index sa position.",
+        "filter": "Les éléments pour lesquels le test est vrai. À l’intérieur, current est l’élément et index sa position.",
+        "find": "Le premier élément pour lequel le test est vrai.",
+        "findIndex": "La position du premier élément pour lequel le test est vrai, ou -1.",
+        "some": "Vrai si le test est vrai pour au moins un élément.",
+        "every": "Vrai si le test est vrai pour tous les éléments.",
+        "count": "Le nombre d’éléments, ou, avec un test, le nombre d’éléments pour lesquels il est vrai.",
+        "ln": "Le logarithme népérien d’un nombre.",
+        "formatNumber": "Un nombre en texte, écrit comme le fait une langue (1 234,5).",
+        "toString": "N’importe quelle valeur en texte."
       }
     },
     "picker": {

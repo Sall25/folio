@@ -7,6 +7,7 @@ import type {
   CellValueMap,
   Page,
 } from "src/types";
+import type { MathJsInstance } from "mathjs";
 import { getFormulaEngine, loadFormulaEngine } from "./formula-engine";
 
 // ─── expression pre-processing ────────────────────────────────────────────────
@@ -21,7 +22,26 @@ const RESERVED_CALLS: [RegExp, string][] = [
   [/\band(\s*\()/g, "_and$1"],
   [/\bor(\s*\()/g, "_or$1"],
   [/\bnot(\s*\()/g, "_not$1"],
+  [/\btoString(\s*\()/g, "_toString$1"],
 ];
+
+// The symbol forms of the operators: !a, a && b, a || b.
+function symbolOperators(code: string): string {
+  return code
+    .replace(/&&/g, " and ")
+    .replace(/\|\|/g, " or ")
+    .replace(/!(?!=)/g, " not ");
+}
+
+const RESERVED_NAMES = new Set([
+  "if",
+  "let",
+  "lets",
+  "and",
+  "or",
+  "not",
+  "toString",
+]);
 
 function preprocessExpression(expression: string): string {
   // Split into code and quoted-string parts; rename in code parts only.
@@ -29,13 +49,40 @@ function preprocessExpression(expression: string): string {
   return parts
     .map((part, i) => {
       if (i % 2 === 1) return part; // a string literal
-      let out = part;
+      let out = symbolOperators(part);
       for (const [pattern, replacement] of RESERVED_CALLS) {
         out = out.replace(pattern, replacement);
       }
       return out;
     })
     .join("");
+}
+
+// list.map(current * 2) and "text".upper() call the function with the thing
+// on the left as its first argument: map(list, current * 2), upper("text").
+type MathNode = {
+  type: string;
+  transform: (cb: (n: MathNode) => MathNode) => MathNode;
+  [key: string]: any;
+};
+
+function rewriteMethodCalls(math: MathJsInstance, node: MathNode): MathNode {
+  const rewrite = (n: MathNode): MathNode =>
+    n.transform((inner) => {
+      const fn = inner.fn as MathNode | undefined;
+      if (inner.type !== "FunctionNode" || fn?.type !== "AccessorNode")
+        return inner;
+      const key = fn.index?.dimensions?.[0];
+      if (!fn.index?.dotNotation || key?.type !== "ConstantNode") return inner;
+      const name = String(key.value);
+      return new (math as any).FunctionNode(
+        new (math as any).SymbolNode(
+          RESERVED_NAMES.has(name) ? `_${name}` : name,
+        ),
+        [fn.object, ...inner.args].map(rewrite),
+      );
+    });
+  return rewrite(node);
 }
 
 // prop("Name") → __prop_2__: the variable holding the third property's value.
@@ -136,7 +183,7 @@ function cellToFormulaValue(
 
     case "multi_select": {
       const v = value as CellValueMap["multi_select"];
-      return v?.map((o) => o.label).join(", ") ?? "";
+      return v?.map((o) => o.label) ?? [];
     }
 
     case "date": {
@@ -202,6 +249,49 @@ function isoWeek(date: Date): number {
 
 // ─── Notion built-in function scope ───────────────────────────────────────────
 
+const UNIT_MS: Record<string, number> = {
+  milliseconds: 1,
+  seconds: 1000,
+  minutes: 60_000,
+  hours: 3_600_000,
+  days: 86_400_000,
+  weeks: 604_800_000,
+};
+
+// Whole calendar months from one date to another (negative when it's
+// earlier); a part month doesn't count.
+function wholeMonthsBetween(from: Date, to: Date): number {
+  let months =
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    (to.getUTCMonth() - from.getUTCMonth());
+  const rest = (d: Date) =>
+    d.getUTCDate() * 86_400_000 +
+    d.getUTCHours() * 3_600_000 +
+    d.getUTCMinutes() * 60_000 +
+    d.getUTCSeconds() * 1000;
+  if (months > 0 && rest(to) < rest(from)) months--;
+  if (months < 0 && rest(to) > rest(from)) months++;
+  return months;
+}
+
+// A date moved by n units. Months and years are calendar months: Jan 31 plus
+// one month is the end of February, not March 2nd.
+function shiftDate(date: Date, n: number, unit: string): string {
+  if (unit === "months" || unit === "years") {
+    const months = Math.trunc(unit === "years" ? n * 12 : n);
+    const out = new Date(date.getTime());
+    const day = out.getUTCDate();
+    out.setUTCDate(1);
+    out.setUTCMonth(out.getUTCMonth() + months);
+    const last = new Date(
+      Date.UTC(out.getUTCFullYear(), out.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    out.setUTCDate(Math.min(day, last));
+    return out.toISOString();
+  }
+  return new Date(date.getTime() + n * (UNIT_MS[unit] ?? 0)).toISOString();
+}
+
 function buildFunctionScope(): Record<string, unknown> {
   function parseAnyDate(v: unknown): Date {
     if (typeof v === "string") return new Date(v);
@@ -221,8 +311,6 @@ function buildFunctionScope(): Record<string, unknown> {
     // _if, ifs, _and, _or are lazy and live on the math instance (above);
     // defining them here would shadow those.
     _not: (a: unknown) => !a,
-    _let: (_name: unknown, _val: unknown, expr: unknown) => expr,
-    _lets: (...args: unknown[]) => args[args.length - 1],
 
     empty: (v: unknown) =>
       v === null ||
@@ -254,10 +342,29 @@ function buildFunctionScope(): Record<string, unknown> {
     format: (v: unknown) => (v == null ? "" : String(v)),
     trim: (s: string) => (s == null ? null : String(s).trim()),
     toNumber: (v: unknown) => (v == null || v === "" ? null : Number(v)),
+    _toString: (v: unknown) => (v == null ? "" : String(v)),
+    ln: (n: number) => Math.log(n),
+    formatNumber: (n: number, locale?: string, options?: unknown) => {
+      if (n == null) return null;
+      try {
+        return new Intl.NumberFormat(
+          locale || undefined,
+          typeof options === "string"
+            ? { style: options as Intl.NumberFormatOptions["style"] }
+            : undefined,
+        ).format(n);
+      } catch {
+        return String(n);
+      }
+    },
 
     // ── Date ───────────────────────────────────────────────────────────────
     now: () => new Date().toISOString(),
-    today: () => new Date().toISOString().slice(0, 10),
+    // Today's date where the person is, not in UTC.
+    today: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    },
     parseDate: (s: string) => new Date(s).toISOString(),
     timestamp: dateFn((d: unknown) => parseAnyDate(d).getTime()),
     fromTimestamp: (ms: number) => new Date(ms).toISOString(),
@@ -296,45 +403,21 @@ function buildFunctionScope(): Record<string, unknown> {
     }),
     dateBetween: (a: unknown, b: unknown, unit: string) => {
       if (a == null || a === "" || b == null || b === "") return null;
-      const ms = parseAnyDate(a).getTime() - parseAnyDate(b).getTime();
-      const units: Record<string, number> = {
-        milliseconds: 1,
-        seconds: 1000,
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return Math.round(ms / (units[unit] ?? 1));
+      const from = parseAnyDate(b);
+      const to = parseAnyDate(a);
+      // Months and years are calendar units: Jan 31 to Mar 1 is one month,
+      // not 29 / 30 days.
+      if (unit === "months" || unit === "years")
+        return (wholeMonthsBetween(from, to) / (unit === "years" ? 12 : 1)) | 0;
+      const ms = to.getTime() - from.getTime();
+      return Math.round(ms / (UNIT_MS[unit] ?? 1));
     },
-    dateAdd: dateFn((d: unknown, n: number, unit: string) => {
-      const ms: Record<string, number> = {
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return new Date(
-        parseAnyDate(d).getTime() + n * (ms[unit] ?? 0),
-      ).toISOString();
-    }),
-    dateSubtract: dateFn((d: unknown, n: number, unit: string) => {
-      const ms: Record<string, number> = {
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return new Date(
-        parseAnyDate(d).getTime() - n * (ms[unit] ?? 0),
-      ).toISOString();
-    }),
+    dateAdd: dateFn((d: unknown, n: number, unit: string) =>
+      shiftDate(parseAnyDate(d), n, unit),
+    ),
+    dateSubtract: dateFn((d: unknown, n: number, unit: string) =>
+      shiftDate(parseAnyDate(d), -n, unit),
+    ),
     minute: dateFn((d: unknown) => parseAnyDate(d).getMinutes()),
     hour: dateFn((d: unknown) => parseAnyDate(d).getHours()),
     day: dateFn((d: unknown) => parseAnyDate(d).getDay() || 7),
@@ -418,7 +501,9 @@ function evaluateFormulaCore(
     substitutePropCalls(expression, ctx.properties),
   );
   const scope = { ...buildFunctionScope(), ...propScope };
-  const result = math.evaluate(substituted, scope);
+  const result = rewriteMethodCalls(math, math.parse(substituted) as MathNode)
+    .compile()
+    .evaluate(scope);
   return castResult(result);
 }
 

@@ -2095,7 +2095,19 @@
         "sort": "The list in order.",
         "reverse": "The list in reverse order.",
         "unique": "The list without repeated items.",
-        "includes": "True when the list contains the value."
+        "includes": "True when the list contains the value.",
+        "let": "Gives a value a name to use in the expression: let(x, 2, x * 3).",
+        "lets": "Like let, with several names; each can use the ones before it.",
+        "map": "Runs the expression on each item and gives the results. Inside it, current is the item and index its place.",
+        "filter": "The items for which the test is true. Inside it, current is the item and index its place.",
+        "find": "The first item for which the test is true.",
+        "findIndex": "The position of the first item for which the test is true, or -1.",
+        "some": "True when the test is true for at least one item.",
+        "every": "True when the test is true for every item.",
+        "count": "The number of items, or with a test, the number of items it is true for.",
+        "ln": "The natural logarithm of a number.",
+        "formatNumber": "A number as text, written the way a locale writes it (1,234.5).",
+        "toString": "Any value as text."
       }
     },
     "picker": {

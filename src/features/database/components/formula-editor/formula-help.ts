@@ -259,6 +259,74 @@ export const FORMULA_HELP: FormulaFunctionHelp[] = [
     'includes(split("a,b,c", ","), "b")',
     "true",
   ),
+
+  // ── Lambdas and names: `current` is the item, `index` its place ──────────
+  fn("let", "logic", "let(name, value, expression)", "let(x, 2, x * 3)", "6"),
+  fn(
+    "lets",
+    "logic",
+    "lets(name, value, …, expression)",
+    "lets(a, 2, b, a + 1, a * b)",
+    "6",
+  ),
+  fn(
+    "map",
+    "list",
+    "map(list, expression)",
+    'map(split("a,b", ","), upper(current))',
+    "A, B",
+  ),
+  fn(
+    "filter",
+    "list",
+    "filter(list, test)",
+    'filter(split("a,b,c", ","), current != "b")',
+    "a, c",
+  ),
+  fn(
+    "find",
+    "list",
+    "find(list, test)",
+    'find(split("a,b,c", ","), current != "a")',
+    "b",
+  ),
+  fn(
+    "findIndex",
+    "list",
+    "findIndex(list, test)",
+    'findIndex(split("a,b,c", ","), current == "c")',
+    "2",
+  ),
+  fn(
+    "some",
+    "list",
+    "some(list, test)",
+    'some(split("a,b", ","), current == "b")',
+    "true",
+  ),
+  fn(
+    "every",
+    "list",
+    "every(list, test)",
+    'every(split("a,b", ","), current != "c")',
+    "true",
+  ),
+  fn(
+    "count",
+    "list",
+    "count(list, test?)",
+    'count(split("a,b,a", ","), current == "a")',
+    "2",
+  ),
+  fn("ln", "math", "ln(number)", "ln(1)", "0"),
+  fn(
+    "formatNumber",
+    "text",
+    "formatNumber(number, locale?)",
+    'formatNumber(1234.5, "en-US")',
+    "1,234.5",
+  ),
+  fn("toString", "text", "toString(value)", 'toString(5) + "!"', "5!"),
 ];
 
 /** What picking a function inserts into the formula. */
