@@ -2107,7 +2107,12 @@
         "count": "The number of items, or with a test, the number of items it is true for.",
         "ln": "The natural logarithm of a number.",
         "formatNumber": "A number as text, written the way a locale writes it (1,234.5).",
-        "toString": "Any value as text."
+        "toString": "Any value as text.",
+        "dateRange": "A range of dates, from a start to an end.",
+        "dateStart": "The start of a date or date range.",
+        "dateEnd": "The end of a date range (a single date ends where it starts).",
+        "name": "The name of a person.",
+        "id": "The id of a person."
       }
     },
     "picker": {

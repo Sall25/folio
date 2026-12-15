@@ -113,6 +113,39 @@ export function propCall(name: string): string {
   return `prop("${name.replace(/[\\"]/g, "\\$&")}")`;
 }
 
+// ─── typed values ─────────────────────────────────────────────────────────────
+
+// A person and a date range keep what they are inside a formula, so name(),
+// id(), dateStart() and dateEnd() have something to read. Everywhere else
+// they behave as before: as their name, and as their start date.
+export class FormulaPerson {
+  readonly id: string;
+  readonly name: string;
+  constructor(id: string, name: string) {
+    this.id = id;
+    this.name = name;
+  }
+  toString() {
+    return this.name;
+  }
+}
+
+export class FormulaRange {
+  readonly start: string;
+  readonly end: string | null;
+  constructor(start: string, end: string | null) {
+    this.start = start;
+    this.end = end;
+  }
+  toString() {
+    return this.end ? `${this.start} → ${this.end}` : this.start;
+  }
+}
+
+// What makes two values "the same item" in includes() and unique().
+const keyOf = (v: unknown): unknown =>
+  v instanceof FormulaPerson ? `person:${v.id}` : v;
+
 // ─── cell value → formula value ───────────────────────────────────────────────
 
 // What prop("X") gives inside a formula. Values that live on the page itself
@@ -124,7 +157,7 @@ function cellToFormulaValue(
   value: CellValue,
   page: Page | undefined,
   personName?: (id: string) => string | undefined,
-): string | number | boolean | unknown[] | null {
+): string | number | boolean | unknown[] | object | null {
   const type: PropertyType = prop.config.type;
 
   switch (type) {
@@ -147,7 +180,7 @@ function cellToFormulaValue(
           : page?.ownerId;
       if (!id) return null;
       // The person's name when the caller can look it up, else the id.
-      return personName?.(id) ?? id;
+      return new FormulaPerson(id, personName?.(id) ?? id);
     }
   }
 
@@ -188,14 +221,16 @@ function cellToFormulaValue(
 
     case "date": {
       if (typeof value === "string") return value;
-      const range = value as { start?: string };
+      const range = value as { start?: string; end?: string | null };
+      if (range?.start && range.end)
+        return new FormulaRange(range.start, range.end);
       return range?.start ?? null;
     }
 
     case "person":
       return Array.isArray(value)
         ? (value as { name?: string; id?: string }[]).map(
-            (p) => p?.name ?? p?.id ?? "",
+            (p) => new FormulaPerson(p?.id ?? "", p?.name ?? p?.id ?? ""),
           )
         : null;
 
@@ -295,6 +330,7 @@ function shiftDate(date: Date, n: number, unit: string): string {
 function buildFunctionScope(): Record<string, unknown> {
   function parseAnyDate(v: unknown): Date {
     if (typeof v === "string") return new Date(v);
+    if (v instanceof FormulaRange) return new Date(v.start);
     if (v instanceof Date) return v;
     throw new Error(`Cannot parse date from ${v}`);
   }
@@ -426,6 +462,25 @@ function buildFunctionScope(): Record<string, unknown> {
     year: dateFn((d: unknown) => parseAnyDate(d).getFullYear()),
     week: dateFn((d: unknown) => isoWeek(parseAnyDate(d))),
 
+    // A date range of two dates, and its two ends. A single date is a range
+    // that starts and ends on it.
+    dateRange: dateFn((start: unknown, end: unknown) =>
+      end == null || end === ""
+        ? parseAnyDate(start) && String(start)
+        : new FormulaRange(String(start), String(end)),
+    ),
+    dateStart: dateFn((d: unknown) =>
+      d instanceof FormulaRange ? d.start : String(d),
+    ),
+    dateEnd: dateFn((d: unknown) =>
+      d instanceof FormulaRange ? (d.end ?? d.start) : String(d),
+    ),
+
+    // ── People ─────────────────────────────────────────────────────────────
+    name: (v: unknown) =>
+      v == null ? null : v instanceof FormulaPerson ? v.name : String(v),
+    id: (v: unknown) => (v instanceof FormulaPerson ? v.id : null),
+
     // ── List ───────────────────────────────────────────────────────────────
     at: (list: unknown[], i: number) => (list == null ? null : list[i]),
     first: (list: unknown[]) => (list == null ? null : list[0]),
@@ -440,9 +495,27 @@ function buildFunctionScope(): Record<string, unknown> {
       list == null ? "" : list.join(sep),
     split: (s: string, sep: string) =>
       s == null || s === "" ? [] : String(s).split(sep),
-    unique: (list: unknown[]) => (list == null ? [] : [...new Set(list)]),
+    unique: (list: unknown[]) => {
+      if (list == null) return [];
+      const seen = new Set<unknown>();
+      return list.filter((v) => {
+        const key = keyOf(v);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    },
+    // A person is found by name or by id.
     includes: (list: unknown[], v: unknown) =>
-      list == null ? false : list.includes(v),
+      list == null
+        ? false
+        : list.some(
+            (item) =>
+              keyOf(item) === keyOf(v) ||
+              (item instanceof FormulaPerson &&
+                (typeof v === "string" || v instanceof String) &&
+                (item.name === v || item.id === v)),
+          ),
     flat: (list: unknown[][]) => (list == null ? [] : list.flat()),
   };
 }

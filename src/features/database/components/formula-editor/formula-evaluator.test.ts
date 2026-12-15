@@ -1,4 +1,4 @@
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, describe, expect, it, test } from "vitest";
 import type { DatabaseProperty } from "src/types";
 import { evaluateFormula } from "./formula-evaluator";
 import { FORMULA_HELP } from "./formula-help";
@@ -134,4 +134,84 @@ test("every function in the help panel gives its documented result", () => {
     // The cell shows the result as text.
     expect([f.name, String(run(f.example))]).toEqual([f.name, f.result]);
   }
+});
+
+describe("typed values: people and date ranges", () => {
+  const people = [
+    { id: "p1", name: "Sam" },
+    { id: "p2", name: "Alex" },
+  ];
+  const props = [
+    { id: "who", name: "Who", config: { type: "person" } },
+    { id: "when", name: "When", config: { type: "date" } },
+    { id: "by", name: "By", config: { type: "created_by" } },
+  ] as DatabaseProperty[];
+  const eval_ = (expression: string, values: Record<string, unknown> = {}) =>
+    evaluateFormula(expression, {
+      properties: props,
+      cellValues: { who: people, ...values } as never,
+      page: { ownerId: "p9" } as never,
+      personName: (id) => (id === "p9" ? "Robin" : undefined),
+    });
+
+  it("reads a person's name and id", () => {
+    expect(eval_('prop("Who").first().name()')).toBe("Sam");
+    expect(eval_('prop("Who").first().id()')).toBe("p1");
+    expect(eval_('prop("Who").map(name(current))')).toBe("Sam, Alex");
+    expect(eval_('prop("By").name()')).toBe("Robin");
+    expect(eval_('prop("By").id()')).toBe("p9");
+  });
+
+  it("still reads as their names where it did before", () => {
+    expect(eval_('prop("Who")')).toBe("Sam, Alex");
+    expect(eval_('prop("By")')).toBe("Robin");
+    expect(eval_('length(prop("Who"))')).toBe(2);
+    expect(eval_('join(prop("Who"), " & ")')).toBe("Sam & Alex");
+    expect(eval_('prop("Who").includes("Sam")')).toBe(true);
+    expect(eval_('prop("Who").includes("p2")')).toBe(true);
+    expect(eval_('prop("Who").includes("Nobody")')).toBe(false);
+    expect(eval_('contains(prop("Who"), "Alex")')).toBe(true);
+    expect(eval_('prop("Who").sort()')).toBe("Alex, Sam");
+    expect(eval_('prop("Who").filter(current.name() != "Sam")')).toBe("Alex");
+    expect(eval_('empty(prop("Who"))')).toBe(false);
+    expect(eval_('empty(prop("Who"))', { who: [] })).toBe(true);
+  });
+
+  it("keeps one of each person in unique()", () => {
+    const twice = { who: [...people, { id: "p1", name: "Sam" }] };
+    expect(eval_('length(unique(prop("Who")))', twice)).toBe(2);
+  });
+
+  it("builds and reads date ranges", () => {
+    expect(eval_('dateRange("2026-03-01", "2026-03-05")')).toBe(
+      "2026-03-01 → 2026-03-05",
+    );
+    expect(eval_('dateStart(dateRange("2026-03-01", "2026-03-05"))')).toBe(
+      "2026-03-01",
+    );
+    expect(eval_('dateEnd(dateRange("2026-03-01", "2026-03-05"))')).toBe(
+      "2026-03-05",
+    );
+    expect(eval_('dateEnd("2026-03-01")')).toBe("2026-03-01");
+    expect(eval_('dateStart("")')).toBe(null);
+  });
+
+  it("reads a date property that has an end", () => {
+    const range = { when: { start: "2026-03-01", end: "2026-03-05" } };
+    expect(eval_('dateStart(prop("When"))', range)).toBe("2026-03-01");
+    expect(eval_('dateEnd(prop("When"))', range)).toBe("2026-03-05");
+    expect(
+      eval_(
+        'dateBetween(dateEnd(prop("When")), dateStart(prop("When")), "days")',
+        range,
+      ),
+    ).toBe(4);
+    // A range still works where only its start was ever used.
+    expect(eval_('formatDate(prop("When"), "YYYY-MM-DD")', range)).toBe(
+      "2026-03-01",
+    );
+    expect(eval_('year(prop("When"))', range)).toBe(2026);
+    expect(eval_('prop("When")', range)).toBe("2026-03-01 → 2026-03-05");
+    expect(eval_('prop("When")', { when: "2026-03-01" })).toBe("2026-03-01");
+  });
 });

@@ -2107,7 +2107,12 @@
         "count": "Le nombre d’éléments, ou, avec un test, le nombre d’éléments pour lesquels il est vrai.",
         "ln": "Le logarithme népérien d’un nombre.",
         "formatNumber": "Un nombre en texte, écrit comme le fait une langue (1 234,5).",
-        "toString": "N’importe quelle valeur en texte."
+        "toString": "N’importe quelle valeur en texte.",
+        "dateRange": "Une plage de dates, d’un début à une fin.",
+        "dateStart": "Le début d’une date ou d’une plage de dates.",
+        "dateEnd": "La fin d’une plage de dates (une date seule se termine où elle commence).",
+        "name": "Le nom d’une personne.",
+        "id": "L’identifiant d’une personne."
       }
     },
     "picker": {
