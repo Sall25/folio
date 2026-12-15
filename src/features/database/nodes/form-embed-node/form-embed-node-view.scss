@@ -13,6 +13,14 @@
     overflow: visible;
     background: transparent;
     padding: 0 0 32px;
+    // The page's editor sets its own text: pre-wrap keeps the markup's
+    // line breaks and spaces (stretching every row), and its size and
+    // spacing aren't the form's.
+    white-space: normal;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: normal;
   }
 }
 
