@@ -26,6 +26,11 @@ import { useToast } from "src/features/shell/toast";
 import { ConfirmDialog } from "src/features/shell/confirm-dialog/confirm-dialog";
 import { usePageViewActions } from "src/features/pages/context/page-view-context";
 import { insertBlocks, insertionPoint } from "./automation/insert-blocks";
+import { QueryClientContext } from "@tanstack/react-query";
+import {
+  AutomationDbBridge,
+  type DatabaseRunEnv,
+} from "./automation/automation-db";
 import { runSteps, type RunEnv } from "./automation/run-steps";
 import { StepEditor } from "./automation/step-editor";
 import {
@@ -148,6 +153,10 @@ function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
     answer: (yes: boolean) => void;
   } | null>(null);
   const running = useRef(false);
+  // The database steps' hooks live in a bridge that's only mounted where the
+  // app's data is (not on the landing page).
+  const hasData = !!useContext(QueryClientContext);
+  const dbEnv = useRef<DatabaseRunEnv | null>(null);
 
   const openTarget: RunEnv["open"] = (target, mode) => {
     if (isUrl(target)) {
@@ -189,8 +198,19 @@ function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
           );
         },
         open: openTarget,
+        addPage: dbEnv.current?.addPage,
+        editPages: dbEnv.current?.editPages,
       });
-      if (result.completed)
+      if (result.error) {
+        console.error("Button automation failed", result.error);
+        show(
+          t("automation.failed"),
+          "error",
+          result.undo
+            ? { label: t("trash.undo"), onClick: result.undo }
+            : undefined,
+        );
+      } else if (result.completed)
         show(
           t("automation.ran"),
           "success",
@@ -254,6 +274,7 @@ function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
           justifyContent={node.attrs.nodeAlign ?? undefined}
           color={node.attrs.color ?? undefined}
         />
+        {hasData && <AutomationDbBridge envRef={dbEnv} />}
         <ConfirmDialog
           open={!!asking}
           message={asking?.message ?? ""}
@@ -350,6 +371,7 @@ function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
           </PopoverContent>
         </PopoverPortal>
       </Popover>
+      {hasData && <AutomationDbBridge envRef={dbEnv} />}
       <ConfirmDialog
         open={!!asking}
         message={asking?.message ?? ""}

@@ -57,4 +57,56 @@
     justify-content: flex-start;
     color: var(--tt-text-secondary);
   }
+
+  // A database step: the title, the filter and the properties it sets.
+  &__step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  &__values {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__value {
+    display: grid;
+    grid-template-columns: minmax(80px, 30%) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__value-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__value-cell {
+    min-width: 0;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
+    padding: 2px 6px;
+    min-height: 32px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+  }
 }

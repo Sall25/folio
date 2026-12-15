@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { JSONContent } from "@tiptap/core";
 import {
@@ -7,12 +7,15 @@ import {
   ArrowUpRight,
   ChevronDown,
   Copy,
+  Database,
   Info,
   Layers,
   MoreHorizontal,
+  Pencil,
   Plus,
   Trash2,
 } from "src/components/icons";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   Card,
@@ -27,7 +30,10 @@ import {
 import { TextareaAutosize } from "src/components/tiptap-ui-primitive/textarea-auto-size";
 import { LinkPicker } from "src/components/tiptap-ui/link-picker/link-picker";
 import { BlocksEditor } from "./blocks-editor";
+import { AddPageBody, DatabaseChoice, EditPagesBody } from "./database-step";
+import { switchDatabase } from "./database-steps";
 import {
+  DATABASE_STEPS,
   STEP_TYPES,
   duplicateStep,
   isUrl,
@@ -44,6 +50,8 @@ const STEP_ICON: Record<StepType, typeof Layers> = {
   insert: Layers,
   confirm: Info,
   open: ArrowUpRight,
+  add: Database,
+  edit: Pencil,
 };
 
 const POSITIONS: InsertPosition[] = ["below", "above", "pageEnd"];
@@ -215,6 +223,19 @@ function StepCard({
         minRows={2}
       />
     );
+  } else if (step.type === "add" || step.type === "edit") {
+    head = (
+      <DatabaseChoice
+        sourceId={step.sourceId}
+        onChange={(id) => onChange(switchDatabase(step, id))}
+      />
+    );
+    body =
+      step.type === "add" ? (
+        <AddPageBody step={step} onChange={onChange} />
+      ) : (
+        <EditPagesBody step={step} onChange={onChange} />
+      );
   } else {
     head =
       !step.target || !isUrl(step.target) ? (
@@ -276,6 +297,9 @@ export function StepEditor({
 }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
+  // The database steps read the app's data: not offered outside it (the
+  // landing page's demo editor).
+  const hasData = !!useContext(QueryClientContext);
   const change = (step: ButtonStep) =>
     onChange(steps.map((s) => (s.id === step.id ? step : s)));
 
@@ -306,7 +330,9 @@ export function StepEditor({
         <PopoverContent align="start" className="db-panel">
           <Card className="button-steps__menu">
             <CardItemGroup>
-              {STEP_TYPES.map((type) => {
+              {STEP_TYPES.filter(
+                (type) => hasData || !DATABASE_STEPS.includes(type),
+              ).map((type) => {
                 const Icon = STEP_ICON[type];
                 return (
                   <Button

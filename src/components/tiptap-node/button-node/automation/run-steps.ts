@@ -15,6 +15,13 @@ export interface RunEnv {
   /** Put blocks in the page. Returns a function that takes them out again. */
   insert: (position: InsertPosition, blocks: JSONContent[]) => () => void;
   open: (target: string, mode: OpenMode) => void;
+  /** The database steps; missing where the app's data isn't there (the
+   *  landing page), where those steps are skipped. Each returns a function
+   *  that takes back what it did. */
+  addPage?: (step: Extract<ButtonStep, { type: "add" }>) => Promise<() => void>;
+  editPages?: (
+    step: Extract<ButtonStep, { type: "edit" }>,
+  ) => Promise<() => void>;
 }
 
 export interface RunResult {
@@ -22,6 +29,8 @@ export interface RunResult {
   completed: boolean;
   /** Takes back what the run changed, newest first; null when nothing. */
   undo: (() => void) | null;
+  /** A step failed: the run stopped there (what ran before it stays). */
+  error?: unknown;
 }
 
 /** Runs a button's steps in order. A "Show confirmation" the person turns
@@ -31,8 +40,9 @@ export async function runSteps(
   env: RunEnv,
 ): Promise<RunResult> {
   const undos: (() => void)[] = [];
-  const result = (completed: boolean): RunResult => ({
+  const result = (completed: boolean, error?: unknown): RunResult => ({
     completed,
+    error,
     undo: undos.length
       ? () => [...undos].reverse().forEach((undo) => undo())
       : null,
@@ -40,17 +50,27 @@ export async function runSteps(
 
   for (const step of steps) {
     if (!isRunnable(step)) continue;
-    switch (step.type) {
-      case "confirm":
-        if (!(await env.confirm(step.message))) return result(false);
-        break;
-      case "insert":
-        if (env.editable)
-          undos.push(env.insert(step.position, step.content!.content!));
-        break;
-      case "open":
-        env.open(step.target!, step.mode);
-        break;
+    try {
+      switch (step.type) {
+        case "confirm":
+          if (!(await env.confirm(step.message))) return result(false);
+          break;
+        case "insert":
+          if (env.editable)
+            undos.push(env.insert(step.position, step.content!.content!));
+          break;
+        case "add":
+          if (env.addPage) undos.push(await env.addPage(step));
+          break;
+        case "edit":
+          if (env.editPages) undos.push(await env.editPages(step));
+          break;
+        case "open":
+          env.open(step.target!, step.mode);
+          break;
+      }
+    } catch (error) {
+      return result(false, error);
     }
   }
   return result(true);

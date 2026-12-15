@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { newId } from "src/lib/id";
+import type { CellValue, FilterGroup, ID } from "src/types";
 
 // A button's automation: what happens, in order, when it's clicked. Kept on
 // the button node as JSON (attrs.steps).
@@ -9,6 +10,9 @@ export type InsertPosition = "below" | "above" | "pageEnd";
 
 /** How an "Open page" step shows it. */
 export type OpenMode = "page" | "side" | "center";
+
+/** The property values a database step sets, by property id. */
+export type StepValues = Record<ID, CellValue>;
 
 export type ButtonStep =
   | {
@@ -20,6 +24,22 @@ export type ButtonStep =
   | { id: string; type: "confirm"; message: string }
   | {
       id: string;
+      type: "add";
+      /** The database the new page goes in. */
+      sourceId: ID | null;
+      title: string;
+      values: StepValues;
+    }
+  | {
+      id: string;
+      type: "edit";
+      sourceId: ID | null;
+      /** Which pages: the ones matching every group (none: all of them). */
+      filters: FilterGroup[];
+      values: StepValues;
+    }
+  | {
+      id: string;
       type: "open";
       /** A page id, or a web address. */
       target: string | null;
@@ -28,7 +48,16 @@ export type ButtonStep =
 
 export type StepType = ButtonStep["type"];
 
-export const STEP_TYPES: StepType[] = ["insert", "confirm", "open"];
+export const STEP_TYPES: StepType[] = [
+  "insert",
+  "add",
+  "edit",
+  "confirm",
+  "open",
+];
+
+/** The steps that work on a database (they need the app's data). */
+export const DATABASE_STEPS: StepType[] = ["add", "edit"];
 
 export function newStep(type: StepType): ButtonStep {
   const id = newId();
@@ -37,6 +66,10 @@ export function newStep(type: StepType): ButtonStep {
       return { id, type, position: "below", content: null };
     case "confirm":
       return { id, type, message: "" };
+    case "add":
+      return { id, type, sourceId: null, title: "", values: {} };
+    case "edit":
+      return { id, type, sourceId: null, filters: [], values: {} };
     case "open":
       return { id, type, target: null, mode: "page" };
   }
@@ -80,6 +113,10 @@ export function isRunnable(step: ButtonStep): boolean {
       return !!step.content?.content?.length;
     case "confirm":
       return true;
+    case "add":
+      return !!step.sourceId;
+    case "edit":
+      return !!step.sourceId && Object.keys(step.values).length > 0;
     case "open":
       return !!step.target;
   }
