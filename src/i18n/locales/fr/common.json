@@ -2132,6 +2132,10 @@
       "previous": "Ligne précédente",
       "next": "Ligne suivante"
     },
+    "formulaTrigger": {
+      "label": "Quand la formule s'active",
+      "hint": "S'exécute une fois sur une ligne quand une modification que vous faites fait passer la formule de désactivée à activée (vrai, un nombre autre que 0, ou toute valeur renseignée). Ne s'exécute pas pour les changements faits par d'autres personnes, au fil du temps, ou dans d'autres lignes."
+    },
     "formulaHover": {
       "property": "Propriété {{type}}",
       "method": "Aussi écrit sur une valeur : {{call}}"

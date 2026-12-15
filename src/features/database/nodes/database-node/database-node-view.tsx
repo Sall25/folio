@@ -71,6 +71,7 @@ import { DatabaseLoadingSkeletonWithDims } from "../../components/database-loadi
 import { useTableLayout } from "../../hooks/use-table-layout";
 import { useGalleryLayout } from "../../hooks/use-gallery-layout";
 import { useDatabaseContext } from "../../context/database-context";
+import { FormulaTriggers } from "../../components/formula-editor/formula-trigger-runner";
 import { useNewRowEditState } from "../../context/new-row-edit-context";
 import { useCalendarLayout } from "../../hooks/use-calendar-layout";
 import { useCalendarViewState } from "../../context/calendar-view-context";
@@ -516,6 +517,7 @@ export function DatabaseNodeView({
             setEditingRecordId={setEditingRecordId}
             visibleProperties={visibleProperties}
           >
+            <FormulaTriggers source={source} />
             <CardItemGroup>
               <CardItemGroup className="db-container">
                 {/* Stays in place while the table scrolls sideways. */}

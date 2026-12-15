@@ -2132,6 +2132,10 @@
       "previous": "Previous row",
       "next": "Next row"
     },
+    "formulaTrigger": {
+      "label": "When the formula turns on",
+      "hint": "Runs once on a row when an edit you make turns the formula from off to on (true, a number other than 0, or anything filled in). It does not run for changes made by other people, by time passing, or in other rows."
+    },
     "formulaHover": {
       "property": "{{type}} property",
       "method": "Also written on a value: {{call}}"

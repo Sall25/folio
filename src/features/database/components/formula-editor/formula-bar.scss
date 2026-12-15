@@ -321,3 +321,10 @@
   white-space: nowrap;
   color: var(--tt-color-danger, #dc2626);
 }
+
+.formula-trigger__hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tt-text-secondary, #888);
+}

@@ -344,9 +344,12 @@ export function StepEditor({
   steps,
   onChange,
   rowSource,
+  label,
 }: {
   steps: ButtonStep[];
   onChange: (steps: ButtonStep[]) => void;
+  /** The heading over the steps (default: "When clicked"). */
+  label?: string;
   /** A database button: the database its pages are in. Steps can then
    *  edit the page the button is on and run only when a rule holds. */
   rowSource?: DataSource;
@@ -361,7 +364,7 @@ export function StepEditor({
 
   return (
     <div className="button-steps">
-      <CardGroupLabel>{t("automation.whenClicked")}</CardGroupLabel>
+      <CardGroupLabel>{label ?? t("automation.whenClicked")}</CardGroupLabel>
       {steps.map((step, i) => (
         <StepCard
           key={step.id}

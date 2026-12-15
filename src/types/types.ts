@@ -218,7 +218,14 @@ export type PropertyConfig =
       default: PersonDefault;
       notifications: PersonNotifications;
     }
-  | { type: "formula"; expression: string }
+  | {
+      type: "formula";
+      expression: string;
+      /** Steps run on a row when the formula turns on (features/database/
+       *  components/formula-editor/formula-triggers.ts); a button's steps,
+       *  kept loose here like its. */
+      steps?: unknown;
+    }
   | {
       type: "relation";
       showOnTarget: boolean;

@@ -31,7 +31,7 @@ type ButtonConfig = Extract<DatabaseProperty["config"], { type: "button" }>;
  * Runs a row button's steps once, then goes away. The hooks the steps write
  * with are only mounted for the click, not once per row of a big table.
  */
-function RowRun({
+export function RowRun({
   rowId,
   steps,
   onDone,
