@@ -2771,6 +2771,15 @@
     "cancel": "Cancel",
     "ran": "Button automation ran successfully",
     "failed": "The button could not finish its steps.",
+    "dynamicValue": "Use a value worked out at the click",
+    "fixedValue": "Use a fixed value",
+    "dynamic": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "nextWeek": "Next week",
+      "clicker": "Person who clicked"
+    },
     "untitledDatabase": "Untitled database",
     "pickDatabase": "Choose a database",
     "noDatabases": "No databases yet",

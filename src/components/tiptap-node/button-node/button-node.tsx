@@ -32,6 +32,8 @@ import {
   type DatabaseRunEnv,
 } from "./automation/automation-db";
 import { runSteps, type RunEnv } from "./automation/run-steps";
+import { resolveBlocks, type DynamicKind } from "./automation/tokens";
+import { formatDateHint } from "src/components/tiptap-ui/mention-menu/date-suggestions";
 import { StepEditor } from "./automation/step-editor";
 import {
   isRunnable,
@@ -194,7 +196,13 @@ function ButtonView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
             at == null
               ? editor.state.doc.content.size
               : insertionPoint(editor, at, node.nodeSize, position),
-            blocks,
+            // "Today", "Person who clicked"… as of this click.
+            resolveBlocks(
+              blocks,
+              { now: new Date(), person: dbEnv.current?.person ?? null },
+              (kind: DynamicKind) => t(`mention.dates.${kind}`),
+              editor.schema.nodes.mention ? undefined : formatDateHint,
+            ),
           );
         },
         open: openTarget,

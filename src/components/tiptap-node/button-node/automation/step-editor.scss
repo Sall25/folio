@@ -109,4 +109,14 @@
     display: flex;
     align-items: center;
   }
+
+  &__value-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  &__value-cell--dynamic {
+    gap: 6px;
+    color: var(--tt-brand-color-600, #1a6fc4);
+  }
 }

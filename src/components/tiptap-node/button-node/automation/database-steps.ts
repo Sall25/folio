@@ -12,6 +12,7 @@ import {
 } from "src/features/database/utils/apply-filters";
 import { makeRow } from "src/utils/make-row";
 import type { ButtonStep, StepValues } from "./steps";
+import { isDynamic, resolveValue, type ClickContext } from "./tokens";
 
 type AddStep = Extract<ButtonStep, { type: "add" }>;
 type EditStep = Extract<ButtonStep, { type: "edit" }>;
@@ -35,16 +36,27 @@ export function settableProperties(source: DataSource): DatabaseProperty[] {
   return source.properties.filter((p) => !NOT_SETTABLE.includes(p.config.type));
 }
 
-/** Only the values for properties that are still there and settable (a
- *  property deleted since the step was made is dropped, not written). */
+/** The values a step writes: dynamic ones worked out for this click, and
+ *  only for properties that are still there and settable (a property deleted
+ *  since the step was made is dropped, not written). */
 export function usableValues(
   source: DataSource,
   values: StepValues,
-): StepValues {
-  const ok = new Set(settableProperties(source).map((p) => p.id));
-  return Object.fromEntries(
-    Object.entries(values).filter(([id]) => ok.has(id)),
-  );
+  click: ClickContext,
+): Record<ID, CellValue> {
+  const settable = new Map(settableProperties(source).map((p) => [p.id, p]));
+  const out: Record<ID, CellValue> = {};
+  for (const [id, value] of Object.entries(values)) {
+    const property = settable.get(id);
+    if (!property) continue;
+    if (isDynamic(value)) {
+      const resolved = resolveValue(value, property, click);
+      if (resolved !== undefined) out[id] = resolved;
+    } else {
+      out[id] = value;
+    }
+  }
+  return out;
 }
 
 /** The page an "Add page to…" step makes: the database's own defaults first,
@@ -53,9 +65,13 @@ export function buildPage(
   source: DataSource,
   step: AddStep,
   who: Parameters<typeof makeRow>[1],
+  click: ClickContext,
 ): Page {
   const row = makeRow(source, { ...who, title: step.title });
-  row.values = { ...(row.values ?? {}), ...usableValues(source, step.values) };
+  row.values = {
+    ...(row.values ?? {}),
+    ...usableValues(source, step.values, click),
+  };
   return row;
 }
 
@@ -85,8 +101,9 @@ export function planEdits(
   pages: Page[],
   source: DataSource,
   values: StepValues,
+  click: ClickContext,
 ): PagePatchPlan[] {
-  const set = usableValues(source, values);
+  const set = usableValues(source, values, click);
   const ids = Object.keys(set);
   if (!ids.length) return [];
   const plans: PagePatchPlan[] = [];

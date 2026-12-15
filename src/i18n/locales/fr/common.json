@@ -2771,6 +2771,15 @@
     "cancel": "Annuler",
     "ran": "L’automatisation du bouton s’est exécutée",
     "failed": "Le bouton n'a pas pu terminer ses étapes.",
+    "dynamicValue": "Utiliser une valeur calculée au clic",
+    "fixedValue": "Utiliser une valeur fixe",
+    "dynamic": {
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "yesterday": "Hier",
+      "nextWeek": "La semaine prochaine",
+      "clicker": "Personne qui a cliqué"
+    },
     "untitledDatabase": "Base de données sans titre",
     "pickDatabase": "Choisir une base de données",
     "noDatabases": "Aucune base de données",

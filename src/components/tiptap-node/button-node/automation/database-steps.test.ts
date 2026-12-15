@@ -32,6 +32,8 @@ const source = {
   ],
 } as unknown as DataSource;
 
+const click = { now: new Date(2026, 11, 15, 14, 30), person: null };
+
 const page = (id: string, values: Page["values"] = {}, title = id) =>
   ({ id, title, sourceId: "src", values }) as unknown as Page;
 
@@ -48,12 +50,48 @@ describe("which properties a step can set", () => {
 
   it("drops values of properties that are gone or not settable", () => {
     expect(
-      usableValues(source, { note: "a", total: 3, gone: 1 } as never),
+      usableValues(source, { note: "a", total: 3, gone: 1 } as never, click),
     ).toEqual({ note: "a" });
   });
 });
 
 describe("Add page to…", () => {
+  it("works out dates and the person from the click", () => {
+    const withDynamic = {
+      ...source,
+      properties: [
+        ...source.properties,
+        prop("when", "date"),
+        prop("who", "person"),
+      ],
+    } as unknown as DataSource;
+    const step = {
+      ...(newStep("add") as AddStep),
+      sourceId: "src",
+      values: {
+        when: { dynamic: "tomorrow" },
+        who: { dynamic: "clicker" },
+      } as never,
+    };
+    const me = { id: "u1", name: "Jule" };
+    const row = buildPage(
+      withDynamic,
+      step,
+      { ownerId: "u1", workspaceId: "w" },
+      { now: click.now, person: me },
+    );
+    expect(row.values?.when).toBe(new Date(2026, 11, 16).toISOString());
+    expect(row.values?.who).toEqual([me]);
+    // Nobody to name: the person is left empty, not written as a marker.
+    const anon = buildPage(
+      withDynamic,
+      step,
+      { ownerId: "u1", workspaceId: "w" },
+      click,
+    );
+    expect(anon.values?.who).toEqual([]);
+  });
+
   it("makes a page in the database with the step's title and values", () => {
     const step = {
       ...(newStep("add") as AddStep),
@@ -61,7 +99,12 @@ describe("Add page to…", () => {
       title: "Weekly sync",
       values: { note: "bring slides", total: 9 } as never,
     };
-    const row = buildPage(source, step, { ownerId: "me", workspaceId: "w" });
+    const row = buildPage(
+      source,
+      step,
+      { ownerId: "me", workspaceId: "w" },
+      click,
+    );
     expect(row.title).toBe("Weekly sync");
     expect(row.sourceId).toBe("src");
     expect(row.values?.note).toBe("bring slides");
@@ -97,7 +140,12 @@ describe("Edit pages in…", () => {
       page("b", { done: true, note: "y" }),
       page("c", { done: true }),
     ];
-    const plans = planEdits(rows, source, { done: true, note: "y" } as never);
+    const plans = planEdits(
+      rows,
+      source,
+      { done: true, note: "y" } as never,
+      click,
+    );
     expect(plans.map((p) => p.id)).toEqual(["a", "c"]);
     expect(plans[0].values).toEqual({ done: true, note: "y" });
     expect(plans[0].before).toEqual({ done: false, note: "x" });

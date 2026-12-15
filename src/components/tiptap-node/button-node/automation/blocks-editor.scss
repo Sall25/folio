@@ -21,3 +21,12 @@
     outline: none;
   }
 }
+
+// The date or person a button works out when it's clicked.
+.button-steps__blocks .automation-token {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tt-brand-color-500, #2383e2) 14%, transparent);
+  color: var(--tt-brand-color-600, #1a6fc4);
+  white-space: nowrap;
+}

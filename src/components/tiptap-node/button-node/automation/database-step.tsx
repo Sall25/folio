@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Plus, X } from "src/components/icons";
+import { AtSign, ChevronDown, Plus, X } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   Card,
@@ -22,7 +22,7 @@ import { useCurrentPerson } from "src/hooks/use-session";
 import { newId } from "src/lib/id";
 import { makeRow } from "src/utils/make-row";
 import { initialCellValue } from "src/utils/initial-cell-value";
-import type { DataSource, ID } from "src/types";
+import type { CellValue, DataSource, ID } from "src/types";
 import type {
   FilterGroup,
   FilterGroupOperator,
@@ -30,6 +30,7 @@ import type {
 } from "src/types/filter-types";
 import { pagesToEdit, settableProperties } from "./database-steps";
 import type { ButtonStep, StepValues } from "./steps";
+import { dynamicKindsFor, isDynamic, type DynamicKind } from "./tokens";
 
 type AddStep = Extract<ButtonStep, { type: "add" }>;
 type EditStep = Extract<ButtonStep, { type: "edit" }>;
@@ -93,6 +94,70 @@ export function DatabaseChoice({
   );
 }
 
+/** Instead of a fixed value: today's date, or whoever clicks, worked out
+ *  when the button is clicked. */
+function DynamicMenu({
+  kinds,
+  active,
+  onPick,
+  onFixed,
+}: {
+  kinds: DynamicKind[];
+  active: boolean;
+  onPick: (kind: DynamicKind) => void;
+  onFixed: () => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="small"
+          data-active={active || undefined}
+          aria-label={t("automation.dynamicValue")}
+        >
+          <AtSign className="tiptap-button-icon" size={14} />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="db-panel">
+        <Card className="button-steps__menu">
+          <CardItemGroup>
+            {kinds.map((kind) => (
+              <Button
+                key={kind}
+                variant="ghost"
+                onClick={() => {
+                  onPick(kind);
+                  setOpen(false);
+                }}
+              >
+                <span className="tiptap-button-text">
+                  {t(`automation.dynamic.${kind}`)}
+                </span>
+              </Button>
+            ))}
+            {active && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onFixed();
+                  setOpen(false);
+                }}
+              >
+                <span className="tiptap-button-text">
+                  {t("automation.fixedValue")}
+                </span>
+              </Button>
+            )}
+          </CardItemGroup>
+        </Card>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** The properties a step sets: the ones chosen, each with its own editor
  *  (the table's cell), and a list of the others to add. */
 function ValuesEditor({
@@ -120,31 +185,54 @@ function ValuesEditor({
       {chosen.map((p) => (
         <div key={p.id} className="button-steps__value">
           <span className="button-steps__value-name">{p.name}</span>
-          <div className="button-steps__value-cell">
-            <Cell
-              property={p}
-              properties={source.properties}
-              record={record}
-              value={values[p.id] ?? null}
-              onChange={(v) =>
-                onChange({ ...values, [p.id]: v ?? initialCellValue(p) })
-              }
-              readonly={false}
-              unwrapped
-            />
+          {isDynamic(values[p.id]) ? (
+            <div className="button-steps__value-cell button-steps__value-cell--dynamic">
+              <AtSign size={14} />
+              {t(
+                `automation.dynamic.${(values[p.id] as { dynamic: string }).dynamic}`,
+              )}
+            </div>
+          ) : (
+            <div className="button-steps__value-cell">
+              <Cell
+                property={p}
+                properties={source.properties}
+                record={record}
+                value={(values[p.id] as CellValue | undefined) ?? null}
+                onChange={(v) =>
+                  onChange({ ...values, [p.id]: v ?? initialCellValue(p) })
+                }
+                readonly={false}
+                unwrapped
+              />
+            </div>
+          )}
+          <div className="button-steps__value-actions">
+            {dynamicKindsFor(p).length > 0 && (
+              <DynamicMenu
+                kinds={dynamicKindsFor(p)}
+                active={isDynamic(values[p.id])}
+                onPick={(dynamic) =>
+                  onChange({ ...values, [p.id]: { dynamic } })
+                }
+                onFixed={() =>
+                  onChange({ ...values, [p.id]: initialCellValue(p) })
+                }
+              />
+            )}
+            <Button
+              variant="ghost"
+              size="small"
+              aria-label={t("automation.removeProperty")}
+              onClick={() => {
+                const next = { ...values };
+                delete next[p.id];
+                onChange(next);
+              }}
+            >
+              <X className="tiptap-button-icon" size={14} />
+            </Button>
           </div>
-          <Button
-            variant="ghost"
-            size="small"
-            aria-label={t("automation.removeProperty")}
-            onClick={() => {
-              const next = { ...values };
-              delete next[p.id];
-              onChange(next);
-            }}
-          >
-            <X className="tiptap-button-icon" size={14} />
-          </Button>
         </div>
       ))}
       {rest.length > 0 && (

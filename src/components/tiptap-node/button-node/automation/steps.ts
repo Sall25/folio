@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import { newId } from "src/lib/id";
 import type { CellValue, FilterGroup, ID } from "src/types";
+import type { DynamicValue } from "./tokens";
 
 // A button's automation: what happens, in order, when it's clicked. Kept on
 // the button node as JSON (attrs.steps).
@@ -11,8 +12,9 @@ export type InsertPosition = "below" | "above" | "pageEnd";
 /** How an "Open page" step shows it. */
 export type OpenMode = "page" | "side" | "center";
 
-/** The property values a database step sets, by property id. */
-export type StepValues = Record<ID, CellValue>;
+/** The property values a database step sets, by property id: a value, or
+ *  one worked out when the button is clicked. */
+export type StepValues = Record<ID, CellValue | DynamicValue>;
 
 export type ButtonStep =
   | {

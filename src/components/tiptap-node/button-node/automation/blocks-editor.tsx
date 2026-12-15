@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import { Placeholder } from "@tiptap/extensions";
 import { SHOWCASE_EXTENSIONS } from "src/features/showcase/showcase-extensions";
+import { AutomationToken } from "./automation-token";
 import { SlashCommand } from "src/components/tiptap-ui/slash-menu";
 import { getSlashCommands } from "src/components/tiptap-ui/slash-menu/slash-commands";
 import i18n from "src/i18n/config";
@@ -45,6 +46,7 @@ const isStepItem = (c: { id: string }) =>
 function makeExtensions() {
   return [
     ...SHOWCASE_EXTENSIONS,
+    AutomationToken,
     SlashCommand.configure({
       commands: getSlashCommands(i18n.t).filter(isStepItem),
       filter: isStepItem,

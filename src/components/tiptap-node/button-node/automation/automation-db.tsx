@@ -8,7 +8,7 @@ import { trashPageMutationOptions } from "src/hooks/use-trash-page";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { cachedSubtree } from "src/lib/page-trash-cache";
 import { queryKeys } from "src/lib/queryKeys";
-import type { DataSource, Page } from "src/types";
+import type { DataSource, Page, PersonValue } from "src/types";
 import type { RunEnv } from "./run-steps";
 import {
   buildPage,
@@ -18,7 +18,10 @@ import {
 } from "./database-steps";
 
 /** The database steps of a run, wired to the app's data. */
-export type DatabaseRunEnv = Required<Pick<RunEnv, "addPage" | "editPages">>;
+export type DatabaseRunEnv = Required<Pick<RunEnv, "addPage" | "editPages">> & {
+  /** Whoever is clicking, for what the button works out at the click. */
+  person: PersonValue | null;
+};
 
 /**
  * Renders nothing: it holds the hooks the database steps write with (the
@@ -42,6 +45,14 @@ export function AutomationDbBridge({
   const trash = useMutation(trashPageMutationOptions(qc)).mutateAsync;
 
   useEffect(() => {
+    const me: PersonValue | null = person
+      ? {
+          id: person.id,
+          name: person.name || person.email,
+          ...(person.avatarUrl ? { avatarUrl: person.avatarUrl } : {}),
+        }
+      : null;
+    const click = () => ({ now: new Date(), person: me });
     const sourceOf = (id: string | null): DataSource => {
       const source = qc
         .getQueryData<DataSource[]>(queryKeys.dataSources.lists())
@@ -53,17 +64,15 @@ export function AutomationDbBridge({
       qc.getQueryData<Page[]>(queryKeys.pages.lists(workspaceId ?? "")) ?? [];
 
     envRef.current = {
+      person: me,
       addPage: async (step) => {
         if (!person || !workspaceId) throw new Error("Not signed in");
-        const page = buildPage(sourceOf(step.sourceId), step, {
-          ownerId: person.id,
-          workspaceId,
-          me: {
-            id: person.id,
-            name: person.name || person.email,
-            ...(person.avatarUrl ? { avatarUrl: person.avatarUrl } : {}),
-          },
-        });
+        const page = buildPage(
+          sourceOf(step.sourceId),
+          step,
+          { ownerId: person.id, workspaceId, me: me ?? undefined },
+          click(),
+        );
         await addRow(page);
         return () =>
           void trash({
@@ -88,6 +97,7 @@ export function AutomationDbBridge({
           }),
           source,
           step.values,
+          click(),
         );
         for (const p of plans) patch({ id: p.id, patch: { values: p.values } });
         return () => {
