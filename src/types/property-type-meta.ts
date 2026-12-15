@@ -33,6 +33,7 @@ export const PROPERTY_TYPE_ICONS: Record<PropertyType, string> = {
   unique_id: "fingerprint",
   files: "attach_file",
   live: "radio",
+  button: "smart_button",
 };
 
 // ─── default configs ──────────────────────────────────────────────────────────
@@ -108,6 +109,7 @@ const DEFAULT_CONFIGS: Record<PropertyType, PropertyConfig> = {
   unique_id: { type: "unique_id" },
   files: { type: "files" },
   live: { type: "live" },
+  button: { type: "button" },
 };
 
 // ─── meta list ────────────────────────────────────────────────────────────────
@@ -216,6 +218,14 @@ export const PROPERTY_TYPE_META: PropertyTypeMeta[] = [
     defaultConfig: DEFAULT_CONFIGS.files,
     readOnly: false,
     filterOperators: OPERATORS_FOR_TYPE.files,
+  },
+  {
+    type: "button",
+    label: "Button",
+    icon: "smart_button",
+    defaultConfig: DEFAULT_CONFIGS.button,
+    readOnly: false,
+    filterOperators: OPERATORS_FOR_TYPE.button,
   },
   {
     type: "live",

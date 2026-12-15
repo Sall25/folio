@@ -16,37 +16,39 @@ export type OpenMode = "page" | "side" | "center";
  *  one worked out when the button is clicked. */
 export type StepValues = Record<ID, CellValue | DynamicValue>;
 
+/** What every step has: an optional rule on the page (a database row) the
+ *  button is on; the step is skipped while it doesn't hold. */
+type StepBase = { id: string; when?: FilterGroup[] };
+
 export type ButtonStep =
-  | {
-      id: string;
+  | (StepBase & {
       type: "insert";
       position: InsertPosition;
       content: JSONContent | null;
-    }
-  | { id: string; type: "confirm"; message: string }
-  | {
-      id: string;
+    })
+  | (StepBase & { type: "confirm"; message: string })
+  | (StepBase & {
       type: "add";
       /** The database the new page goes in. */
       sourceId: ID | null;
       title: string;
       values: StepValues;
-    }
-  | {
-      id: string;
+    })
+  | (StepBase & {
       type: "edit";
+      /** "self": the page the button is on (a database button). */
+      scope?: "filter" | "self";
       sourceId: ID | null;
       /** Which pages: the ones matching every group (none: all of them). */
       filters: FilterGroup[];
       values: StepValues;
-    }
-  | {
-      id: string;
+    })
+  | (StepBase & {
       type: "open";
       /** A page id, or a web address. */
       target: string | null;
       mode: OpenMode;
-    };
+    });
 
 export type StepType = ButtonStep["type"];
 
@@ -118,7 +120,10 @@ export function isRunnable(step: ButtonStep): boolean {
     case "add":
       return !!step.sourceId;
     case "edit":
-      return !!step.sourceId && Object.keys(step.values).length > 0;
+      return (
+        (step.scope === "self" || !!step.sourceId) &&
+        Object.keys(step.values).length > 0
+      );
     case "open":
       return !!step.target;
   }

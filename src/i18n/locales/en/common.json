@@ -2778,8 +2778,18 @@
       "tomorrow": "Tomorrow",
       "yesterday": "Yesterday",
       "nextWeek": "Next week",
-      "clicker": "Person who clicked"
+      "clicker": "Person who clicked",
+      "clickerAdd": "Add person who clicked",
+      "clickerRemove": "Remove person who clicked"
     },
+    "scope": {
+      "self": "This page",
+      "filter": "Other pages"
+    },
+    "onlyWhen": "Only when",
+    "editButton": "Edit button…",
+    "labelWhen": "Show another name when",
+    "labelWhenPlaceholder": "Name when it holds, e.g. Release",
     "untitledDatabase": "Untitled database",
     "pickDatabase": "Choose a database",
     "noDatabases": "No databases yet",

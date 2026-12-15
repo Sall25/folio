@@ -160,14 +160,17 @@ function DynamicMenu({
 
 /** The properties a step sets: the ones chosen, each with its own editor
  *  (the table's cell), and a list of the others to add. */
-function ValuesEditor({
+export function ValuesEditor({
   source,
   values,
   onChange,
+  forNewPage = false,
 }: {
   source: DataSource;
   values: StepValues;
   onChange: (values: StepValues) => void;
+  /** The values of a page that doesn't exist yet. */
+  forNewPage?: boolean;
 }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
@@ -208,9 +211,9 @@ function ValuesEditor({
             </div>
           )}
           <div className="button-steps__value-actions">
-            {dynamicKindsFor(p).length > 0 && (
+            {dynamicKindsFor(p, forNewPage).length > 0 && (
               <DynamicMenu
-                kinds={dynamicKindsFor(p)}
+                kinds={dynamicKindsFor(p, forNewPage)}
                 active={isDynamic(values[p.id])}
                 onPick={(dynamic) =>
                   onChange({ ...values, [p.id]: { dynamic } })
@@ -270,7 +273,7 @@ function ValuesEditor({
 }
 
 /** "Which pages": the filter, as in a database view, kept on the step. */
-function FilterEditor({
+export function FilterEditor({
   source,
   filters,
   onChange,
@@ -395,6 +398,7 @@ export function AddPageBody({
         onChange={(e) => onChange({ ...step, title: e.target.value })}
       />
       <ValuesEditor
+        forNewPage
         source={source}
         values={step.values}
         onChange={(values) => onChange({ ...step, values })}

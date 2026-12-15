@@ -27,10 +27,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
+import type { DataSource } from "src/types";
 import { TextareaAutosize } from "src/components/tiptap-ui-primitive/textarea-auto-size";
 import { LinkPicker } from "src/components/tiptap-ui/link-picker/link-picker";
 import { BlocksEditor } from "./blocks-editor";
-import { AddPageBody, DatabaseChoice, EditPagesBody } from "./database-step";
+import {
+  AddPageBody,
+  DatabaseChoice,
+  EditPagesBody,
+  FilterEditor,
+  ValuesEditor,
+} from "./database-step";
 import { switchDatabase } from "./database-steps";
 import {
   DATABASE_STEPS,
@@ -183,12 +190,14 @@ function StepCard({
   step,
   index,
   count,
+  rowSource,
   onChange,
   onList,
 }: {
   step: ButtonStep;
   index: number;
   count: number;
+  rowSource?: DataSource;
   onChange: (step: ButtonStep) => void;
   onList: (fn: (steps: ButtonStep[]) => ButtonStep[]) => void;
 }) {
@@ -223,12 +232,43 @@ function StepCard({
         minRows={2}
       />
     );
+  } else if (step.type === "edit" && rowSource && step.scope === "self") {
+    // A database button's own page: its properties, no database to pick.
+    head = (
+      <Choice
+        value="self"
+        options={["self", "filter"] as const}
+        label={(s) => t(`automation.scope.${s}`)}
+        onChange={(scope) =>
+          onChange({ ...step, scope, sourceId: null, values: {} })
+        }
+      />
+    );
+    body = (
+      <ValuesEditor
+        source={rowSource}
+        values={step.values}
+        onChange={(values) => onChange({ ...step, values })}
+      />
+    );
   } else if (step.type === "add" || step.type === "edit") {
     head = (
-      <DatabaseChoice
-        sourceId={step.sourceId}
-        onChange={(id) => onChange(switchDatabase(step, id))}
-      />
+      <>
+        {step.type === "edit" && rowSource && (
+          <Choice
+            value="filter"
+            options={["self", "filter"] as const}
+            label={(s) => t(`automation.scope.${s}`)}
+            onChange={(scope) =>
+              onChange({ ...step, scope, sourceId: rowSource.id, values: {} })
+            }
+          />
+        )}
+        <DatabaseChoice
+          sourceId={step.sourceId}
+          onChange={(id) => onChange(switchDatabase(step, id))}
+        />
+      </>
     );
     body =
       step.type === "add" ? (
@@ -283,6 +323,18 @@ function StepCard({
         />
       </div>
       <div className="button-steps__step-body">{body}</div>
+      {rowSource && (
+        <div className="button-steps__when">
+          <CardGroupLabel>{t("automation.onlyWhen")}</CardGroupLabel>
+          <FilterEditor
+            source={rowSource}
+            filters={step.when ?? []}
+            onChange={(when) =>
+              onChange({ ...step, when: when.length ? when : undefined })
+            }
+          />
+        </div>
+      )}
     </Card>
   );
 }
@@ -291,9 +343,13 @@ function StepCard({
 export function StepEditor({
   steps,
   onChange,
+  rowSource,
 }: {
   steps: ButtonStep[];
   onChange: (steps: ButtonStep[]) => void;
+  /** A database button: the database its pages are in. Steps can then
+   *  edit the page the button is on and run only when a rule holds. */
+  rowSource?: DataSource;
 }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
@@ -312,6 +368,7 @@ export function StepEditor({
           step={step}
           index={i}
           count={steps.length}
+          rowSource={rowSource}
           onChange={change}
           onList={(fn) => onChange(fn(steps))}
         />
@@ -331,7 +388,10 @@ export function StepEditor({
           <Card className="button-steps__menu">
             <CardItemGroup>
               {STEP_TYPES.filter(
-                (type) => hasData || !DATABASE_STEPS.includes(type),
+                (type) =>
+                  (hasData || !DATABASE_STEPS.includes(type)) &&
+                  // A row has no place in a page to insert blocks into.
+                  !(rowSource && type === "insert"),
               ).map((type) => {
                 const Icon = STEP_ICON[type];
                 return (
@@ -339,7 +399,13 @@ export function StepEditor({
                     key={type}
                     variant="ghost"
                     onClick={() => {
-                      onChange([...steps, newStep(type)]);
+                      const added = newStep(type);
+                      onChange([
+                        ...steps,
+                        rowSource && added.type === "edit"
+                          ? { ...added, scope: "self" }
+                          : added,
+                      ]);
                       setAdding(false);
                     }}
                   >

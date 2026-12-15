@@ -50,6 +50,7 @@ const allPropertyTypes = [
   "edited_time",
   "edited_by",
   "unique_id",
+  "button",
 ] as const satisfies readonly PropertyType[];
 
 export interface AddPropertyPopoverProps {

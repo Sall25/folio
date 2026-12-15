@@ -5,7 +5,13 @@ import type { CellValue, DatabaseProperty, PersonValue } from "src/types";
 // "Today" is the day of the click, "Person who clicked" is whoever clicked.
 
 export type DynamicKind =
-  "today" | "tomorrow" | "yesterday" | "nextWeek" | "clicker";
+  | "today"
+  | "tomorrow"
+  | "yesterday"
+  | "nextWeek"
+  | "clicker"
+  | "clickerAdd"
+  | "clickerRemove";
 
 /** The kinds that are a day, counted from the click. */
 export const DATE_KINDS = [
@@ -52,12 +58,16 @@ export function dayOf(kind: (typeof DATE_KINDS)[number], now: Date): Date {
 }
 
 /** The kinds a property can take instead of a fixed value. */
-export function dynamicKindsFor(property: DatabaseProperty): DynamicKind[] {
+export function dynamicKindsFor(
+  property: DatabaseProperty,
+  /** A page that doesn't exist yet has no people to add to or take from. */
+  adding = false,
+): DynamicKind[] {
   switch (property.config.type) {
     case "date":
       return [...DATE_KINDS];
     case "person":
-      return ["clicker"];
+      return adding ? ["clicker"] : ["clicker", "clickerAdd", "clickerRemove"];
     default:
       return [];
   }
@@ -65,18 +75,32 @@ export function dynamicKindsFor(property: DatabaseProperty): DynamicKind[] {
 
 /** A dynamic value as the cell holds it; undefined when it can't be worked
  *  out (a person property with nobody to name, or a kind the property
- *  can't take). */
+ *  can't take). `current` is what the cell holds now: adding or removing
+ *  the clicker works from it. */
 export function resolveValue(
   value: DynamicValue,
   property: DatabaseProperty,
   ctx: ClickContext,
+  current?: CellValue | null,
 ): CellValue | undefined {
   const type = property.config.type;
   if (type === "date" && isDateKind(value.dynamic))
     return dayOf(value.dynamic, ctx.now).toISOString() as CellValue;
-  if (type === "person" && value.dynamic === "clicker")
-    return ctx.person ? ([ctx.person] as CellValue) : undefined;
-  return undefined;
+  if (type !== "person" || !ctx.person) return undefined;
+  const people = Array.isArray(current) ? (current as PersonValue[]) : [];
+  const me = ctx.person.id;
+  switch (value.dynamic) {
+    case "clicker":
+      return [ctx.person] as CellValue;
+    case "clickerAdd":
+      return (
+        people.some((p) => p.id === me) ? people : [...people, ctx.person]
+      ) as CellValue;
+    case "clickerRemove":
+      return people.filter((p) => p.id !== me) as CellValue;
+    default:
+      return undefined;
+  }
 }
 
 /** The blocks of an "Insert blocks" step with each token replaced by what it

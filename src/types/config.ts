@@ -69,6 +69,7 @@ export const DEFAULT_CONFIGS = {
   unique_id: { type: "unique_id" },
   files: { type: "files" },
   live: { type: "live" },
+  button: { type: "button" },
 } satisfies Record<PropertyType, PropertyConfig>;
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -10,6 +10,9 @@ import {
 export interface RunEnv {
   /** Can the page be written to? (A read-only page skips "Insert blocks".) */
   editable: boolean;
+  /** Does the page the button is on satisfy a step's "only when" rule?
+   *  Only a database button has one; elsewhere every step runs. */
+  matches?: (when: NonNullable<ButtonStep["when"]>) => boolean;
   /** Ask the person; false stops the run. */
   confirm: (message: string) => Promise<boolean>;
   /** Put blocks in the page. Returns a function that takes them out again. */
@@ -50,6 +53,7 @@ export async function runSteps(
 
   for (const step of steps) {
     if (!isRunnable(step)) continue;
+    if (step.when?.length && env.matches && !env.matches(step.when)) continue;
     try {
       switch (step.type) {
         case "confirm":

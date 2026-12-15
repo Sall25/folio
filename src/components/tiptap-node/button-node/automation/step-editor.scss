@@ -71,7 +71,8 @@
     color: var(--tt-text-secondary);
   }
 
-  &__where {
+  &__where,
+  &__when {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -119,4 +120,13 @@
     gap: 6px;
     color: var(--tt-brand-color-600, #1a6fc4);
   }
+}
+
+// A button's card can open above a menu that sits at z-index 9999 (a
+// property's menu), so every popover it opens in turn (a step's choice list,
+// the filter's property pickers, a value's editor) has to be above the card.
+// They are portaled elsewhere, so this is keyed on the card being open.
+body:has(.folio-button__pop) .tiptap-popover:not(.folio-button__pop),
+body:has(.folio-button__pop) .tiptap-dropdown-menu {
+  z-index: 100000;
 }

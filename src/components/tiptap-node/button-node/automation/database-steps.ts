@@ -1,3 +1,4 @@
+import type { FilterGroup } from "src/types/filter-types";
 import type {
   CellValue,
   DataSource,
@@ -43,6 +44,8 @@ export function usableValues(
   source: DataSource,
   values: StepValues,
   click: ClickContext,
+  /** The page's values now, for adding or removing the clicker. */
+  current: Record<ID, CellValue> = {},
 ): Record<ID, CellValue> {
   const settable = new Map(settableProperties(source).map((p) => [p.id, p]));
   const out: Record<ID, CellValue> = {};
@@ -50,7 +53,7 @@ export function usableValues(
     const property = settable.get(id);
     if (!property) continue;
     if (isDynamic(value)) {
-      const resolved = resolveValue(value, property, click);
+      const resolved = resolveValue(value, property, click, current[id]);
       if (resolved !== undefined) out[id] = resolved;
     } else {
       out[id] = value;
@@ -103,13 +106,14 @@ export function planEdits(
   values: StepValues,
   click: ClickContext,
 ): PagePatchPlan[] {
-  const set = usableValues(source, values, click);
-  const ids = Object.keys(set);
-  if (!ids.length) return [];
   const plans: PagePatchPlan[] = [];
   for (const page of pages) {
     const current = page.values ?? {};
+    // Per page: adding or removing the clicker depends on who is there.
+    const set = usableValues(source, values, click, current);
+    const ids = Object.keys(set);
     if (
+      !ids.length ||
       ids.every((id) => JSON.stringify(current[id]) === JSON.stringify(set[id]))
     )
       continue;
@@ -120,6 +124,18 @@ export function planEdits(
     });
   }
   return plans;
+}
+
+/** Does the page satisfy a step's "only when" rule? (No rule: yes.) */
+export function holdsFor(
+  when: FilterGroup[] | undefined,
+  page: Page,
+  source: DataSource,
+  ctx: FilterContext = {},
+): boolean {
+  return (
+    !when?.length || recordMatchesFilters(page, when, source.properties, ctx)
+  );
 }
 
 /** The values of a page with some properties put back (undo). A property
@@ -147,3 +163,26 @@ export const switchDatabase = <T extends AddStep | EditStep>(
     : step.type === "edit"
       ? { ...step, sourceId, filters: [], values: {} }
       : { ...step, sourceId, values: {} };
+
+type ButtonConfig = Extract<DatabaseProperty["config"], { type: "button" }>;
+
+/** The steps a button property keeps (stored loosely in its config). */
+export const stepsOfConfig = (config: ButtonConfig): ButtonStep[] =>
+  Array.isArray(config.steps) ? (config.steps as ButtonStep[]) : [];
+
+/** The label for this page: the swapped one when its rule holds. */
+export function labelFor(
+  config: ButtonConfig,
+  row: Page,
+  properties: DatabaseProperty[],
+  meId: string | null,
+): string {
+  const swap = config.labelWhen;
+  if (
+    swap?.when.length &&
+    swap.label &&
+    recordMatchesFilters(row, swap.when, properties, { meId })
+  )
+    return swap.label;
+  return config.label ?? "";
+}

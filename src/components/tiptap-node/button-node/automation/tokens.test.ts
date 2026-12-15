@@ -35,7 +35,13 @@ describe("days counted from the click", () => {
 describe("a property's dynamic values", () => {
   it("are days for a date, the clicker for a person, none otherwise", () => {
     expect(dynamicKindsFor(prop("date"))).toContain("today");
-    expect(dynamicKindsFor(prop("person"))).toEqual(["clicker"]);
+    expect(dynamicKindsFor(prop("person"))).toEqual([
+      "clicker",
+      "clickerAdd",
+      "clickerRemove",
+    ]);
+    // A page that doesn't exist yet has no people to add to or take from.
+    expect(dynamicKindsFor(prop("person"), true)).toEqual(["clicker"]);
     expect(dynamicKindsFor(prop("text"))).toEqual([]);
   });
 

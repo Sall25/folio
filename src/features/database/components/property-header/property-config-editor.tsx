@@ -15,6 +15,7 @@ import FormulaEditor from "../formula-editor/formula-editor";
 import { NumberEditDisplay } from "../number-edit-display";
 import { DateEditDisplay } from "../date-edit-display/date-edit-display";
 import { PersonEditDisplay } from "../person-edit-display";
+import { RowButtonConfig } from "src/components/tiptap-node/button-node/automation/row-button";
 import { MenuRow } from "../menu-row";
 import { MoveHorizontal, Smile } from "src/components/icons";
 import { useMemo, useState } from "react";
@@ -197,6 +198,15 @@ export function PropertyConfigEditor({
             })
           }
           toggle
+        />
+      )}
+      {prop.config.type === "button" && (
+        <RowButtonConfig
+          config={prop.config}
+          source={source ?? undefined}
+          onChange={(config) =>
+            void db.updateProperty(prop.id, { ...prop, config })
+          }
         />
       )}
       {prop.config.type === "unique_id" && (

@@ -7,6 +7,7 @@ import {
   planEdits,
   restoreValues,
   settableProperties,
+  labelFor,
   usableValues,
 } from "./database-steps";
 import { isRunnable, newStep, type ButtonStep } from "./steps";
@@ -215,5 +216,114 @@ describe("running the database steps", () => {
     expect(e.addPage).toHaveBeenCalledTimes(1);
     res.undo?.();
     expect(undoAdd).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a database button's own page", () => {
+  const people = prop("who", "person");
+  const tasks = {
+    ...source,
+    properties: [...source.properties, people],
+  } as unknown as DataSource;
+  const me = { id: "me", name: "Jule" };
+  const other = { id: "o", name: "Sam" };
+  const as = (who: unknown[]) => page("a", { who } as never);
+  const clicked = { ...click, person: me };
+
+  it("claims a task: the clicker is added to the people there", () => {
+    const [plan] = planEdits(
+      [as([other])],
+      tasks,
+      { who: { dynamic: "clickerAdd" } } as never,
+      clicked,
+    );
+    expect(plan.values.who).toEqual([other, me]);
+    expect(plan.before.who).toEqual([other]);
+  });
+
+  it("releases it: only the clicker is taken off, the task stays", () => {
+    const [plan] = planEdits(
+      [as([other, me])],
+      tasks,
+      { who: { dynamic: "clickerRemove" } } as never,
+      clicked,
+    );
+    expect(plan.values.who).toEqual([other]);
+  });
+
+  it("leaves a task alone when there is nothing to change", () => {
+    expect(
+      planEdits(
+        [as([me])],
+        tasks,
+        { who: { dynamic: "clickerAdd" } } as never,
+        clicked,
+      ),
+    ).toEqual([]);
+    expect(
+      planEdits(
+        [as([other])],
+        tasks,
+        { who: { dynamic: "clickerRemove" } } as never,
+        clicked,
+      ),
+    ).toEqual([]);
+  });
+
+  it("runs a step only while its rule holds", async () => {
+    const rule = {
+      id: "r",
+      propertyId: "done",
+      propertyType: "checkbox",
+      operator: "is_unchecked",
+    } as FilterRule;
+    const when: FilterGroup[] = [{ id: "g", operator: "and", rules: [rule] }];
+    const edit = {
+      ...(newStep("edit") as EditStep),
+      scope: "self" as const,
+      values: { done: true } as never,
+      when,
+    };
+    expect(isRunnable(edit)).toBe(true);
+    const editPages = vi.fn(async () => () => {});
+    const run = (holds: boolean) =>
+      runSteps([edit], {
+        editable: true,
+        confirm: vi.fn(async () => true),
+        insert: vi.fn(() => () => {}),
+        open: vi.fn(),
+        editPages,
+        matches: () => holds,
+      });
+    await run(false);
+    expect(editPages).not.toHaveBeenCalled();
+    await run(true);
+    expect(editPages).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a button's name", () => {
+  const rule = {
+    id: "r",
+    propertyId: "done",
+    propertyType: "checkbox",
+    operator: "is_checked",
+  } as FilterRule;
+  const config = {
+    type: "button",
+    label: "Claim",
+    labelWhen: {
+      when: [{ id: "g", operator: "and", rules: [rule] }],
+      label: "Release",
+    },
+  } as never;
+  it("changes while its rule holds for the page", () => {
+    const props = source.properties;
+    expect(labelFor(config, page("a", { done: false }), props, "me")).toBe(
+      "Claim",
+    );
+    expect(labelFor(config, page("b", { done: true }), props, "me")).toBe(
+      "Release",
+    );
   });
 });

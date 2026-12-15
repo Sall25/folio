@@ -2778,8 +2778,18 @@
       "tomorrow": "Demain",
       "yesterday": "Hier",
       "nextWeek": "La semaine prochaine",
-      "clicker": "Personne qui a cliqué"
+      "clicker": "Personne qui a cliqué",
+      "clickerAdd": "Ajouter la personne qui a cliqué",
+      "clickerRemove": "Retirer la personne qui a cliqué"
     },
+    "scope": {
+      "self": "Cette page",
+      "filter": "Autres pages"
+    },
+    "onlyWhen": "Seulement si",
+    "editButton": "Modifier le bouton…",
+    "labelWhen": "Afficher un autre nom si",
+    "labelWhenPlaceholder": "Nom quand c’est vrai, p. ex. Libérer",
     "untitledDatabase": "Base de données sans titre",
     "pickDatabase": "Choisir une base de données",
     "noDatabases": "Aucune base de données",
