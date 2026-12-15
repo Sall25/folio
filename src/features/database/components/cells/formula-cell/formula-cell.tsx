@@ -30,8 +30,9 @@ export function FormulaCell({
   const items = useMemo(
     () =>
       result.kind === "list"
-        ? result.items.map<SelectOption>((label) => ({
-            id: label,
+        ? result.items.map<SelectOption>((label, i) => ({
+            // The position too: a list can repeat a value, and ids are keys.
+            id: `${i}:${label}`,
             label,
             color: "gray",
           }))

@@ -2115,6 +2115,27 @@
         "id": "The id of a person."
       }
     },
+    "formulaDiag": {
+      "unclosedString": "This text is missing its closing quote.",
+      "unclosedBracket": "This “{{bracket}}” is never closed.",
+      "unexpectedClose": "There is nothing for this “{{bracket}}” to close.",
+      "unknownFunction": "There is no function named “{{name}}”.",
+      "unknownProperty": "There is no property named “{{name}}”.",
+      "propNeedsName": "prop() takes the property's name in quotes, like prop(\"Name\").",
+      "nothingAfter": "Nothing comes after “{{op}}”.",
+      "didYouMean": "Did you mean “{{suggestion}}”?"
+    },
+    "formulaPreview": {
+      "label": "Preview",
+      "empty": "Empty",
+      "untitled": "Untitled",
+      "previous": "Previous row",
+      "next": "Next row"
+    },
+    "formulaHover": {
+      "property": "{{type}} property",
+      "method": "Also written on a value: {{call}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Select a data source for this table",

@@ -5,6 +5,9 @@ import { useDatabaseContext } from "../../context/database-context";
 import { useDataSource } from "../../hooks/use-data-source";
 import { resolveFormulaValues } from "./resolve-formula-values";
 import { propCall, validateFormula } from "./formula-evaluator";
+import { diagnoseFormula } from "./formula-diagnostics";
+import { describeDiagnostic } from "./formula-hover";
+import FormulaPreview from "./formula-preview";
 import FormulaBar, { type FormulaBarHandle } from "./formula-bar";
 import PropertiesPanel from "./properties-panel";
 import PropertyDetail from "./property-detail";
@@ -64,13 +67,22 @@ export default function FormulaEditor({
   useEffect(() => {
     void loadFormulaEngine();
   }, []);
-  const error = useMemo(
+  // What the editor can point at (and underlines), then what only the engine
+  // knows. The strip shows the first of either.
+  const diagnostics = useMemo(
+    () => (formulaReady ? diagnoseFormula(formula, properties) : []),
+    [formula, properties, formulaReady],
+  );
+  const engineError = useMemo(
     () =>
       formulaReady
         ? validateFormula(formula, { properties, cellValues: {} })
         : null,
     [formula, properties, formulaReady],
   );
+  const error = diagnostics.length
+    ? describeDiagnostic(diagnostics[0])
+    : engineError;
 
   async function handleDone() {
     const newConfig = {
@@ -128,6 +140,13 @@ export default function FormulaEditor({
               />
               <span>{error}</span>
             </div>
+          )}
+          {formulaReady && !error && (
+            <FormulaPreview
+              formula={formula}
+              properties={properties}
+              pages={pages ?? []}
+            />
           )}
         </CardItemGroup>
       </CardHeader>

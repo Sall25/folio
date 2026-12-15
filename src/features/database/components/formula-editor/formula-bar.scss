@@ -241,3 +241,83 @@
     grid-template-columns: 1fr;
   }
 }
+
+// A problem the editor found, underlined where it is.
+.formula-bar__editor .formula-diagnostic {
+  text-decoration: underline wavy var(--tt-color-danger, #dc2626);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+// Hover docs (CodeMirror puts the tooltip outside .formula-bar, so these
+// are not nested).
+.cm-tooltip:has(.formula-tip) {
+  border: 1px solid var(--tt-border-color, rgba(0, 0, 0, 0.12));
+  border-radius: var(--tt-radius-sm, 6px);
+  background: var(--tt-card-bg-color, #fff);
+  color: var(--tt-text-color, inherit);
+  box-shadow: var(--tt-shadow-elevated-md, 0 4px 14px rgba(0, 0, 0, 0.14));
+  z-index: 1000;
+}
+
+.formula-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 320px;
+  padding: 6px 9px;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+
+  &__signature,
+  &__example {
+    font-family: ui-monospace, monospace;
+  }
+  &__signature {
+    font-weight: 600;
+  }
+  &__example,
+  &__hint {
+    color: var(--tt-text-secondary, #888);
+  }
+  &__problem {
+    color: var(--tt-color-danger, #dc2626);
+  }
+}
+
+// Live preview under the formula: the result for one row.
+.formula-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--tt-text-secondary, #888);
+
+  &__row {
+    min-width: 0;
+    flex: 0 1 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__result {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    color: var(--tt-text-color, inherit);
+  }
+  &__nav {
+    display: flex;
+    gap: 2px;
+  }
+}
+
+.formula-preview__error {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tt-color-danger, #dc2626);
+}

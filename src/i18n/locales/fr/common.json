@@ -2115,6 +2115,27 @@
         "id": "L’identifiant d’une personne."
       }
     },
+    "formulaDiag": {
+      "unclosedString": "Il manque le guillemet fermant de ce texte.",
+      "unclosedBracket": "Ce « {{bracket}} » n'est jamais fermé.",
+      "unexpectedClose": "Rien à fermer avec ce « {{bracket}} ».",
+      "unknownFunction": "Aucune fonction ne s'appelle « {{name}} ».",
+      "unknownProperty": "Aucune propriété ne s'appelle « {{name}} ».",
+      "propNeedsName": "prop() attend le nom de la propriété entre guillemets, comme prop(\"Nom\").",
+      "nothingAfter": "Rien ne suit « {{op}} ».",
+      "didYouMean": "Vouliez-vous dire « {{suggestion}} » ?"
+    },
+    "formulaPreview": {
+      "label": "Aperçu",
+      "empty": "Vide",
+      "untitled": "Sans titre",
+      "previous": "Ligne précédente",
+      "next": "Ligne suivante"
+    },
+    "formulaHover": {
+      "property": "Propriété {{type}}",
+      "method": "Aussi écrit sur une valeur : {{call}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Choisissez une source de données pour ce tableau",

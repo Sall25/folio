@@ -3,6 +3,7 @@ import type { DatabaseProperty } from "src/types";
 import {
   evaluateFormula,
   evaluateFormulaTyped,
+  tryEvaluateFormulaTyped,
   validateFormula,
 } from "./formula-evaluator";
 import { FORMULA_HELP } from "./formula-help";
@@ -307,4 +308,13 @@ test("a property that does not exist is named in the error", () => {
     'No property named "Spent"',
   );
   expect(evaluateFormula('prop("Spent")', ctx)).toBe(null);
+});
+
+test("the preview reports a failure instead of logging it", () => {
+  const ctx = { properties: [] as DatabaseProperty[], cellValues: {} };
+  expect(tryEvaluateFormulaTyped("1 + 2", ctx)).toEqual({
+    result: { kind: "number", value: 3 },
+  });
+  const failed = tryEvaluateFormulaTyped("nothing_here", ctx);
+  expect("error" in failed && failed.error).toMatch(/nothing_here/);
 });

@@ -17,6 +17,7 @@ import { tags } from "@lezer/highlight";
 import { createRoot, type Root } from "react-dom/client";
 import { formulaLanguage } from "./formula-language";
 import { formulaCompletions } from "./formula-completions";
+import { formulaDiagnostics, formulaHover } from "./formula-hover";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -208,6 +209,8 @@ const FormulaBar = forwardRef<FormulaBarHandle, FormulaBarProps>(
             formulaLanguage,
             syntaxHighlighting(formulaHighlightStyle),
             makePropPillPlugin(() => propertiesRef.current),
+            formulaDiagnostics(() => propertiesRef.current),
+            formulaHover(() => propertiesRef.current),
             autocompletion({
               override: [formulaCompletions(properties)],
             }),

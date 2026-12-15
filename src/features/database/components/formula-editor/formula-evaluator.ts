@@ -662,6 +662,19 @@ export function evaluateFormulaTyped(
   }
 }
 
+// For the editor's preview: reports a failure instead of logging it, since
+// a formula is wrong most of the time while it is being typed.
+export function tryEvaluateFormulaTyped(
+  expression: string,
+  ctx: EvaluationContext,
+): { result: FormulaResult } | { error: string } {
+  try {
+    return { result: classifyResult(evaluateFormulaRaw(expression, ctx)) };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 // Evaluation for render/resolve paths: swallows errors and returns null so a
 // bad formula doesn't crash the table. Behavior unchanged from before.
 export function evaluateFormula(
