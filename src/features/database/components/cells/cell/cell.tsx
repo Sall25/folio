@@ -25,7 +25,7 @@ import { CreatedTimeCell } from "../created-time-cell";
 import { EditedTimeCell } from "../edited-time-cell";
 import { CreatedByCell, EditedByCell } from "../created-by-cell";
 import "./cell.scss";
-import { evaluateFormula } from "../../formula-editor/formula-evaluator";
+import { evaluateFormulaTyped } from "../../formula-editor/formula-evaluator";
 import { RelationCell } from "../relation-cell";
 import { RollupCell } from "../rollup-cell";
 import { PhoneCell } from "../phone-cell";
@@ -243,9 +243,8 @@ function CellImpl({
           config={config}
           properties={properties ?? []}
           record={record}
-          onChange={onChange as (v: CellValue<"formula"> | null) => void}
           unwrapped={unwrapped}
-          className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
+          align={view?.type === "table" ? "right" : "left"}
         />
       );
 
@@ -355,21 +354,19 @@ function ComputedFormulaCell({
   config,
   properties,
   record,
-  onChange,
   unwrapped,
-  className,
+  align,
 }: {
   config: ConfigOf<"formula">;
   properties: DatabaseProperty[];
   record: Page;
-  onChange: (v: CellValue<"formula"> | null) => void;
   unwrapped?: boolean;
-  className: string;
+  align?: "left" | "right";
 }) {
   const people = useWorkspacePeople();
   // Re-render once mathjs has loaded (evaluateFormula is null until then).
   useFormulaEngineReady();
-  const computed = evaluateFormula(config.expression, {
+  const result = evaluateFormulaTyped(config.expression, {
     properties,
     cellValues: record.values as Record<string, CellValue>,
     page: record,
@@ -377,11 +374,10 @@ function ComputedFormulaCell({
   });
   return (
     <FormulaCell
-      value={computed as CellValue<"formula"> | null}
-      config={config}
-      onChange={onChange}
+      result={result}
+      people={people}
       unwrapped={unwrapped}
-      className={className}
+      align={align}
     />
   );
 }

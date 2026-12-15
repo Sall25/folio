@@ -551,6 +551,14 @@ function evaluateFormulaCore(
   expression: string,
   ctx: EvaluationContext,
 ): string | number | boolean | null {
+  return castResult(evaluateFormulaRaw(expression, ctx));
+}
+
+// The result as the engine produced it, before it is cast to a plain value.
+function evaluateFormulaRaw(
+  expression: string,
+  ctx: EvaluationContext,
+): unknown {
   if (!expression?.trim()) return null;
 
   const propScope: Record<string, unknown> = {};
@@ -574,10 +582,83 @@ function evaluateFormulaCore(
     substitutePropCalls(expression, ctx.properties),
   );
   const scope = { ...buildFunctionScope(), ...propScope };
-  const result = rewriteMethodCalls(math, math.parse(substituted) as MathNode)
+  return rewriteMethodCalls(math, math.parse(substituted) as MathNode)
     .compile()
     .evaluate(scope);
-  return castResult(result);
+}
+
+// ─── typed result, for display ────────────────────────────────────────────────
+
+/** What a formula came out as, so its cell can show it the way a property of
+ *  that type is shown. The stored / filtered / sorted value stays the plain
+ *  one (evaluateFormula). */
+export type FormulaResult =
+  | { kind: "empty" }
+  | { kind: "boolean"; value: boolean }
+  | { kind: "number"; value: number }
+  | { kind: "text"; value: string }
+  | { kind: "date"; value: string; hasTime: boolean }
+  | { kind: "range"; start: string; end: string | null }
+  | { kind: "list"; items: string[] }
+  | { kind: "people"; people: { id: string; name: string }[] };
+
+// A date is a text in the engine (ISO 8601), so a result is shown as a date
+// when it is written as one: "2026-03-01" or "2026-03-01T09:30:00.000Z".
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
+
+export function classifyResult(result: unknown): FormulaResult {
+  if (result === null || result === undefined) return { kind: "empty" };
+  if (typeof result === "boolean") return { kind: "boolean", value: result };
+  if (typeof result === "number") {
+    return isFinite(result)
+      ? { kind: "number", value: result }
+      : { kind: "empty" };
+  }
+  if (typeof result === "string") {
+    if (result === "") return { kind: "empty" };
+    if (ISO_DATE.test(result)) {
+      return { kind: "date", value: result, hasTime: false };
+    }
+    if (ISO_DATE_TIME.test(result) && !isNaN(new Date(result).getTime())) {
+      return { kind: "date", value: result, hasTime: true };
+    }
+    return { kind: "text", value: result };
+  }
+  if (result instanceof FormulaRange) {
+    return { kind: "range", start: result.start, end: result.end };
+  }
+  if (result instanceof FormulaPerson) {
+    return { kind: "people", people: [{ id: result.id, name: result.name }] };
+  }
+  if (Array.isArray(result)) {
+    if (result.length === 0) return { kind: "empty" };
+    if (result.every((r) => r instanceof FormulaPerson)) {
+      return {
+        kind: "people",
+        people: (result as FormulaPerson[]).map((r) => ({
+          id: r.id,
+          name: r.name,
+        })),
+      };
+    }
+    return { kind: "list", items: result.map((r) => String(r)) };
+  }
+  return { kind: "text", value: String(result) };
+}
+
+// For display paths: swallows errors like evaluateFormula does.
+export function evaluateFormulaTyped(
+  expression: string,
+  ctx: EvaluationContext,
+): FormulaResult {
+  try {
+    return classifyResult(evaluateFormulaRaw(expression, ctx));
+  } catch (err) {
+    console.error("evaluateFormula error:", err);
+    return { kind: "empty" };
+  }
 }
 
 // Evaluation for render/resolve paths: swallows errors and returns null so a

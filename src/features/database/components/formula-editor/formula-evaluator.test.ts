@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, test } from "vitest";
 import type { DatabaseProperty } from "src/types";
-import { evaluateFormula } from "./formula-evaluator";
+import { evaluateFormula, evaluateFormulaTyped } from "./formula-evaluator";
 import { FORMULA_HELP } from "./formula-help";
 import { loadFormulaEngine } from "./formula-engine";
 
@@ -213,5 +213,82 @@ describe("typed values: people and date ranges", () => {
     expect(eval_('year(prop("When"))', range)).toBe(2026);
     expect(eval_('prop("When")', range)).toBe("2026-03-01 → 2026-03-05");
     expect(eval_('prop("When")', { when: "2026-03-01" })).toBe("2026-03-01");
+  });
+});
+
+describe("typed result, for display", () => {
+  const props = [
+    { id: "tags", name: "Tags", config: { type: "multi_select" } },
+    { id: "who", name: "Who", config: { type: "person" } },
+    { id: "when", name: "When", config: { type: "date" } },
+    { id: "n", name: "N", config: { type: "number" } },
+  ] as DatabaseProperty[];
+  const values = {
+    tags: [
+      { id: "1", label: "design" },
+      { id: "2", label: "urgent" },
+    ],
+    who: [{ id: "p1", name: "Sam" }],
+    when: { start: "2026-03-01", end: "2026-03-05" },
+    n: 3,
+  };
+  const typed = (
+    expression: string,
+    cellValues: Record<string, unknown> = values,
+  ) =>
+    evaluateFormulaTyped(expression, {
+      properties: props,
+      cellValues: cellValues as never,
+    });
+
+  it("says what each result is", () => {
+    expect(typed('prop("N") > 2')).toEqual({ kind: "boolean", value: true });
+    expect(typed('prop("N") * 2')).toEqual({ kind: "number", value: 6 });
+    expect(typed('"hello"')).toEqual({ kind: "text", value: "hello" });
+    expect(typed('upper(prop("Tags").first())')).toEqual({
+      kind: "text",
+      value: "DESIGN",
+    });
+    expect(typed('prop("Tags")')).toEqual({
+      kind: "list",
+      items: ["design", "urgent"],
+    });
+    expect(typed('prop("Tags").map(upper(current))')).toEqual({
+      kind: "list",
+      items: ["DESIGN", "URGENT"],
+    });
+    expect(typed('prop("Who")')).toEqual({
+      kind: "people",
+      people: [{ id: "p1", name: "Sam" }],
+    });
+    expect(typed('prop("When")')).toEqual({
+      kind: "range",
+      start: "2026-03-01",
+      end: "2026-03-05",
+    });
+    expect(typed('dateStart(prop("When"))')).toEqual({
+      kind: "date",
+      value: "2026-03-01",
+      hasTime: false,
+    });
+    expect(typed('dateAdd(now(), 1, "days")')).toMatchObject({
+      kind: "date",
+      hasTime: true,
+    });
+  });
+
+  it("is empty when there is nothing to show", () => {
+    expect(typed('prop("Tags")', {})).toEqual({ kind: "empty" });
+    expect(typed("")).toEqual({ kind: "empty" });
+    expect(typed('""')).toEqual({ kind: "empty" });
+    expect(typed("1 +")).toEqual({ kind: "empty" });
+  });
+
+  it("leaves the plain value as it was", () => {
+    const ctx = { properties: props, cellValues: values as never };
+    expect(evaluateFormula('prop("Tags")', ctx)).toBe("design, urgent");
+    expect(evaluateFormula('prop("When")', ctx)).toBe(
+      "2026-03-01 → 2026-03-05",
+    );
   });
 });

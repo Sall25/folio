@@ -33,7 +33,8 @@ import { LiveCellDisplay } from "src/features/database/primitives/live-cell-disp
 import { PhoneCellDisplay } from "src/features/database/primitives/phone-cell-display";
 import { RelationCell } from "src/features/database/components/cells/relation-cell";
 import { RollupCell } from "src/features/database/components/cells/rollup-cell";
-import { evaluateFormula } from "src/features/database/components/formula-editor/formula-evaluator";
+import { evaluateFormulaTyped } from "src/features/database/components/formula-editor/formula-evaluator";
+import { FormulaCell } from "src/features/database/components/cells/formula-cell";
 import { PersonCellDisplay } from "src/features/database/primitives/person-cell-display";
 import {
   findPerson,
@@ -372,19 +373,15 @@ export function PropertyRow({
         );
 
       case "formula": {
-        const result = evaluateFormula(prop.config.expression, {
+        const result = evaluateFormulaTyped(prop.config.expression, {
           properties: allProperties,
           cellValues: page.values ?? {},
           page,
           personName: (id) => findPerson(people, id)?.name,
         });
         return (
-          <span className="record-prop-panel__value record-prop-panel__value--text">
-            {typeof result === "boolean"
-              ? result
-                ? "☑"
-                : "☐"
-              : (result ?? "")}
+          <span className="record-prop-panel__value">
+            <FormulaCell result={result} people={people} />
           </span>
         );
       }
