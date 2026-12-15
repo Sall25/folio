@@ -1,0 +1,32 @@
+// The blocks of an "Insert blocks" step: a framed, compact editor.
+.button-steps__blocks {
+  border: 1px solid var(--tt-border-color);
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-height: 56px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--tt-bg-color);
+
+  &:focus-within {
+    border-color: var(--tt-brand-color-500, #2383e2);
+  }
+
+  .simple-editor-content {
+    padding-bottom: 0;
+  }
+
+  .button-steps__doc {
+    padding: 0;
+    outline: none;
+  }
+}
+
+// The date or person a button works out when it's clicked.
+.button-steps__blocks .automation-token {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tt-brand-color-500, #2383e2) 14%, transparent);
+  color: var(--tt-brand-color-600, #1a6fc4);
+  white-space: nowrap;
+}

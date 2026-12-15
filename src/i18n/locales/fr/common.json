@@ -2791,5 +2791,73 @@
   "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici.",
   "backlinks.count_one": "{{count}} rétrolien",
   "backlinks.count_other": "{{count}} rétroliens",
-  "backlinks.title": "Liée à cette page"
+  "backlinks.title": "Liée à cette page",
+  "automation": {
+    "namePlaceholder": "Nom du bouton",
+    "done": "Terminé",
+    "whenClicked": "Au clic sur le bouton",
+    "addStep": "Ajouter une étape",
+    "addAnother": "Ajouter une autre étape",
+    "stepOptions": "Options de l’étape",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "duplicate": "Dupliquer",
+    "deleteStep": "Supprimer l’étape",
+    "blocksPlaceholder": "Tapez / pour les blocs à insérer…",
+    "confirmDefault": "Voulez-vous vraiment continuer ?",
+    "continue": "Continuer",
+    "cancel": "Annuler",
+    "ran": "L’automatisation du bouton s’est exécutée",
+    "failed": "Le bouton n'a pas pu terminer ses étapes.",
+    "dynamicValue": "Utiliser une valeur calculée au clic",
+    "fixedValue": "Utiliser une valeur fixe",
+    "dynamic": {
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "yesterday": "Hier",
+      "nextWeek": "La semaine prochaine",
+      "clicker": "Personne qui a cliqué",
+      "clickerAdd": "Ajouter la personne qui a cliqué",
+      "clickerRemove": "Retirer la personne qui a cliqué"
+    },
+    "scope": {
+      "self": "Cette page",
+      "filter": "Autres pages"
+    },
+    "onlyWhen": "Seulement si",
+    "editButton": "Modifier le bouton…",
+    "labelWhen": "Afficher un autre nom si",
+    "labelWhenPlaceholder": "Nom quand c’est vrai, p. ex. Libérer",
+    "untitledDatabase": "Base de données sans titre",
+    "pickDatabase": "Choisir une base de données",
+    "noDatabases": "Aucune base de données",
+    "pickDatabaseHint": "Choisissez une base de données pour continuer.",
+    "pageTitle": "Titre de la page",
+    "setProperties": "Définir les propriétés",
+    "removeProperty": "Retirer la propriété",
+    "addProperty": "Ajouter une propriété",
+    "addFilter": "Ajouter un filtre",
+    "filterCount_one": "{{count}} condition",
+    "filterCount_other": "{{count}} conditions",
+    "wherePages": "Pages correspondantes",
+    "matching_one": "{{count}} page correspond",
+    "matching_other": "{{count}} pages correspondent",
+    "steps": {
+      "add": "Ajouter une page à…",
+      "edit": "Modifier les pages de…",
+      "insert": "Insérer des blocs",
+      "confirm": "Demander confirmation",
+      "open": "Ouvrir une page"
+    },
+    "position": {
+      "below": "Sous le bouton",
+      "above": "Au-dessus du bouton",
+      "pageEnd": "Fin de la page"
+    },
+    "mode": {
+      "page": "Page entière",
+      "side": "Aperçu latéral",
+      "center": "Aperçu centré"
+    }
+  }
 }

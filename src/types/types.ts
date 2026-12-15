@@ -99,7 +99,8 @@ export type PropertyType =
   | "edited_by"
   | "unique_id"
   | "files"
-  | "live";
+  | "live"
+  | "button";
 
 export type ViewType =
   | "table"
@@ -247,7 +248,18 @@ export type PropertyConfig =
     }
   | { type: "files" }
   // A stream or meeting link; the cell starts and ends a live session.
-  | { type: "live" };
+  | { type: "live" }
+  // A button on each row: runs its steps on that row when clicked. The steps
+  // are the button automation's (components/tiptap-node/button-node/
+  // automation/steps.ts), kept loose here and read with its stepsOf().
+  | {
+      type: "button";
+      label?: string;
+      steps?: unknown;
+      /** The label the button wears instead while its rule holds on the row
+       *  ("Release" for the person who has the task). */
+      labelWhen?: { when: FilterGroup[]; label: string };
+    };
 
 // Extract helper — used throughout cell nodes and views
 export type ConfigOf<T extends PropertyType> = Extract<
@@ -333,6 +345,8 @@ export type CellValueMap = {
   /** Live: the stream or meeting link (https). Whether it is live right now
    *  comes from the live_sessions table, not from the value. */
   live: string;
+  /** Button: nothing is stored in the cell; the button is the config. */
+  button: null;
 };
 
 export type CellValue<T extends PropertyType = PropertyType> = CellValueMap[T];

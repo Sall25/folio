@@ -165,6 +165,10 @@ export const SlashCommand = Extension.create<
       });
 
       reactRenderer.element.style.position = "absolute";
+      // Above popovers (1100): a slash menu opened in an editor inside one
+      // (the button's steps) must not be hidden behind it. The menu itself
+      // is not positioned, so the stacking has to be set on this wrapper.
+      reactRenderer.element.style.zIndex = "1200";
 
       document.body.appendChild(reactRenderer.element);
 

@@ -32,6 +32,7 @@ import { PhoneCell } from "../phone-cell";
 import { UniqueIdCell } from "../unique-id-cell";
 import { FilesCell } from "../files-cell";
 import { LiveCell } from "../live-cell";
+import { RowButton } from "src/components/tiptap-node/button-node/automation/row-button";
 import { memo } from "react";
 import { useWorkspacePeople } from "../../../hooks/use-workspace-people";
 import { useFormulaEngineReady } from "../../formula-editor/formula-engine";
@@ -232,6 +233,17 @@ function CellImpl({
           config={config}
           onChange={change}
           readonly={readonly}
+          className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
+        />
+      );
+
+    // Runs its steps on this page; nothing is stored in the cell.
+    case "button":
+      return (
+        <RowButton
+          config={config}
+          record={record}
+          properties={properties ?? []}
           className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
         />
       );

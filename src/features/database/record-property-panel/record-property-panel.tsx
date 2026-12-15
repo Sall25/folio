@@ -27,6 +27,7 @@ import { useDateConfigChange } from "src/features/database/components/cells/due-
 import { EmailCellDisplay } from "src/features/database/primitives/email-cell-display";
 import { FilesCellDisplay } from "src/features/database/primitives/files-cell-display";
 import { usePersonGroups } from "src/features/database/hooks/use-person-groups";
+import { RowButton } from "src/components/tiptap-node/button-node/automation/row-button";
 import { useAssignNotifications } from "src/features/database/hooks/use-assign-notifications";
 import { UrlCellDisplay } from "src/features/database/primitives/url-cell-display";
 import { LiveCellDisplay } from "src/features/database/primitives/live-cell-display";
@@ -270,6 +271,15 @@ export function PropertyRow({
           <UrlCellDisplay
             value={(value as string) ?? ""}
             onChange={(v) => onChange(v as CellValue)}
+          />
+        );
+
+      case "button":
+        return (
+          <RowButton
+            config={prop.config}
+            record={page}
+            properties={allProperties}
           />
         );
 

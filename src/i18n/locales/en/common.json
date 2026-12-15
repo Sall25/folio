@@ -2791,5 +2791,73 @@
   "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here.",
   "backlinks.count_one": "{{count}} backlink",
   "backlinks.count_other": "{{count}} backlinks",
-  "backlinks.title": "Linked to this page"
+  "backlinks.title": "Linked to this page",
+  "automation": {
+    "namePlaceholder": "Button name",
+    "done": "Done",
+    "whenClicked": "When button is clicked",
+    "addStep": "Add a step",
+    "addAnother": "Add another step",
+    "stepOptions": "Step options",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "duplicate": "Duplicate",
+    "deleteStep": "Delete step",
+    "blocksPlaceholder": "Type / for blocks to insert…",
+    "confirmDefault": "Are you sure you want to continue?",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "ran": "Button automation ran successfully",
+    "failed": "The button could not finish its steps.",
+    "dynamicValue": "Use a value worked out at the click",
+    "fixedValue": "Use a fixed value",
+    "dynamic": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "nextWeek": "Next week",
+      "clicker": "Person who clicked",
+      "clickerAdd": "Add person who clicked",
+      "clickerRemove": "Remove person who clicked"
+    },
+    "scope": {
+      "self": "This page",
+      "filter": "Other pages"
+    },
+    "onlyWhen": "Only when",
+    "editButton": "Edit button…",
+    "labelWhen": "Show another name when",
+    "labelWhenPlaceholder": "Name when it holds, e.g. Release",
+    "untitledDatabase": "Untitled database",
+    "pickDatabase": "Choose a database",
+    "noDatabases": "No databases yet",
+    "pickDatabaseHint": "Choose a database to continue.",
+    "pageTitle": "Page title",
+    "setProperties": "Set properties",
+    "removeProperty": "Remove property",
+    "addProperty": "Add property",
+    "addFilter": "Add a filter",
+    "filterCount_one": "{{count}} condition",
+    "filterCount_other": "{{count}} conditions",
+    "wherePages": "Pages that match",
+    "matching_one": "{{count}} page matches",
+    "matching_other": "{{count}} pages match",
+    "steps": {
+      "add": "Add page to…",
+      "edit": "Edit pages in…",
+      "insert": "Insert blocks",
+      "confirm": "Show confirmation",
+      "open": "Open page"
+    },
+    "position": {
+      "below": "Below button",
+      "above": "Above button",
+      "pageEnd": "End of page"
+    },
+    "mode": {
+      "page": "Full page",
+      "side": "Side peek",
+      "center": "Center peek"
+    }
+  }
 }
