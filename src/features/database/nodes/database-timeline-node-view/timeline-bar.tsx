@@ -62,6 +62,10 @@ interface TimelineBarProps {
   ) => void;
   /** Every record's stored dependency links, by record id. */
   blockingByRecord: Record<string, string[]>;
+  updateProperty?: (
+    propertyId: string,
+    patch: Partial<Omit<DatabaseProperty, "id">>,
+  ) => void;
   /** The view's order, to move this record within it. */
   sortedRecordIds: string[];
   /** Puts this record in front of another, or last with null. */
@@ -75,6 +79,7 @@ function TimelineBarInner({
   placement,
   properties,
   setCellValue,
+  updateProperty,
   unit,
   cellWidth,
   rowCount,
@@ -95,6 +100,11 @@ function TimelineBarInner({
   unit: CellUnit;
   cellWidth: number;
   rowCount: number;
+  updateProperty?: (
+    propertyId: string,
+    patch: Partial<Omit<DatabaseProperty, "id">>,
+  ) => void;
+
   onDrop: (state: BarDragState) => void;
   /** Where the last drop put it, until the dates catch up. */
   held: HeldBar | null;
@@ -177,6 +187,7 @@ function TimelineBarInner({
           width: held ? held.width : placement.width,
         }}
         setCellValue={setCellValue}
+        updateProperty={updateProperty}
         clippedLeft={placement.clippedLeft}
         clippedRight={placement.clippedRight}
         canResize
@@ -216,6 +227,7 @@ export function TimelineBar({
   databaseId,
   properties,
   setCellValue,
+  updateProperty,
   sortedRecordIds,
   reorderRecord,
   blockingByRecord,
@@ -307,6 +319,7 @@ export function TimelineBar({
         placement={placement}
         properties={properties}
         setCellValue={setCellValue}
+        updateProperty={updateProperty}
         unit={unit}
         cellWidth={cell}
         rowCount={sortedRecordIds.length}

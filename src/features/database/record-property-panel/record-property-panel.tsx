@@ -247,7 +247,14 @@ export function PropertyRow({
         );
 
       case "date":
-        return <PanelDate prop={prop} value={value} onChange={onChange} />;
+        return (
+          <PanelDate
+            prop={prop}
+            page={page}
+            value={value}
+            onChange={onChange}
+          />
+        );
 
       case "email":
         return (
@@ -436,14 +443,29 @@ export function PropertyRow({
 // and its picker can change those settings.
 function PanelDate({
   prop,
+  page,
   value,
   onChange,
 }: {
   prop: DatabaseProperty;
+  page: Page;
   value: CellValue | null;
   onChange: (value: CellValue) => void;
 }) {
-  const onConfigChange = useDateConfigChange(prop);
+  // The panel sits beside the page, outside the database, so it saves the
+  // property's settings through the data source itself.
+  const { source, updatePropertiesAsync } = useSourceEditor(page.sourceId);
+  const onConfigChange = useDateConfigChange(
+    prop,
+    source
+      ? (patch) =>
+          void updatePropertiesAsync(
+            source.properties.map((p) =>
+              p.id === prop.id ? { ...p, ...patch } : p,
+            ),
+          )
+      : undefined,
+  );
   const config = prop.config.type === "date" ? prop.config : null;
   return (
     <DateCellDisplay

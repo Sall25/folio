@@ -9,7 +9,7 @@ import { Cell } from "../../components/cells/cell";
 import { makePage } from "src/utils/make-page";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 import { BoardColumnMenu } from "../../components/board-column-menu";
-import type { BoardView, DatabaseProperty, ID } from "src/types";
+import type { BoardView, CellValue, DatabaseProperty, ID } from "src/types";
 import type { DragStorage } from "../../extensions";
 import { normalizeColor } from "../../utils/pill-colors";
 import { BoardStarter } from "./board-starter";
@@ -309,7 +309,14 @@ export function DatabaseBoardNodeViewImpl() {
             {c.value != null && boardLayout.groupProp ? (
               <Cell
                 property={boardLayout.groupProp}
-                value={c.value}
+                value={
+                  // A multi-select column stands for one option, but its cell
+                  // takes a list of them.
+                  boardLayout.groupProp.config.type === "multi_select" &&
+                  !Array.isArray(c.value)
+                    ? ([c.value] as CellValue)
+                    : c.value
+                }
                 record={syntheticRecord /* a synthetic record (jus for show)*/}
                 readonly
                 properties={[]}

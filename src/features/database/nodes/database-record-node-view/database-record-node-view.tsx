@@ -300,6 +300,7 @@ export default function DatabaseRecordNodeView({
             databaseId={databaseId ?? null}
             properties={data.properties}
             setCellValue={data.setCellValue}
+            updateProperty={data.updateProperty}
           />
         )}
       </>
@@ -380,6 +381,7 @@ export default function DatabaseRecordNodeView({
           view={view}
           recordId={recordId}
           setCellValue={data.setCellValue}
+          updateProperty={data.updateProperty}
           color={boardPlace?.color}
           subItemCount={
             recordId ? (data.subItems?.[recordId]?.childCount ?? 0) : 0

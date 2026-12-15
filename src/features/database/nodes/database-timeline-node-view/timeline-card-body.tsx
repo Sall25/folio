@@ -21,6 +21,10 @@ interface TimelineCardBodyProps {
     propertyId: string,
     value: CellValue,
   ) => void;
+  updateProperty?: (
+    propertyId: string,
+    patch: Partial<Omit<DatabaseProperty, "id">>,
+  ) => void;
   clippedLeft?: boolean;
   clippedRight?: boolean;
   canResize?: boolean;
@@ -39,6 +43,7 @@ export function TimelineCardBody({
   otherProps,
   properties,
   setCellValue,
+  updateProperty,
 }: TimelineCardBodyProps) {
   const onOpenRecord = useOpenRecord(view);
   const { handleResizeStart, isResizing, activeHandle } = useResizableNode();
@@ -94,6 +99,11 @@ export function TimelineCardBody({
               value={(record.values?.[p.id] ?? null) as CellValue | null}
               record={record}
               onChange={(v) => setCellValue(record.id, p.id, v)}
+              onPropertyChange={
+                updateProperty
+                  ? (patch) => updateProperty(p.id, { ...p, ...patch })
+                  : undefined
+              }
               view={view}
               properties={properties ?? otherProps}
             />
