@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it, test } from "vitest";
 import type { DatabaseProperty } from "src/types";
-import { evaluateFormula, evaluateFormulaTyped } from "./formula-evaluator";
+import {
+  evaluateFormula,
+  evaluateFormulaTyped,
+  validateFormula,
+} from "./formula-evaluator";
 import { FORMULA_HELP } from "./formula-help";
 import { loadFormulaEngine } from "./formula-engine";
 
@@ -291,4 +295,16 @@ describe("typed result, for display", () => {
       "2026-03-01 → 2026-03-05",
     );
   });
+});
+
+test("a property that does not exist is named in the error", () => {
+  const ctx = {
+    properties: [text("a", "Budget")],
+    cellValues: { a: "1" },
+  };
+  expect(validateFormula('prop("Budget")', ctx)).toBe(null);
+  expect(validateFormula('prop("Spent") + 1', ctx)).toBe(
+    'No property named "Spent"',
+  );
+  expect(evaluateFormula('prop("Spent")', ctx)).toBe(null);
 });

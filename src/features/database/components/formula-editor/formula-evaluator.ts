@@ -93,18 +93,19 @@ function propVarName(index: number): string {
 }
 
 // prop("Date d'échéance"), prop('x'), prop( "x" ) and prop("Say \"hi\"") all
-// name a property. A name no property has is left as it is and fails on
-// evaluation like any other unknown call.
+// name a property. A name no property has is an error that says so, rather
+// than the engine's "Undefined function prop".
 const PROP_CALL = /prop\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\)/g;
 
 function substitutePropCalls(
   expression: string,
   properties: DatabaseProperty[],
 ): string {
-  return expression.replace(PROP_CALL, (call: string, quoted: string) => {
+  return expression.replace(PROP_CALL, (_call: string, quoted: string) => {
     const name = quoted.slice(1, -1).replace(/\\(.)/g, "$1");
     const index = properties.findIndex((p) => p.name === name);
-    return index === -1 ? call : propVarName(index);
+    if (index === -1) throw new Error(`No property named "${name}"`);
+    return propVarName(index);
   });
 }
 
@@ -656,7 +657,7 @@ export function evaluateFormulaTyped(
   try {
     return classifyResult(evaluateFormulaRaw(expression, ctx));
   } catch (err) {
-    console.error("evaluateFormula error:", err);
+    console.error(`evaluateFormula error in ${expression}:`, err);
     return { kind: "empty" };
   }
 }
@@ -670,7 +671,7 @@ export function evaluateFormula(
   try {
     return evaluateFormulaCore(expression, ctx);
   } catch (err) {
-    console.error("evaluateFormula error:", err);
+    console.error(`evaluateFormula error in ${expression}:`, err);
     return null;
   }
 }
