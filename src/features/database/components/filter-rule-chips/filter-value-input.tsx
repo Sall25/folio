@@ -23,7 +23,6 @@ function PersonValueDropdown({
     <OptionDropdown
       current={current}
       options={options}
-      includeAny={false}
       onSelect={(id, label) =>
         onChange({
           value: [id],
