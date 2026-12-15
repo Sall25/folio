@@ -244,6 +244,7 @@ function DatabaseNodeViewBody({
     rowSlots: activeRowSlots,
     hasSource: !!source,
     setCellValue,
+    updateProperty: db.updateProperty,
     templateCover: templatePage?.cover ?? null,
     boardLayout,
     galleryLayout,

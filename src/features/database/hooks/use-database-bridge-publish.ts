@@ -44,6 +44,7 @@ interface Params {
   /** Pass the stable callback from `useDataSource` directly: a new function
    *  each render would change `bridgeSetCellValue` and re-publish to every row. */
   setCellValue: UseDataSourceReturn["setCellValue"];
+  updateProperty?: DatabaseBridgeData["updateProperty"];
   rowSlots: string[];
   /** Template page cover, fetched once by the database node view and passed in
    *  — the fallback title icon. No per-cell (or per-hook) fetch. */
@@ -76,6 +77,7 @@ export function useDatabaseBridgePublish({
   draftWidths,
   hasSource,
   setCellValue,
+  updateProperty,
   rowSlots,
   templateCover,
   boardLayout,
@@ -195,6 +197,7 @@ export function useDatabaseBridgePublish({
       recordColors,
       blockingByRecord,
       setCellValue: bridgeSetCellValue,
+      updateProperty,
       columnValuesByProp:
         columnValuesByProp as DatabaseBridgeData["columnValuesByProp"],
       boardPlacement:
@@ -233,6 +236,7 @@ export function useDatabaseBridgePublish({
       blockingByRecord,
       columnValuesByProp,
       bridgeSetCellValue,
+      updateProperty,
       boardLayout,
       galleryLayout,
       calendarLayout,

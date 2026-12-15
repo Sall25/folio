@@ -23,6 +23,7 @@ import { StatusCellDisplay } from "src/features/database/primitives/status-cell-
 import { CheckboxCellDisplay } from "src/features/database/primitives/checkbox-cell-display";
 import { MultiSelectCellDisplay } from "src/features/database/primitives/multi-select-cell-display";
 import { DateCellDisplay } from "src/features/database/primitives/date-cell-display";
+import { useDateConfigChange } from "src/features/database/components/cells/due-date-cell/use-date-config-change";
 import { EmailCellDisplay } from "src/features/database/primitives/email-cell-display";
 import { FilesCellDisplay } from "src/features/database/primitives/files-cell-display";
 import { usePersonGroups } from "src/features/database/hooks/use-person-groups";
@@ -246,12 +247,7 @@ export function PropertyRow({
         );
 
       case "date":
-        return (
-          <DateCellDisplay
-            value={value as CellValueMap["date"]}
-            onChange={onChange}
-          />
-        );
+        return <PanelDate prop={prop} value={value} onChange={onChange} />;
 
       case "email":
         return (
@@ -433,5 +429,31 @@ export function PropertyRow({
         )}
       </div>
     </div>
+  );
+}
+
+// A date property in the panel: shown the way the property is set to show it,
+// and its picker can change those settings.
+function PanelDate({
+  prop,
+  value,
+  onChange,
+}: {
+  prop: DatabaseProperty;
+  value: CellValue | null;
+  onChange: (value: CellValue) => void;
+}) {
+  const onConfigChange = useDateConfigChange(prop);
+  const config = prop.config.type === "date" ? prop.config : null;
+  return (
+    <DateCellDisplay
+      value={value as CellValueMap["date"]}
+      onChange={onChange}
+      format={config?.format ?? "full"}
+      timeFormat={config?.timeFormat ?? "12h"}
+      includeTime={config?.includeTime ?? false}
+      notifications={config?.notifications}
+      onConfigChange={onConfigChange}
+    />
   );
 }

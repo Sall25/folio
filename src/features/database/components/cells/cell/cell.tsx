@@ -43,6 +43,7 @@ function CellImpl({
   record,
   columnValues,
   onChange,
+  onPropertyChange,
   readonly,
   unwrapped,
   view,
@@ -59,6 +60,9 @@ function CellImpl({
   columnValues?: CellValue[];
   /** parent database templateId — title uses it for the template icon */
   onChange: (value: CellValue | null) => void;
+  /** Saves a change to the property itself, where the cell's editor can
+   *  make one (a date's time and format settings). */
+  onPropertyChange?: (patch: Partial<Omit<DatabaseProperty, "id">>) => void;
   readonly?: boolean;
   unwrapped?: boolean;
   autoEdit?: boolean;
@@ -190,6 +194,8 @@ function CellImpl({
         <DueDateCell
           value={v}
           config={config}
+          property={property}
+          onPropertyChange={onPropertyChange}
           onChange={change}
           readonly={readonly}
           className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
