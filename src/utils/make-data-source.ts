@@ -16,7 +16,7 @@ function defaultProperties(
   ];
 
   // What the first view needs to show something: a board its three status
-  // columns, a calendar or timeline a date. Otherwise the Tags select.
+  // columns, a calendar or timeline a date. Every other view starts with just Name.
   if (viewType === "board") {
     properties.push({
       id: crypto.randomUUID(),
@@ -25,8 +25,24 @@ function defaultProperties(
       width: 160,
     });
   } else if (viewType === "form") {
-    // A form's answers: who sent each one (set to the person answering) and
-    // when. "Anonymous responses" (Share form) takes the first away.
+    // A new form asks two questions, so it shows what a form is: a short
+    // answer (the title, "Question 1") and a choice of three. Then a form's
+    // answers: who sent each one (set to the person answering) and when.
+    // "Anonymous responses" (Share form) takes the first away.
+    properties[0] = { ...properties[0], name: "Question 1" };
+    properties.push({
+      id: crypto.randomUUID(),
+      name: "Question 2",
+      config: {
+        type: "select",
+        options: [1, 2, 3].map((n) => ({
+          id: crypto.randomUUID(),
+          label: `Option ${n}`,
+          color: "default",
+        })),
+      },
+      width: 160,
+    });
     properties.push(
       {
         id: crypto.randomUUID(),
@@ -78,13 +94,6 @@ function defaultProperties(
       id: crypto.randomUUID(),
       name: "Date",
       config: structuredClone(DEFAULT_CONFIGS.date),
-      width: 160,
-    });
-  } else {
-    properties.push({
-      id: crypto.randomUUID(),
-      name: "Tags",
-      config: { type: "select", options: [] },
       width: 160,
     });
   }

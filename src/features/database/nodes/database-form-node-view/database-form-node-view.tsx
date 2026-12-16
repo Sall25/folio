@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { NodeViewContent } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "src/components/icons";
+import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from "src/components/icons";
 import type { JSONContent } from "@tiptap/react";
 import {
   DEFAULT_CONFIGS,
@@ -12,6 +12,8 @@ import {
   type ID,
   type PropertyType,
 } from "src/types";
+import type { SelectOption } from "src/types";
+import { HIGHLIGHT_COLORS } from "src/components/tiptap-ui/color-highlight-button";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -21,7 +23,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
+import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useDatabaseContext } from "../../context/database-context";
+import { FormSettings } from "./form-settings";
 import { FormOptionsPopover } from "./form-options-popover";
 import { onNewQuestionRequest } from "./new-question-event";
 import { useDataSource } from "../../hooks/use-data-source";
@@ -54,6 +58,8 @@ function DatabaseFormNodeViewImpl() {
   const { db, source, title: dbTitle, attrs } = useDatabaseContext();
   const { updatePropertiesAsync } = useDataSource(source?.id);
   const [addOpen, setAddOpen] = useState(false);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const { workspace } = useCurrentWorkspace();
 
   const view = db.activeView as FormView;
   const locked = !!attrs.locked;
@@ -141,6 +147,25 @@ function DatabaseFormNodeViewImpl() {
     patch({ questions: [...questions, { propertyId: property.id }] });
   };
 
+  // "Add option" under a select question's choices.
+  const addOption = (property: DatabaseProperty) => {
+    const config = property.config;
+    if (config.type !== "select" && config.type !== "multi_select") return;
+    const option: SelectOption = {
+      id: crypto.randomUUID(),
+      label: `Option ${config.options.length + 1}`,
+      color:
+        HIGHLIGHT_COLORS[config.options.length % HIGHLIGHT_COLORS.length].value,
+    };
+    void updatePropertiesAsync(
+      properties.map((p) =>
+        p.id === property.id
+          ? { ...p, config: { ...config, options: [...config.options, option] } }
+          : p,
+      ),
+    );
+  };
+
   const unasked = properties.filter(
     (p) =>
       isAnswerable(p.config.type) &&
@@ -150,12 +175,12 @@ function DatabaseFormNodeViewImpl() {
   return (
     <div className="db-form" contentEditable={false}>
       <div className="db-form__main">
-        <div className="db-form__card db-form__head">
+        <div className="db-form__head">
           <input
             key={`title-${view.id}`}
             className="db-form__title"
             defaultValue={view.formTitle ?? ""}
-            placeholder={dbTitle || t("database.form.untitled")}
+            placeholder={dbTitle || t("database.form.formTitle")}
             aria-label={t("database.form.formTitle")}
             {...keepKeys}
             disabled={locked}
@@ -174,6 +199,36 @@ function DatabaseFormNodeViewImpl() {
           </div>
         </div>
 
+        {/* Who can fill the form in: the sentence, and where to change it. */}
+        <div className="db-form__audience">
+          <Lock size={16} aria-hidden />
+          <span className="db-form__audience-text">
+            {view.audience?.kind === "link"
+              ? t("database.form.audienceLink")
+              : view.audience?.kind === "groups"
+                ? t("database.form.audienceGroups")
+                : t("database.form.audienceWorkspace", {
+                    name: workspace?.name ?? "",
+                  })}
+          </span>
+          {!locked && (
+            <Popover open={audienceOpen} onOpenChange={setAudienceOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="small">
+                  <span className="tiptap-button-text">
+                    {t("database.form.change")}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" align="end" className="db-panel">
+                <Card style={{ padding: 8, width: "min(320px, 92vw)" }}>
+                  <FormSettings view={view} db={db} section="who" />
+                </Card>
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+
         {questions.map((q, index) => {
           const property = byId.get(q.propertyId)!;
           const triggers = questions
@@ -184,7 +239,11 @@ function DatabaseFormNodeViewImpl() {
             );
           const trigger = q.showIf ? byId.get(q.showIf.propertyId) : undefined;
           return (
-            <div key={q.propertyId} className="db-form__card db-form__question">
+            <div
+              key={q.propertyId}
+              className="db-form__card db-form__question"
+              tabIndex={-1}
+            >
               <div className="db-form__question-top">
                 <input
                   key={`label-${property.id}`}
@@ -260,9 +319,6 @@ function DatabaseFormNodeViewImpl() {
 
               {/* What people answer in: a preview, not a field to fill. */}
               <div className="db-form__preview" title={t("database.form.previewHint")}>
-                <span className="db-form__preview-label">
-                  {t("database.form.previewHint")}
-                </span>
                 <FormQuestionInput
                   property={property}
                   value={undefined}
@@ -271,6 +327,19 @@ function DatabaseFormNodeViewImpl() {
                   inputId={`db-form-${view.id}-${property.id}`}
                 />
               </div>
+              {!locked &&
+                (property.config.type === "select" ||
+                  property.config.type === "multi_select") && (
+                  <button
+                    type="button"
+                    className="db-form__add-option"
+                    {...keepKeys}
+                    onClick={() => addOption(property)}
+                  >
+                    <Plus size={16} aria-hidden />
+                    {t("database.form.addOption")}
+                  </button>
+                )}
 
               {!locked && (
                 <div className="db-form__question-bottom">

@@ -37,9 +37,13 @@ export function TitleCellDisplay({
 
   // adopt external changes when not actively editing
   const [prev, setPrev] = useState(value);
+  // Whether the inline title is empty as it's being typed (the saved value
+  // only changes on blur): shows the placeholder, and only then.
+  const [empty, setEmpty] = useState(!value);
   if (value !== prev) {
     setPrev(value);
     setDraft(value);
+    setEmpty(!value);
   }
 
   const commit = (close: () => void) => {
@@ -71,6 +75,7 @@ export function TitleCellDisplay({
   if (variant === "inline") {
     const commitInline = () => {
       const next = editRef.current?.textContent ?? "";
+      setEmpty(!next);
       if (next !== value) onChange(next);
       onEditingChange?.(false);
       setEditing(false);
@@ -94,7 +99,8 @@ export function TitleCellDisplay({
           contentEditable={!readonly}
           suppressContentEditableWarning
           spellCheck={false}
-          data-empty={!value || undefined}
+          data-empty={empty || undefined}
+          onInput={(e) => setEmpty(!e.currentTarget.textContent)}
           onDragStart={(e) => e.preventDefault()}
           onBlur={commitInline}
           onFocus={() => {
@@ -109,6 +115,7 @@ export function TitleCellDisplay({
             if (e.key === "Escape") {
               e.preventDefault();
               if (editRef.current) editRef.current.textContent = value;
+              setEmpty(!value);
               (e.currentTarget as HTMLElement).blur();
             }
           }}

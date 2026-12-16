@@ -1,8 +1,21 @@
 import { Plus } from "src/components/icons";
 import { useTranslation } from "react-i18next";
-import type { DatabaseView } from "src/types";
+import { DEFAULT_CONFIGS, type DatabaseView, type StatusItem } from "src/types";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import { normalizeColor } from "../../utils/pill-colors";
+import { StatusPill } from "../../ui/status/status-edit-display/status-pill";
+import "../../ui/status/status-edit-display/status-property.scss";
+import "../../nodes/database-board-node-view/database-board-node-view.scss";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+// The board's own measurements (database-board-node-view.tsx, medium cards).
+const BOARD_COLUMN_WIDTH = 300;
+const BOARD_COLUMN_GAP = 8;
+const accentOf = (color: string) =>
+  `var(--tt-color-accent-${normalizeColor(color)})`;
+const laneOf = (accent: string) =>
+  `color-mix(in srgb, ${accent} 6%, var(--tt-bg-color))`;
 // Jan 4 2026 was a Sunday: the week's day names, in the reader's language.
 const SUNDAY = new Date(2026, 0, 4);
 
@@ -21,29 +34,116 @@ export function ViewPlaceholder({ type }: { type: DatabaseView["type"] }) {
   );
 
   switch (type) {
-    case "board":
+    case "board": {
+      // The real empty board, drawn with the real board's own grid, lanes,
+      // headers and "New page" buttons (database-board-node-view): the "No
+      // Status" column, then the columns of a new Status property.
+      const statuses: StatusItem[] = DEFAULT_CONFIGS.status.groups.flatMap(
+        (g): StatusItem[] => g.items,
+      );
+      const columns = [
+        { key: "none", color: undefined, status: undefined },
+        ...statuses.map((item) => ({
+          key: item.id,
+          color: item.color,
+          status: item,
+        })),
+      ];
       return (
-        <div className="db-ph db-ph--board">
-          {(["gray", "blue", "green"] as const).map((tone, i) => (
-            <div key={tone} className="db-ph__column" data-tone={tone}>
-              <div className="db-ph__column-head">
-                <span className="db-ph__pill">
-                  <span className="db-ph__dot" />
-                  {t(
-                    [
-                      "database.picker.notStarted",
-                      "database.picker.inProgress",
-                      "database.picker.done",
-                    ][i],
-                  )}
+        <div
+          className="db-board-grid"
+          data-card-size="medium"
+          style={{
+            display: "grid",
+            // Up to the board's width, shrinking to fit: a placeholder never scrolls.
+            gridTemplateColumns: `repeat(${columns.length}, minmax(0, ${BOARD_COLUMN_WIDTH}px))`,
+            gridAutoRows: "min-content",
+            alignItems: "start",
+            gap: `0 ${BOARD_COLUMN_GAP}px`,
+            paddingBottom: 72,
+          }}
+        >
+          {columns.map((c, i) =>
+            c.color ? (
+              <div
+                key={`lane-${c.key}`}
+                className="db-board-lane"
+                style={{
+                  gridColumn: i + 1,
+                  gridRow: "1 / span 1",
+                  background: laneOf(accentOf(c.color)),
+                  borderBottomLeftRadius: 0,
+                  borderBottomRightRadius: 0,
+                }}
+              />
+            ) : null,
+          )}
+
+          {columns.map((c, i) => (
+            <div
+              key={c.key}
+              className="db-board-col-header"
+              style={
+                {
+                  gridColumn: i + 1,
+                  gridRow: 1,
+                  "--col-ink": c.color ? accentOf(c.color) : undefined,
+                } as React.CSSProperties
+              }
+            >
+              {c.status ? (
+                <StatusPill name={c.status.name} color={c.status.color} />
+              ) : (
+                <span className="db-board-col-header__empty">
+                  {t("database.picker.noStatus")}
                 </span>
-                <span className="db-ph__count">0</span>
+              )}
+              <span className="db-board-col-header__count">0</span>
+            </div>
+          ))}
+
+          {columns.map((c, i) => (
+            <div
+              key={`new-${c.key}`}
+              style={{
+                gridColumn: i + 1,
+                gridRow: 2,
+                position: "relative",
+                height: 0,
+                alignSelf: "start",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  background: c.color ? laneOf(accentOf(c.color)) : undefined,
+                  ...(c.color
+                    ? ({
+                        "--col-ink": accentOf(c.color),
+                      } as React.CSSProperties)
+                    : {}),
+                  borderBottomLeftRadius: "var(--tt-radius-lg)",
+                  borderBottomRightRadius: "var(--tt-radius-lg)",
+                }}
+              >
+                <Button
+                  type="button"
+                  tabIndex={-1}
+                  className="db-board-col-footer__add"
+                  style={{ margin: "8px 10px" }}
+                >
+                  <Plus className="tiptap-button-icon" />
+                  <span className="tiptap-button-text">New Page</span>
+                </Button>
               </div>
-              <span className="db-ph__card-new">{newPage}</span>
             </div>
           ))}
         </div>
       );
+    }
 
     case "table":
       return (

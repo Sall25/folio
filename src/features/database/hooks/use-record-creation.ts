@@ -5,14 +5,11 @@ import type {
   DataSource,
   ID,
   Page,
-  CellValue,
-  PropertyType,
   DatabaseProperty,
   DatabaseView,
 } from "src/types";
 import { insertRecordNode } from "./use-database-seed";
-import { NONE_KEY, valueForGroupKey } from "../utils/group-records";
-import { canWriteGroupValue } from "../utils/group-key";
+import { newRecordGroupValues } from "../utils/new-record-group-values";
 import { useWorkspacePeople } from "./use-workspace-people";
 import { startingTemplateId } from "../utils/row-templates";
 import { placementSeed } from "../utils/view-placement";
@@ -24,7 +21,6 @@ export function useRecordCreation({
   activeView,
   groupProp,
   addRecordAsync,
-  setCellValue,
   setEditingRecordId,
 }: {
   editor: Editor;
@@ -38,11 +34,6 @@ export function useRecordCreation({
     values?: Page["values"];
     defaults?: Page["values"];
   }) => Promise<Page>;
-  setCellValue: (
-    recordId: string,
-    propertyId: string,
-    value: CellValue<PropertyType>,
-  ) => void;
   setEditingRecordId: (id: ID) => void;
 }) {
   // A new row in a person group gets that person (with their name).
@@ -95,22 +86,19 @@ export function useRecordCreation({
 
   const onNewRecordInGroup = useCallback(
     (groupKey: string) => {
-      // The column's value goes over the template's.
-      addRecordAsync(newRecordOpts())
+      // Born with the group's value (a board column's status, a table
+      // group's), over the template's.
+      const values = newRecordGroupValues({
+        activeView,
+        source,
+        tableGroupProp: groupProp,
+        groupKey,
+        ctx: { personName },
+      });
+      const opts = newRecordOpts();
+      addRecordAsync(values ? { ...opts, values } : opts)
         .then((page) => {
           insertNode(page);
-          // Computed groups (formula, rollup, created by…) can't be set.
-          if (
-            groupProp &&
-            groupKey !== NONE_KEY &&
-            canWriteGroupValue(groupProp)
-          ) {
-            setCellValue(
-              page.id,
-              groupProp.id,
-              valueForGroupKey(groupKey, groupProp, { personName }) as never,
-            );
-          }
           setEditingRecordId(page.id);
         })
         .catch((error) => console.error("Failed to create page", error));
@@ -119,7 +107,8 @@ export function useRecordCreation({
       addRecordAsync,
       newRecordOpts,
       insertNode,
-      setCellValue,
+      activeView,
+      source,
       groupProp,
       setEditingRecordId,
       personName,

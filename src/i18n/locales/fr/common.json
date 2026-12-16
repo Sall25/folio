@@ -1904,6 +1904,11 @@
     },
     "form": {
       "accepting": "Accepte les réponses",
+      "addOption": "Ajouter une option",
+      "audienceGroups": "Seuls les membres des groupes choisis peuvent remplir ce formulaire.",
+      "audienceLink": "Toute personne disposant du lien peut remplir ce formulaire.",
+      "audienceWorkspace": "Seuls les membres de {{name}} peuvent remplir ce formulaire.",
+      "change": "Modifier",
       "addHelp": "Ajouter une description",
       "addQuestion": "Ajouter une question",
       "always": "Toujours",
@@ -2119,6 +2124,9 @@
         "includes": "Vrai si la liste contient la valeur."
       }
     },
+    "timeline": {
+      "sampleCard": "Carte {{n}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Choisissez une source de données pour ce tableau",
@@ -2139,6 +2147,7 @@
       "new": "Nouveau",
       "addProperty": "Ajouter une propriété",
       "name": "Nom",
+      "noStatus": "Sans statut",
       "notStarted": "Pas commencé",
       "inProgress": "En cours",
       "done": "Terminé"

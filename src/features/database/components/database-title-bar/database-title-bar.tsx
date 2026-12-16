@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { useDebouncedCallback } from "use-debounce";
 import { Ellipsis, Eye, EyeOff, Plus } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import "./database-title-bar.scss";
@@ -12,6 +13,7 @@ import { ViewIcon } from "../database-toolbar/view-icon";
 import type { DatabaseView } from "src/types";
 import { useDatabaseContext } from "../../context/database-context";
 import { usePage } from "src/hooks/use-pages";
+import { takeTitleFocus } from "../../hooks/title-focus";
 import { PageItemIcon } from "src/features/pages/page-item/page-item-icon";
 
 const VIEW_TYPES: { type: DatabaseView["type"]; label: string }[] = [
@@ -58,6 +60,14 @@ function DatabaseTitleBarImpl({ onAddView }: DatabaseTitleBarProps) {
     if (el.value !== title) el.value = title;
   }, [title]);
 
+  // Made by typing a title in the empty-state table: carry on typing here.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || !takeTitleFocus(attrs.id)) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [attrs.id]);
+
   function commit() {
     const el = inputRef.current;
     if (!el) return;
@@ -68,6 +78,11 @@ function DatabaseTitleBarImpl({ onAddView }: DatabaseTitleBarProps) {
       el.value = title; // empty or unchanged → snap back
     }
   }
+
+  // Until the database has a page, the title is taken as it's typed (once the
+  // typing pauses): the first title is what makes the page, in the background.
+  const hasPage = (source?.pageId ?? attrs.pageId) != null;
+  const commitSoon = useDebouncedCallback(() => commit(), 400);
 
   return (
     <div
@@ -87,6 +102,9 @@ function DatabaseTitleBarImpl({ onAddView }: DatabaseTitleBarProps) {
         readOnly={locked}
         spellCheck={false}
         autoComplete="off"
+        onInput={() => {
+          if (!hasPage) commitSoon();
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
