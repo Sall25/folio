@@ -2,29 +2,9 @@
 // chat-room.scss): the conversation, the header and the composer share it.
 $banner-col: 1080px;
 
-// A room's header, as a banner: the room's colour washes from the top and
-// fades into the page, so the header and the conversation read as one place.
+// A room's header, as a banner: the icon tile, title and topic on the page's
+// own background, in the same wide column as the conversation.
 .chat-room-shell.has-banner {
-  background:
-    radial-gradient(
-      900px 320px at 28% -80px,
-      color-mix(
-        in srgb,
-        var(--sidebar-accent, var(--tt-brand-color-500)) 24%,
-        transparent
-      ),
-      transparent 72%
-    ),
-    radial-gradient(
-      640px 280px at 92% -90px,
-      color-mix(
-        in srgb,
-        var(--sidebar-accent, var(--tt-brand-color-500)) 10%,
-        transparent
-      ),
-      transparent 72%
-    );
-
   .chat-room__header,
   .chat-room__bottom,
   .chat-room__list > div,
@@ -34,15 +14,6 @@ $banner-col: 1080px;
 
   .chat-room > .study-bar {
     max-width: $banner-col - 48px;
-  }
-
-  // The side view (a block's thread) lets the room's colour show through
-  // beside a wide screen; on a narrow one it covers the room, so it stays solid.
-  @media (min-width: 901px) {
-    .bt-panel {
-      background: color-mix(in srgb, var(--tt-bg-color) 62%, transparent);
-      backdrop-filter: blur(12px);
-    }
   }
 
   .chat-room__header {
@@ -214,8 +185,8 @@ $banner-col: 1080px;
 }
 
 // The app's top bar over a banner room: no bar of its own. It keeps the
-// controls (open the sidebar, invitations) but lets the room's colour run
-// up to the top edge instead of cutting it with a strip.
+// controls (open the sidebar, invitations) but no strip of its own over
+// the room.
 .simple-editor-wrapper:has(.chat-room-shell.has-banner:not(.is-overlay))
   .tiptap-toolbar[data-variant="fixed"] {
   background: transparent !important;
