@@ -1,41 +1,89 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { NodeViewContent } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "src/components/icons";
+import {
+  Image as ImageIcon,
+  Lock,
+  Pencil,
+  Plus,
+  Smile,
+  Trash2,
+} from "src/components/icons";
 import type { JSONContent } from "@tiptap/react";
 import {
   DEFAULT_CONFIGS,
-  PROPERTY_TYPE_META,
   type DatabaseProperty,
   type FormQuestion,
   type FormView,
   type ID,
+  type PageCover,
   type PropertyType,
 } from "src/types";
+import type { SelectOption } from "src/types";
+import { HIGHLIGHT_COLORS } from "src/components/tiptap-ui/color-highlight-button";
 import { PROPERTY_TYPE_ICONS } from "src/types/property-type-meta";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
-import { Button } from "src/components/tiptap-ui-primitive/button";
-import { Card, CardItemGroup } from "src/components/tiptap-ui-primitive/card";
+import { Button, ButtonGroup } from "src/components/tiptap-ui-primitive/button";
+import { Separator } from "src/components/tiptap-ui-primitive/separator";
+import { Card } from "src/components/tiptap-ui-primitive/card";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "src/components/tiptap-ui-primitive/popover";
+import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useDatabaseContext } from "../../context/database-context";
-import { FormOptionsPopover } from "./form-options-popover";
+import { FormSettings } from "./form-settings";
+import { FormAddQuestion } from "./form-add-question";
+import { FormChoiceList } from "./form-choice-list";
 import { onNewQuestionRequest } from "./new-question-event";
+import { FormQuestionOptions } from "./form-question-options";
 import { useDataSource } from "../../hooks/use-data-source";
 import { FormQuestionInput } from "../../forms/form-question-input";
+import { FormCoverBand, FormIcon } from "../../forms/form-cover";
+import { IconPickerPopover } from "src/features/pages/cover/icon-picker-popover";
+import "src/features/shell/floating-actions.scss";
+import { CoverPickerCard } from "src/features/pages/cover/cover-picker-card";
 import { FormDescription } from "../../forms/form-description";
 import { hasDescription } from "../../forms/form-description-doc";
 import {
   ANSWERABLE_TYPES,
-  isAnswerable,
+  choiceHint,
+  choiceLimit,
+  hasCover,
+  hasIcon,
+  isAnswerableProperty,
   isTriggerType,
-  triggerChoices,
+  formTypeKey,
 } from "../../forms/form-logic";
 import "../../forms/form.scss";
 import "./database-form-node-view.scss";
+
+// What "Add cover" puts up, as on a page.
+const DEFAULT_COVER = "/covers/default-cover.jpg";
 
 const NEW_TYPES = ANSWERABLE_TYPES.filter((t) => t !== "title");
 
@@ -45,6 +93,76 @@ const NEW_TYPES = ANSWERABLE_TYPES.filter((t) => t !== "title");
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 const keepKeys = { onKeyDownCapture: stop, onMouseDown: stop };
 
+// A card is dragged by itself (no handle), but not from its fields, buttons
+// or links: a press there types, clicks or selects text instead.
+const NO_DRAG =
+  'input, textarea, select, button, a, label, [contenteditable="true"], [role="button"], [data-no-drag]';
+
+class CardSensor extends PointerSensor {
+  static activators = [
+    {
+      eventName: "onPointerDown" as const,
+      handler: ({ nativeEvent: e }: { nativeEvent: PointerEvent }) => {
+        if (e.button !== 0) return false;
+        const target = e.target as HTMLElement;
+        // Only what is inside the card counts: the editor around it is a
+        // contenteditable too.
+        const card = target.closest(".db-form__question");
+        // (React events of a portal, the options panel, bubble to the card
+        // too: a press outside the card's own DOM is not a drag.)
+        if (!card) return false;
+        const hit = target.closest(NO_DRAG);
+        return !(hit && card.contains(hit));
+      },
+    },
+  ];
+}
+
+// A question card, dragged by its body.
+function SortableCard({
+  id,
+  disabled,
+  selected,
+  children,
+}: {
+  id: ID;
+  disabled: boolean;
+  selected: boolean;
+  children: ReactNode;
+}) {
+  const { listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`db-form__card db-form__question${selected ? " is-selected" : ""}`}
+      data-dragging={isDragging || undefined}
+      tabIndex={-1}
+      style={{
+        // Only up and down.
+        transform: CSS.Transform.toString(
+          transform ? { ...transform, x: 0 } : null,
+        ),
+        transition,
+        zIndex: isDragging ? 1 : undefined,
+      }}
+      {...listeners}
+      onMouseDown={stop}
+    >
+      {children}
+    </div>
+  );
+}
+
+const NO_COVER: PageCover = {
+  iconName: null,
+  coverImage: null,
+  target: null,
+  color: null,
+  gradient: null,
+  positionY: null,
+};
+
 // A form view: build the form here (its questions are the database's
 // properties); people fill it in at /form/<source>/<view>, and each answer
 // becomes a row. Preview and Share form are on the toolbar (form-share),
@@ -52,8 +170,16 @@ const keepKeys = { onKeyDownCapture: stop, onMouseDown: stop };
 function DatabaseFormNodeViewImpl() {
   const { t } = useTranslation();
   const { db, source, title: dbTitle, attrs } = useDatabaseContext();
-  const { updatePropertiesAsync } = useDataSource(source?.id);
-  const [addOpen, setAddOpen] = useState(false);
+  const { updatePropertiesAsync, changePropertyTypeAsync } = useDataSource(
+    source?.id,
+  );
+  // The question whose options panel is open: its card is the selected one.
+  const [optionsFor, setOptionsFor] = useState<ID | null>(null);
+  // Where the question being added goes (an index into the questions), while
+  // its type panel is open.
+  const [addAt, setAddAt] = useState<number | null>(null);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const { workspace } = useCurrentWorkspace();
 
   const view = db.activeView as FormView;
   const locked = !!attrs.locked;
@@ -94,7 +220,8 @@ function DatabaseFormNodeViewImpl() {
   );
   // "New question" in View options opens the question menu.
   useEffect(
-    () => onNewQuestionRequest(view.id, () => setAddOpen(true)),
+    () => onNewQuestionRequest(view.id, () => setAddAt(latest.current.questions?.length ?? 0),
+    ),
     [view.id],
   );
   const setQuestions = (next: FormQuestion[]) => patch({ questions: next });
@@ -102,19 +229,30 @@ function DatabaseFormNodeViewImpl() {
     setQuestions(
       questions.map((q) => (q.propertyId === propertyId ? { ...q, ...next } : q)),
     );
+  // A "show only if" can only follow an earlier question.
+  const sanitize = (list: FormQuestion[]) =>
+    list.map((x, i) =>
+      x.showIf &&
+      list.findIndex((y) => y.propertyId === x.showIf!.propertyId) >= i
+        ? { ...x, showIf: null }
+        : x,
+    );
+
   const move = (index: number, by: -1 | 1) => {
     const next = [...questions];
     const [q] = next.splice(index, 1);
     next.splice(index + by, 0, q);
-    // A "show only if" can only follow an earlier question.
-    setQuestions(
-      next.map((x, i) =>
-        x.showIf &&
-        next.findIndex((y) => y.propertyId === x.showIf!.propertyId) >= i
-          ? { ...x, showIf: null }
-          : x,
-      ),
-    );
+    setQuestions(sanitize(next));
+  };
+  const sensors = useSensors(
+    useSensor(CardSensor, { activationConstraint: { distance: 6 } }),
+  );
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = questions.findIndex((q) => q.propertyId === active.id);
+    const to = questions.findIndex((q) => q.propertyId === over.id);
+    if (from < 0 || to < 0) return;
+    setQuestions(sanitize(arrayMove(questions, from, to)));
   };
   const remove = (propertyId: ID) =>
     setQuestions(
@@ -124,38 +262,212 @@ function DatabaseFormNodeViewImpl() {
           q.showIf?.propertyId === propertyId ? { ...q, showIf: null } : q,
         ),
     );
-
   const addExisting = (propertyId: ID) => {
-    setQuestions([...questions, { propertyId }]);
-    setAddOpen(false);
+    const at = Math.min(addAt ?? questions.length, questions.length);
+    setQuestions([
+      ...questions.slice(0, at),
+      { propertyId },
+      ...questions.slice(at),
+    ]);
+    setAddAt(null);
   };
+  const renameProperty = (id: ID, name: string) =>
+    void updatePropertiesAsync(
+      properties.map((p) => (p.id === id ? { ...p, name } : p)),
+    );
   const addNew = async (type: PropertyType) => {
-    setAddOpen(false);
+    const at = addAt ?? latest.current.questions?.length ?? 0;
+    setAddAt(null);
+    // Named for how it is asked ("Multiple choice 2", "Question 3"): the
+    // property's name, which the question (synced) is titled with. A name
+    // the database already has takes the next number.
+    const list = latest.current.questions ?? [];
+    let n = list.length + 1;
+    const titleOf = (k: number) => `${t(formTypeKey(type))} ${k}`;
+    while (properties.some((p) => p.name === titleOf(n))) n += 1;
     const property: DatabaseProperty = {
       id: crypto.randomUUID(),
-      name: PROPERTY_TYPE_META.find((m) => m.type === type)?.label ?? type,
+      name: titleOf(n),
       config: DEFAULT_CONFIGS[type],
       width: 160,
     };
     await updatePropertiesAsync([...properties, property]);
-    patch({ questions: [...questions, { propertyId: property.id }] });
+    const current = latest.current.questions ?? [];
+    const index = Math.min(at, current.length);
+    patch({
+      questions: [
+        ...current.slice(0, index),
+        { propertyId: property.id },
+        ...current.slice(index),
+      ],
+    });
+    // A relation question starts by asking which database it points at.
+    if (type === "relation") setOptionsFor(property.id);
+  };
+
+  const cover = view.cover ?? NO_COVER;
+  const setCover = (next: Partial<PageCover>) =>
+    patch({ cover: { ...cover, ...next } });
+  const [coverY, setCoverY] = useState<number | null>(null);
+
+  // "Add option" under a select question's choices.
+  const addOption = (property: DatabaseProperty) => {
+    const config = property.config;
+    if (config.type !== "select" && config.type !== "multi_select") return;
+    const option: SelectOption = {
+      id: crypto.randomUUID(),
+      label: `Option ${config.options.length + 1}`,
+      color:
+        HIGHLIGHT_COLORS[config.options.length % HIGHLIGHT_COLORS.length].value,
+    };
+    void updatePropertiesAsync(
+      properties.map((p) =>
+        p.id === property.id
+          ? { ...p, config: { ...config, options: [...config.options, option] } }
+          : p,
+      ),
+    );
   };
 
   const unasked = properties.filter(
     (p) =>
-      isAnswerable(p.config.type) &&
+      isAnswerableProperty(p) &&
       !questions.some((q) => q.propertyId === p.id),
   );
 
   return (
-    <div className="db-form" contentEditable={false}>
+    <div
+      className="db-form"
+      contentEditable={false}
+    >
+      {hasCover(view.cover) && (
+        <div className="db-form__cover">
+          <FormCoverBand
+            cover={
+              coverY == null ? view.cover : { ...cover, positionY: coverY }
+            }
+          />
+          {!locked && (
+            <ButtonGroup
+              orientation="horizontal"
+              className="db-form__cover-actions"
+            >
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" className="db-form__cover-btn">
+                    <Pencil size={11} />
+                    <span>{t("database.form.changeCover")}</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent side="bottom" align="end" className="db-panel">
+                  <CoverPickerCard
+                    coverImage={cover.coverImage}
+                    positionY={coverY ?? cover.positionY ?? 50}
+                    onCoverImageChange={(url) =>
+                      setCover({ coverImage: url, gradient: null })
+                    }
+                    onGradientChange={(gradient) =>
+                      setCover({ gradient, coverImage: null })
+                    }
+                    onPositionChange={setCoverY}
+                    handlePositionDragEndAsync={async () => {
+                      if (coverY != null) setCover({ positionY: coverY });
+                      setCoverY(null);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+              <Separator orientation="vertical" />
+              <Button
+                variant="ghost"
+                className="db-form__cover-btn"
+                onClick={() =>
+                  setCover({
+                    coverImage: null,
+                    gradient: null,
+                    positionY: null,
+                  })
+                }
+              >
+                <Trash2 size={12} />
+                <span>{t("database.form.removeCover")}</span>
+              </Button>
+            </ButtonGroup>
+          )}
+        </div>
+      )}
+
       <div className="db-form__main">
-        <div className="db-form__card db-form__head">
+        <div className="db-form__head">
+          {!locked && (!hasIcon(view.cover) || !hasCover(view.cover)) && (
+            <div className="floating-actions db-form__head-tools">
+              {!hasIcon(view.cover) && (
+                <IconPickerPopover
+                  onSelect={(name, color, target) =>
+                    setCover({
+                      iconName: name,
+                      color: color ?? null,
+                      target: target ?? "Emoji",
+                    })
+                  }
+                >
+                  <Button variant="ghost">
+                    <Smile className="tiptap-button-icon" />
+                    <span>{t("ui.addIcon")}</span>
+                  </Button>
+                </IconPickerPopover>
+              )}
+              {!hasCover(view.cover) && (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    setCover({
+                      coverImage: DEFAULT_COVER,
+                      gradient: null,
+                    })
+                  }
+                >
+                  <ImageIcon className="tiptap-button-icon" />
+                  <span>{t("ui.addCover")}</span>
+                </Button>
+              )}
+            </div>
+          )}
+
+          {hasIcon(view.cover) && (
+            <div className="db-form__icon">
+              {locked ? (
+                <FormIcon cover={view.cover} />
+              ) : (
+                <IconPickerPopover
+                  onSelect={(name, color, target) =>
+                    setCover({
+                      iconName: name,
+                      color: color ?? null,
+                      target: target ?? "Emoji",
+                    })
+                  }
+                  onRemove={() =>
+                    setCover({ iconName: null, target: null, color: null })
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    className="db-form__icon-button"
+                    aria-label={t("database.form.changeIcon")}
+                  >
+                    <FormIcon cover={view.cover} />
+                  </Button>
+                </IconPickerPopover>
+              )}
+            </div>
+          )}
+
           <input
             key={`title-${view.id}`}
             className="db-form__title"
             defaultValue={view.formTitle ?? ""}
-            placeholder={dbTitle || t("database.form.untitled")}
+            placeholder={dbTitle || t("database.form.formTitle")}
             aria-label={t("database.form.formTitle")}
             {...keepKeys}
             disabled={locked}
@@ -174,250 +486,267 @@ function DatabaseFormNodeViewImpl() {
           </div>
         </div>
 
-        {questions.map((q, index) => {
-          const property = byId.get(q.propertyId)!;
-          const triggers = questions
-            .slice(0, index)
-            .map((x) => byId.get(x.propertyId))
-            .filter(
-              (p): p is DatabaseProperty => !!p && isTriggerType(p.config.type),
-            );
-          const trigger = q.showIf ? byId.get(q.showIf.propertyId) : undefined;
-          return (
-            <div key={q.propertyId} className="db-form__card db-form__question">
-              <div className="db-form__question-top">
-                <input
-                  key={`label-${property.id}`}
-                  className="db-form__question-name"
-                  defaultValue={q.label ?? ""}
-                  placeholder={property.name}
-                  aria-label={t("database.form.question")}
-                  disabled={locked}
-                  {...keepKeys}
-                  onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (v !== (q.label ?? ""))
-                      updateQuestion(q.propertyId, { label: v || undefined });
-                  }}
-                />
-                <span className="db-form__type">
-                  <DynamicIcon
-                    name={PROPERTY_TYPE_ICONS[property.config.type]}
-                    size={16}
-                  />
-                  {PROPERTY_TYPE_META.find((m) => m.type === property.config.type)
-                    ?.label ?? property.config.type}
-                </span>
-                {!locked && (
-                  <span className="db-form__question-actions">
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      aria-label={t("database.form.moveUp")}
-                      tooltip={t("database.form.moveUp")}
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUp className="tiptap-button-icon" size={14} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      aria-label={t("database.form.moveDown")}
-                      tooltip={t("database.form.moveDown")}
-                      disabled={index === questions.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDown className="tiptap-button-icon" size={14} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      aria-label={t("database.form.removeQuestion")}
-                      tooltip={t("database.form.removeQuestion")}
-                      onClick={() => remove(q.propertyId)}
-                    >
-                      <Trash2 className="tiptap-button-icon" size={14} />
-                    </Button>
+        {/* Who can fill the form in: the sentence, and where to change it. */}
+        <div className="db-form__audience">
+          <Lock size={16} aria-hidden />
+          <span className="db-form__audience-text">
+            {view.audience?.kind === "link"
+              ? t("database.form.audienceLink")
+              : view.audience?.kind === "groups"
+                ? t("database.form.audienceGroups")
+                : t("database.form.audienceWorkspace", {
+                    name: workspace?.name ?? "",
+                  })}
+          </span>
+          {!locked && (
+            <Popover open={audienceOpen} onOpenChange={setAudienceOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="small">
+                  <span className="tiptap-button-text">
+                    {t("database.form.change")}
                   </span>
-                )}
-              </div>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" align="end" className="db-panel">
+                <Card style={{ padding: 8, width: "min(320px, 92vw)" }}>
+                  <FormSettings view={view} db={db} section="who" />
+                </Card>
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
 
-              <input
-                key={`help-${property.id}`}
-                className="db-form__help"
-                defaultValue={q.description ?? ""}
-                placeholder={t("database.form.addHelp")}
-                aria-label={t("database.form.help")}
-                {...keepKeys}
-                disabled={locked}
-                onBlur={(e) => {
-                  const v = e.target.value.trim();
-                  if (v !== (q.description ?? ""))
-                    updateQuestion(q.propertyId, { description: v || undefined });
-                }}
-              />
-
-              {/* What people answer in: a preview, not a field to fill. */}
-              <div className="db-form__preview" title={t("database.form.previewHint")}>
-                <span className="db-form__preview-label">
-                  {t("database.form.previewHint")}
-                </span>
-                <FormQuestionInput
-                  property={property}
-                  value={undefined}
-                  onChange={() => {}}
-                  disabled
-                  inputId={`db-form-${view.id}-${property.id}`}
-                />
-              </div>
-
-              {!locked && (
-                <div className="db-form__question-bottom">
-                  <label className="db-form__check">
-                    <input
-                      type="checkbox"
-                      checked={!!q.required}
-                      onChange={(e) =>
-                        updateQuestion(q.propertyId, {
-                          required: e.target.checked,
-                        })
-                      }
-                    />
-                    {t("database.form.required")}
-                  </label>
-
-                  <FormOptionsPopover
-                    property={property}
-                    onChange={(next) =>
-                      void updatePropertiesAsync(
-                        properties.map((p) => (p.id === next.id ? next : p)),
-                      )
-                    }
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
+          <SortableContext
+            items={questions.map((q) => q.propertyId)}
+            strategy={verticalListSortingStrategy}
+          >
+            {questions.map((q, index) => {
+              const property = byId.get(q.propertyId)!;
+              const triggers = questions
+                .slice(0, index)
+                .map((x) => byId.get(x.propertyId))
+                .filter(
+                  (p): p is DatabaseProperty =>
+                    !!p && isTriggerType(p.config.type),
+                );
+              const hint = choiceHint(q, property);
+              return (
+                <Fragment key={q.propertyId}>
+                {!locked && index > 0 && (
+                  <FormAddQuestion
+                    between
+                    open={addAt === index}
+                    onOpenChange={(o) => setAddAt(o ? index : null)}
+                    types={NEW_TYPES}
+                    unasked={unasked}
+                    onPickType={(type) => void addNew(type)}
+                    onPickProperty={addExisting}
                   />
-
-                  {triggers.length > 0 && (
-                    <span className="db-form__rule">
-                      <label htmlFor={`rule-${view.id}-${property.id}`}>
-                        {t("database.form.showIf")}
-                      </label>
-                      <select
-                        id={`rule-${view.id}-${property.id}`}
-                        className="db-form__select"
-                        {...keepKeys}
-                        value={q.showIf?.propertyId ?? ""}
-                        onChange={(e) =>
-                          updateQuestion(q.propertyId, {
-                            showIf: e.target.value
-                              ? { propertyId: e.target.value, values: [] }
-                              : null,
-                          })
-                        }
-                      >
-                        <option value="">{t("database.form.always")}</option>
-                        {triggers.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {!locked && q.showIf && trigger && (
-                <div className="db-form__rule-values">
-                  <span>{t("database.form.isOneOf")}</span>
-                  {triggerChoices(trigger, t).map((c) => {
-                    const on = q.showIf!.values.includes(c.value);
-                    return (
-                      <label key={c.value} className="db-form__chip">
+                )}
+                <SortableCard
+                  id={q.propertyId}
+                  disabled={locked}
+                  selected={optionsFor === q.propertyId}
+                >
+                  {(
+                    <>
+                      <div className="db-form__question-top">
                         <input
-                          type="checkbox"
-                          checked={on}
-                          onChange={() =>
+                          key={`label-${property.id}-${property.name}-${q.label ?? ""}`}
+                          className="db-form__question-name"
+                          defaultValue={q.label ?? property.name}
+                          placeholder={property.name}
+                          aria-label={t("database.form.question")}
+                          disabled={locked}
+                          {...keepKeys}
+                          onBlur={(e) => {
+                            const v = e.target.value.trim();
+                            if (q.label === undefined) {
+                              // Synced: the title is the property's name.
+                              if (v && v !== property.name) renameProperty(property.id, v);
+                              else e.target.value = property.name;
+                            } else if (v !== q.label) {
+                              updateQuestion(q.propertyId, {
+                                label: v || undefined,
+                              });
+                            }
+                          }}
+                        />
+                        <span className="db-form__type">
+                          <DynamicIcon
+                            name={PROPERTY_TYPE_ICONS[property.config.type]}
+                            size={16}
+                          />
+                          {t(formTypeKey(property.config.type))}
+                        </span>
+                        {!locked && (
+                          <span className="db-form__question-actions">
+                            <FormQuestionOptions
+                              open={optionsFor === q.propertyId}
+                              onOpenChange={(o) =>
+                                setOptionsFor(o ? q.propertyId : null)
+                              }
+                              question={q}
+                              property={property}
+                              triggers={triggers}
+                              canMoveUp={index > 0}
+                              canMoveDown={index < questions.length - 1}
+                              onUpdate={(next) =>
+                                updateQuestion(q.propertyId, next)
+                              }
+                              onSyncChange={(on) =>
+                                updateQuestion(q.propertyId, {
+                                  label: on ? undefined : property.name,
+                                })
+                              }
+                              onChangeType={(type) => {
+                                void changePropertyTypeAsync(property.id, {
+                                  ...property,
+                                  config: DEFAULT_CONFIGS[type],
+                                });
+                                updateQuestion(q.propertyId, {
+                                  long: undefined,
+                                  maxChoices: undefined,
+                                });
+                              }}
+                              onRename={(name) =>
+                                renameProperty(property.id, name)
+                              }
+                              source={source ?? undefined}
+                              onRelationChange={(config, name) =>
+                                void updatePropertiesAsync(
+                                  properties.map((p) =>
+                                    p.id === property.id
+                                      ? { ...p, config, name: name ?? p.name }
+                                      : p,
+                                  ),
+                                )
+                              }
+                              onMove={(by) => move(index, by)}
+                              onDelete={() => remove(q.propertyId)}
+                            />
+                          </span>
+                        )}
+                      </div>
+
+                      {(q.showDescription || q.description) && (
+                      <input
+                        key={`help-${property.id}`}
+                        className="db-form__help"
+                        defaultValue={q.description ?? ""}
+                        placeholder={t("database.form.addHelp")}
+                        aria-label={t("database.form.help")}
+                        {...keepKeys}
+                        disabled={locked}
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          if (v !== (q.description ?? ""))
                             updateQuestion(q.propertyId, {
-                              showIf: {
-                                propertyId: q.showIf!.propertyId,
-                                values: on
-                                  ? q.showIf!.values.filter((v) => v !== c.value)
-                                  : [...q.showIf!.values, c.value],
-                              },
-                            })
+                              description: v || undefined,
+                            });
+                        }}
+                      />
+                      )}
+
+                      {hint && (
+                        <p className="db-form__hint">
+                          {t(`database.form.${hint.key}`, {
+                            count: hint.count,
+                          })}
+                        </p>
+                      )}
+                      {/* A choice question's choices are edited here, in
+                          place; the others show what people answer in: a
+                          preview, not a field to fill. */}
+                      {property.config.type === "select" ||
+                      property.config.type === "multi_select" ? (
+                        <FormChoiceList
+                          property={property}
+                          disabled={locked}
+                          onChange={(next) =>
+                            void updatePropertiesAsync(
+                              properties.map((p) =>
+                                p.id === next.id ? next : p,
+                              ),
+                            )
                           }
                         />
-                        {c.label}
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+                      ) : (
+                      <div
+                        className="db-form__preview"
+                        title={t("database.form.previewHint")}
+                      >
+                        <FormQuestionInput
+                          property={property}
+                          value={undefined}
+                          onChange={() => {}}
+                          disabled
+                          inputId={`db-form-${view.id}-${property.id}`}
+                          maxChoices={choiceLimit(q, property)}
+                          long={q.long}
+                        />
+                      </div>
+                      )}
+                      {property.config.type === "relation" &&
+                        property.config.targetSourceId && (
+                          <p className="db-form__hint">
+                            {t("database.form.relation.signedInOnly")}
+                          </p>
+                        )}
+                      {!locked &&
+                        property.config.type === "relation" &&
+                        !property.config.targetSourceId && (
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            className="db-form__choose-database"
+                            onClick={() => setOptionsFor(q.propertyId)}
+                          >
+                            <span className="tiptap-button-text">
+                              {t("database.form.relation.chooseDatabase")}
+                            </span>
+                          </Button>
+                        )}
+                      {!locked &&
+                        (property.config.type === "select" ||
+                          property.config.type === "multi_select") && (
+                          <button
+                            type="button"
+                            className="db-form__add-option"
+                            {...keepKeys}
+                            onClick={() => addOption(property)}
+                          >
+                            <Plus size={16} aria-hidden />
+                            {t("database.form.addOption")}
+                          </button>
+                        )}
+
+
+                    </>
+                  )}
+                </SortableCard>
+                </Fragment>
+              );
+            })}
+          </SortableContext>
+        </DndContext>
 
         {!locked && (
-          <Popover open={addOpen} onOpenChange={setAddOpen}>
-            <PopoverTrigger asChild>
-              <button type="button" className="db-form__add">
-                <Plus size={16} aria-hidden />
-                {t("database.form.addQuestion")}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent side="bottom" align="start" className="db-panel">
-              <Card style={{ padding: "6px", minWidth: 240, maxHeight: 420, overflowY: "auto" }}>
-                {unasked.length > 0 && (
-                  <CardItemGroup>
-                    <span className="db-form__menu-label">
-                      {t("database.form.fromProperties")}
-                    </span>
-                    {unasked.map((p) => (
-                      <Button
-                        key={p.id}
-                        variant="ghost"
-                        className="db-form__menu-item"
-                        onClick={() => addExisting(p.id)}
-                      >
-                        <DynamicIcon
-                          name={PROPERTY_TYPE_ICONS[p.config.type]}
-                          size={16}
-                          className="tiptap-button-icon"
-                        />
-                        <span className="tiptap-button-text">{p.name}</span>
-                      </Button>
-                    ))}
-                  </CardItemGroup>
-                )}
-                <CardItemGroup>
-                  <span className="db-form__menu-label">
-                    {t("database.form.newQuestion")}
-                  </span>
-                  {NEW_TYPES.map((type) => (
-                    <Button
-                      key={type}
-                      variant="ghost"
-                      className="db-form__menu-item"
-                      onClick={() => void addNew(type)}
-                    >
-                      <DynamicIcon
-                        name={PROPERTY_TYPE_ICONS[type]}
-                        size={16}
-                        className="tiptap-button-icon"
-                      />
-                      <span className="tiptap-button-text">
-                        {PROPERTY_TYPE_META.find((m) => m.type === type)?.label ??
-                          type}
-                      </span>
-                    </Button>
-                  ))}
-                </CardItemGroup>
-              </Card>
-            </PopoverContent>
-          </Popover>
+          <FormAddQuestion
+            open={addAt === questions.length}
+            onOpenChange={(o) => setAddAt(o ? questions.length : null)}
+            types={NEW_TYPES}
+            unasked={unasked}
+            onPickType={(type) => void addNew(type)}
+            onPickProperty={addExisting}
+          />
         )}
       </div>
-
 
       {/* The rows stay in the document; a form shows none of them. */}
       <NodeViewContent as="div" className="db-form__rows" />

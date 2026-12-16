@@ -32,12 +32,23 @@
     display: none;
   }
 
+  // The questions: one centred column.
   &__main {
     flex: 999 1 420px;
     min-width: 0;
+    max-width: 750px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  // The title and description sit on the page, not in a card.
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 0 0;
   }
 
   &__side {
@@ -56,11 +67,18 @@
   &__card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
+    gap: 10px;
+    padding: 18px 22px;
     border: 1px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-lg, 12px);
-    background: var(--tt-bg-color);
+    border-radius: 14px;
+    background: transparent;
+    outline: none;
+    transition: border-color 120ms ease;
+
+    // The question being edited.
+    &:focus-within {
+      border-color: var(--tt-brand-color-500, #2383e2);
+    }
   }
 
   &__title,
@@ -81,18 +99,161 @@
   }
 
   &__title {
-    font-size: 22px;
+    font-size: 38px;
     font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+
+    &::placeholder {
+      color: color-mix(in srgb, var(--tt-text-primary) 22%, transparent);
+    }
   }
 
   &__description {
-    min-height: 28px;
-    font-size: 15px;
+    min-height: 0;
+    font-size: 16px;
+    color: var(--tt-text-secondary);
+
+    // The page editor's class brings 96px of room under its last block.
+    .simple-editor-content {
+      padding-bottom: 0;
+    }
+
+    // No space around the description's lines: the gap below is the main
+    // column's own.
+    p {
+      margin: 0;
+    }
 
     .form-description__doc {
       padding: 0;
       outline: none;
     }
+  }
+
+  // Who can fill the form in.
+  &__audience {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    font-size: 14px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__audience-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // The cover runs the full width of the builder, as on a page; its buttons
+  // show while it is hovered.
+  &__cover {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    margin-top: -16px;
+
+    .form-cover {
+      height: 260px;
+    }
+  }
+
+  &__cover-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 28px;
+    padding: 2px 5px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: var(--tt-radius-sm);
+    background: var(--action-buttons-bg-color);
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__cover:hover &__cover-actions,
+  &__cover:focus-within &__cover-actions {
+    opacity: 1;
+  }
+
+  &__cover-btn {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-size: inherit;
+    cursor: pointer;
+  }
+
+  // The icon above the title; with a cover it overlaps the cover's edge.
+  &__icon {
+    position: relative;
+    // Above the cover it overlaps (the cover is positioned too).
+    z-index: 1;
+    align-self: flex-start;
+  }
+
+  &__icon-button {
+    height: auto;
+    padding: 0;
+    background: transparent !important;
+  }
+
+  &__head-tools {
+    min-height: 32px;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__head:hover &__head-tools,
+  &__head:focus-within &__head-tools {
+    opacity: 1;
+  }
+
+  // The card whose options panel is open.
+  &__question.is-selected {
+    border-color: var(--tt-brand-color-500);
+    box-shadow: 0 0 0 1px var(--tt-brand-color-500);
+  }
+  &__question.is-selected &__question-actions {
+    opacity: 1;
+  }
+
+  // A card is dragged by its body.
+  &__question {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  &__question[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+    opacity: 0.85;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+  &__question input,
+  &__question textarea {
+    cursor: text;
+  }
+  &__question button,
+  &__question label {
+    cursor: pointer;
+  }
+
+  // The line that says how many choices to pick.
+  &__hint {
+    margin: -4px 0 0;
+    font-size: 14px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__limit {
+    width: 80px;
   }
 
   &__bar {
@@ -119,12 +280,22 @@
   &__question-name {
     flex: 1 1 auto;
     min-width: 0;
-    font-weight: 600;
-    font-size: 15px;
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1.3;
+
+    // A question with no label of its own is asked as its property's name,
+    // which is what it is: not a hint to type over.
+    &::placeholder {
+      color: inherit;
+    }
   }
 
+  // The type shows while the question is hovered or being edited.
   &__type {
     flex: none;
+    opacity: 0;
+    transition: opacity 120ms ease;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -140,28 +311,157 @@
   }
 
   &__question:hover &__question-actions,
-  &__question:focus-within &__question-actions {
+  &__question:focus-within &__question-actions,
+  &__question:hover &__type,
+  &__question:focus-within &__type {
     opacity: 1;
   }
 
   &__help {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--tt-text-secondary);
+
+    // An empty description only shows while the question is being edited.
+    &:placeholder-shown:not(:focus) {
+      display: none;
+    }
   }
 
+  &__card:focus-within &__help:placeholder-shown {
+    display: block;
+  }
+
+  // What people answer in: how the form will look, not a field to fill.
   &__preview {
     display: flex;
     flex-direction: column;
     gap: 4px;
     pointer-events: none;
-    opacity: 0.75;
+
+    .form-input {
+      min-height: 42px;
+      padding: 0 12px;
+      font-size: 15px;
+      opacity: 1;
+      background: transparent;
+      border-radius: 8px;
+
+      &::placeholder {
+        color: var(--tt-text-secondary);
+      }
+    }
+
+    .form-input--long {
+      padding: 12px 14px;
+    }
+
+    // Choices are plain rows with a round marker, not boxed buttons.
+    .form-choices {
+      gap: 0;
+    }
+
+    .form-choice {
+      min-height: 34px;
+      padding: 0;
+      gap: 12px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      font-size: 15px;
+
+      input {
+        appearance: none;
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border: 1.5px solid var(--tt-border-color);
+        border-radius: 50%;
+        background: transparent;
+      }
+
+      input[type="checkbox"] {
+        border-radius: 6px;
+      }
+    }
   }
 
-  &__preview-label {
-    font-size: 11px;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+  // The choices of a choice question, edited in place.
+  &__choices {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+  }
+
+  &__option-mark {
+    flex: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--tt-border-color);
+    border-radius: 999px;
+
+    &.is-multi {
+      border-radius: 5px;
+    }
+  }
+
+  &__option-input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    margin-left: -8px;
+    border: 1px solid transparent;
+    border-radius: var(--tt-radius-sm, 6px);
+    background: transparent;
+    color: var(--tt-text-primary);
+    font: inherit;
+    font-size: 17px;
+    outline: none;
+    cursor: text;
+
+    &:hover {
+      border-color: var(--tt-border-color);
+    }
+    &:focus {
+      border-color: var(--tt-brand-color-500);
+    }
+  }
+
+  &__option-remove {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  &__option:hover &__option-remove,
+  &__option:focus-within &__option-remove {
+    opacity: 1;
+  }
+
+  &__add-option {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    padding: 0;
+    border: none;
+    background: none;
     color: var(--tt-text-secondary);
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
   }
 
   &__question-bottom {
@@ -169,9 +469,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 16px;
-    padding-top: 6px;
-    border-top: 1px solid var(--tt-border-color);
+    padding-top: 8px;
     font-size: 13px;
+    color: var(--tt-text-secondary);
   }
 
   &__check,
@@ -232,23 +532,94 @@
     cursor: pointer;
   }
 
+  // The round + under the cards, and the empty card it leaves while the
+  // type panel is open.
+  &__add-zone {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  // Round, tinted with the theme color; the one between cards also has a
+  // small point toward the gap it inserts into.
   &__add {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 14px;
-    border: 1px dashed var(--tt-border-color);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--tt-text-secondary);
-    font: inherit;
-    cursor: pointer;
+    --db-form-add-bg: color-mix(
+      in srgb,
+      var(--tt-brand-color-500, #2383e2) 22%,
+      var(--tt-bg-color)
+    );
+    position: relative;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--db-form-add-bg);
+    color: var(--tt-brand-color-500, #2383e2);
 
     &:hover {
-      color: var(--tt-text-primary);
-      background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+      background: color-mix(
+        in srgb,
+        var(--tt-brand-color-500, #2383e2) 32%,
+        var(--tt-bg-color)
+      );
+      --db-form-add-bg: color-mix(
+        in srgb,
+        var(--tt-brand-color-500, #2383e2) 32%,
+        var(--tt-bg-color)
+      );
+      color: var(--tt-brand-color-500, #2383e2);
     }
+
+    &.is-between::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -4px;
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      border-radius: 2px;
+      background: var(--db-form-add-bg);
+      transform: rotate(45deg);
+    }
+  }
+
+  // The gap between two cards: a + for inserting a question there, shown
+  // while the pointer is in the gap. It takes no room of its own.
+  &__gap {
+    position: relative;
+    height: 0;
+
+    // Hover area: the gap itself, reaching out to the left where the + sits.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -12px 0;
+      left: -64px;
+    }
+
+    .db-form__add.is-between {
+      position: absolute;
+      top: 50%;
+      left: -54px;
+      transform: translateY(-50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+
+    &:hover .db-form__add.is-between,
+    .db-form__add.is-between:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  &__placeholder {
+    width: 100%;
+    height: 44px;
+    border: 2px solid var(--tt-brand-color-500, #2383e2);
+    background: color-mix(in srgb, var(--tt-brand-color-500, #2383e2) 12%, transparent);
   }
 
   &__menu-label {
@@ -315,4 +686,15 @@
 
 .db-node[data-db-size="phone"] .db-form__side {
   max-width: none;
+}
+
+// With a cover the icon rides up over its lower edge.
+.db-form__cover + .db-form__main .db-form__icon {
+  margin-top: -60px;
+}
+
+// A relation question that doesn't point at a database yet.
+.db-form__choose-database {
+  align-self: flex-start;
+  color: var(--tt-brand-color-500, #2383e2);
 }

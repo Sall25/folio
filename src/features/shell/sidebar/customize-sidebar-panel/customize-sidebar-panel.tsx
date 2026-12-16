@@ -58,9 +58,9 @@ export function CustomizeSidebarPanel({
                   {t(SECTION_LABEL[section]) ?? section}
                 </span>
                 {isHidden ? (
-                  <EyeOff size={16} className="customize-sidebar__eye is-off" />
+                  <EyeOff size={18} className="customize-sidebar__eye is-off" />
                 ) : (
-                  <Eye size={16} className="customize-sidebar__eye" />
+                  <Eye size={18} className="customize-sidebar__eye" />
                 )}
               </Button>
 

@@ -210,7 +210,27 @@
     "mentionedYou": "You were mentioned",
     "privatePage": "Private page",
     "someone": "someone",
-    "inviteSkipped": "{{names}} could not be added: they are not in this room's teamspace."
+    "inviteSkipped": "{{names}} could not be added: they are not in this room's teamspace.",
+    "topicPlaceholder": "What is this room for?",
+    "topicAdd": "Add a topic",
+    "topicEdit": "Edit the topic",
+    "wallpaper": {
+      "title": "Background",
+      "names": {
+        "none": "Default",
+        "slate": "Slate",
+        "sage": "Sage",
+        "sand": "Sand",
+        "rose": "Rose",
+        "sky": "Sky",
+        "dusk": "Dusk",
+        "dawn": "Dawn",
+        "ocean": "Ocean",
+        "dots": "Dots",
+        "grid": "Grid",
+        "lines": "Lines"
+      }
+    }
   },
   "showcase": {
     "defaultName": "Showcase",
@@ -586,6 +606,7 @@
   "inbox.kind.date-due": "Reminder",
   "inbox.kind.date-overdue": "Overdue",
   "inbox.kind.backlink": "Link to your page",
+  "inbox.kind.form-response": "Form answer",
   "sidebar": {
     "accountSettings": "Account & settings",
     "navigation": "Sidebar navigation",
@@ -956,6 +977,7 @@
     "light": "Light",
     "regular": "Regular",
     "bold": "Bold",
+    "duotone": "Duotone",
     "filled": "Filled",
     "outlinedFill": "Outline",
     "defaultStyle": "Default style",
@@ -1027,6 +1049,8 @@
       "mentionsDesc": "When someone @mentions you.",
       "liveStarted": "Live sessions",
       "liveStartedDesc": "When someone goes live on a page you can open.",
+      "formResponse": "Form answers",
+      "formResponseDesc": "When someone answers a form you asked to be told about.",
       "commentMentions": "Comment mentions",
       "commentMentionsDesc": "When someone mentions you in a comment.",
       "dateDue": "Upcoming dates",
@@ -1406,6 +1430,10 @@
         "title": "Web bookmark",
         "description": "Save a link as a visual card."
       },
+      "form": {
+        "title": "Form",
+        "description": "Fill in a form of your databases right on the page."
+      },
       "page": {
         "title": "Page",
         "description": "Create a nested sub-page."
@@ -1463,7 +1491,7 @@
         "description": "See how pages link to one another."
       },
       "formView": {
-        "title": "Form",
+        "title": "Form view",
         "description": "Collect answers into a new database."
       },
       "liveCode": {
@@ -1883,8 +1911,114 @@
     },
     "form": {
       "accepting": "Accepting answers",
+      "addOption": "Add option",
+      "hintOne": "Choose one",
+      "hintUpTo": "Choose up to {{count}}",
+      "tooMany": "Choose at most {{count}}",
+      "redirecting": "Taking you to the next page…",
+      "submitAnother": "Submit another response",
+      "drag": "Drag to reorder",
+      "types": {
+        "title": "Question",
+        "text": "Question",
+        "number": "Number",
+        "select": "Single choice",
+        "multi_select": "Multiple choice",
+        "status": "Status",
+        "checkbox": "Checkbox",
+        "date": "Date",
+        "url": "Link",
+        "email": "Email",
+        "phone": "Phone number",
+        "files": "File upload",
+        "other": "Question",
+        "relation": "Relation"
+      },
+      "opts": {
+        "title": "Question options",
+        "description": "Description",
+        "long": "Long answer",
+        "type": "Question type",
+        "property": "View linked property",
+        "sync": "Sync with property name",
+        "move": "Move question",
+        "delete": "Delete question",
+        "close": "Close",
+        "propertyName": "Property name",
+        "limit": "Limit choices",
+        "propertyNote": "The property is the column this question fills in the table.",
+        "relation": "Related database"
+      },
+      "option": "Choice",
+      "removeOption": "Remove choice",
+      "questionMenu": "Question menu",
+      "copySuffix": "copy",
+      "duplicate": "Duplicate question",
+      "addCover": "Add cover",
+      "changeIcon": "Change icon",
+      "relation": {
+        "select": "Select pages",
+        "search": "Search pages…",
+        "empty": "No pages found",
+        "loading": "Loading…",
+        "untitled": "Untitled",
+        "remove": "Remove {{name}}",
+        "choose": "Choose…",
+        "chooseDatabase": "Choose a related database",
+        "signedInOnly": "Only asked of signed-in people."
+      },
+      "embed": {
+        "add": "Choose a form",
+        "empty": "No forms yet. Create one from a database.",
+        "untitled": "Untitled form"
+      },
+      "customize": {
+        "title": "Customize",
+        "submit": "Submit button",
+        "text": "Button text",
+        "color": "Button color",
+        "confirmation": "After submitting",
+        "confirmTitle": "Title",
+        "confirmBody": "Message",
+        "colors": {
+          "default": "Default",
+          "gray": "Gray",
+          "brown": "Brown",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "green": "Green",
+          "blue": "Blue",
+          "purple": "Purple",
+          "pink": "Pink",
+          "red": "Red"
+        }
+      },
+      "changeCover": "Change cover",
+      "removeCover": "Remove",
+      "limit": "Pick at most",
+      "noLimit": "No limit",
+      "afterTitle": "After answering",
+      "allowAnother": "Allow another response",
+      "redirectTo": "Go to this address afterwards",
+      "notifyTitle": "Notifications",
+      "notifyMe": "Tell me about new answers",
+      "notifyNote": "You get a notification in your inbox, and an email where you allow them.",
+      "summary": "Summary",
+      "summaryFailed": "The summary couldn't be loaded.",
+      "summaryEmpty": "No answers yet.",
+      "summaryTotal_one": "{{count}} answer",
+      "summaryTotal_other": "{{count}} answers",
+      "summaryAnswered": "{{answered}} of {{total}} answered",
+      "statMin": "Lowest",
+      "statAvg": "Average",
+      "statMax": "Highest",
+      "audienceGroups": "Only members of the chosen groups can fill out this form.",
+      "audienceLink": "Anyone with the link can fill out this form.",
+      "audienceWorkspace": "Only members of {{name}} can fill out this form.",
+      "change": "Change",
       "addHelp": "Add a description",
-      "addQuestion": "Add a question",
+      "selectType": "Select type",
+        "addQuestion": "Add a question",
       "always": "Always",
       "answerCount_one": "answer",
       "answerCount_other": "answers",
@@ -1945,6 +2079,7 @@
       "thanks": "Thanks, your answer was sent",
       "thanksHint": "You can open it any time.",
       "untitled": "Untitled form",
+      "whoCanFill": "Who can fill out",
       "whoCanAnswer": "Who can answer",
       "whoNote": "Tip: add a Person property set to “Me” and it records who answered.",
       "yes": "Yes",
@@ -2140,6 +2275,9 @@
       "property": "{{type}} property",
       "method": "Also written on a value: {{call}}"
     },
+    "timeline": {
+      "sampleCard": "Card {{n}}"
+    },
     "picker": {
       "selectFor": {
         "table": "Select a data source for this table",
@@ -2160,6 +2298,7 @@
       "new": "New",
       "addProperty": "Add property",
       "name": "Name",
+      "noStatus": "No Status",
       "notStarted": "Not started",
       "inProgress": "In progress",
       "done": "Done"
@@ -2685,7 +2824,9 @@
   "notif.reminder.remind.1_day_before": "1 day before reminder for {{dateShort}}",
   "notif.reminder.remind.2_days_before": "2 days before reminder for {{dateShort}}",
   "notif.reminder.remind.1_week_before": "1 week before reminder for {{dateShort}}",
-  "notif.chat.you.dm": "{{who}} mentioned you in a direct message",
+    "notif.form.response": "{{who}} answered “{{page}}”",
+  "notif.form.responseAnon": "Someone answered “{{page}}”",
+"notif.chat.you.dm": "{{who}} mentioned you in a direct message",
   "notif.chat.you.page": "{{who}} mentioned you in the discussion on “{{page}}”",
   "notif.chat.you.room": "{{who}} mentioned you in #{{room}}",
   "notif.chat.all.dm": "{{who}} mentioned everyone in a direct message",
@@ -2863,5 +3004,24 @@
       "side": "Side peek",
       "center": "Center peek"
     }
+  },
+  "call": {
+    "start": "Start a call",
+    "started": "A call is running",
+    "provider": "Jitsi Meet",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "joined_one": "{{count}} joined",
+    "joined_other": "{{count}} joined",
+    "join": "Join call",
+    "copy": "Copy link",
+    "end": "End card",
+    "endHint": "The meeting stays open until everyone leaves.",
+    "live": "A call is running",
+    "titleOf": "{{name}}'s call",
+    "joinHint": "Opens in your browser. Share your screen from the meeting toolbar.",
+    "more": "Call options",
+    "copied": "Copied"
   }
 }

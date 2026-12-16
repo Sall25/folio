@@ -13,14 +13,22 @@
     color: var(--tt-text-secondary);
   }
 
+  // The address and Copy form link, side by side in one outlined row.
   &__link {
     display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 6px;
-    padding: 4px;
+    align-items: stretch;
+    margin: 6px 8px 4px;
     border: 1px solid var(--tt-border-color);
     border-radius: 8px;
+    overflow: hidden;
+  }
+
+  &__copy {
+    flex: 0 0 auto;
+    height: auto;
+    border-radius: 0;
+    border-left: 1px solid var(--tt-border-color);
+    font-weight: 600;
   }
 
   &__url {
@@ -36,6 +44,38 @@
   }
 }
 
+// Preview and Share form on the toolbar: the same height, outlined and
+// filled.
+.form-toolbar__button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px;
+  line-height: 1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .form-toolbar__preview {
   border: 1px solid var(--tt-border-color);
+  color: var(--tt-text-primary);
+  background-color: transparent !important;
+  height: 30px !important;
+  min-height: 30px !important;
+}
+
+.form-toolbar__share {
+  border: 1px solid transparent;
+  background: var(--tt-brand-color-500, #2383e2);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--tt-brand-color-600, #1b6ec2);
+    color: #fff;
+  }
 }

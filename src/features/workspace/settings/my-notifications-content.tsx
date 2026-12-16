@@ -1,5 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { AtSign, Calendar, Link2, Mail, Radio } from "src/components/icons";
+import {
+  AtSign,
+  Calendar,
+  Link2,
+  ListChecks,
+  Mail,
+  Radio,
+} from "src/components/icons";
 import {
   useCurrentPerson,
   queryKeys as sessionQueryKeys,
@@ -117,6 +124,14 @@ const TYPE_ROWS: {
     labelFallback: "Live sessions",
     descKey: "settings.notifications.liveStartedDesc",
     descFallback: "When someone goes live on a page you can open.",
+  },
+  {
+    type: "form-response",
+    icon: <ListChecks size={15} />,
+    labelKey: "settings.notifications.formResponse",
+    labelFallback: "Form answers",
+    descKey: "settings.notifications.formResponseDesc",
+    descFallback: "When someone answers a form you asked to be told about.",
   },
 ];
 

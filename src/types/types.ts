@@ -656,15 +656,24 @@ export interface TimelineView extends BaseView {
 /** One question of a form: the property its answer fills. */
 export interface FormQuestion {
   propertyId: ID;
-  /** The question as asked; unset = the property's name. The property keeps
-   *  its own (column) name. */
+  /** The question as asked. Unset = "synced": the question is titled with
+   *  the property's name (and renaming the question renames the property).
+   *  Set = an alias for this form; the property keeps its own (column)
+   *  name. */
   label?: string;
   required?: boolean;
   /** Help under the question. */
   description?: string;
+  /** The description field is on (it can be on and still empty). */
+  showDescription?: boolean;
+  /** A text question answered in a long box rather than one line. */
+  long?: boolean;
   /** Shown only when an earlier select, status or checkbox question has one
    *  of these answers (option ids, status item ids, "true" / "false"). */
   showIf?: { propertyId: ID; values: string[] } | null;
+  /** A multi-select question: the most choices one answer may pick. Unset =
+   *  no limit. */
+  maxChoices?: number | null;
 }
 
 /** Who can answer a form. */
@@ -691,6 +700,46 @@ export interface FormView extends BaseView {
   onePerPerson?: boolean;
   /** Closed by hand, whatever the date. */
   closed?: boolean;
+  /** An icon and a cover for the form: the same shape as a page's. */
+  cover?: PageCover;
+  /** What people see after they answer. */
+  confirmation?: FormConfirmation;
+  /** The submit button: its text and colour. */
+  submit?: FormSubmit;
+  /** People told when someone answers (inbox, and email where they allow). */
+  notify?: ID[];
+}
+
+/** The colours a form's submit button can take (see FORM_SUBMIT_COLORS). */
+export type FormSubmitColor =
+  | "gray"
+  | "brown"
+  | "orange"
+  | "yellow"
+  | "green"
+  | "blue"
+  | "purple"
+  | "pink"
+  | "red";
+
+/** A form's submit button. */
+export interface FormSubmit {
+  /** Replaces "Submit". */
+  label?: string;
+  /** Replaces the theme colour. */
+  color?: FormSubmitColor;
+}
+
+/** What a form says after an answer. */
+export interface FormConfirmation {
+  /** Replaces the default thank-you line. */
+  title?: string;
+  /** Said under the title (replaces the default hint). */
+  message?: string;
+  /** Offer "Submit another response". */
+  allowAnother?: boolean;
+  /** An address to go to after answering (http or https). */
+  redirectUrl?: string;
 }
 
 export type DatabaseView =
@@ -738,7 +787,8 @@ export type PanelView =
   | { type: "group" }
   | { type: "conditional-color" }
   | { type: "sub-items" }
-  | { type: "dependencies" };
+  | { type: "dependencies" }
+  | { type: "customize" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Property registry
@@ -1199,6 +1249,8 @@ export type NotificationType =
   | "row-look"
   /** Someone added you to a row's person property. */
   | "row-assign"
+  /** Someone answered a form you asked to be told about. */
+  | "form-response"
   /** A live activity started on a page you can open. */
   | "live-started";
 
@@ -1292,6 +1344,8 @@ export interface ChatRoom {
   kind: ChatRoomKind;
   name: string | null;
   icon: string | null;
+  /** One line under the room's name; only owners change it. */
+  topic: string | null;
   workspaceId: string | null;
   teamspaceId: string | null;
   /** Set for page discussions (kind "page"). */

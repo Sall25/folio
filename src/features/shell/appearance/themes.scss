@@ -633,6 +633,13 @@ html:root[data-theme="aurora"] {
     }
   }
 
+  // Not behind a page you are writing: the moon is a bright disc in the
+  // corner of the text, and it pulls the eye off the words. It stays on the
+  // pages that are not an editor (Home, the teamspace pages).
+  &:has(.simple-editor-wrapper) .theme-sheet::after {
+    display: none;
+  }
+
   .tiptap-card {
     border: 0;
     backdrop-filter: blur(18px);

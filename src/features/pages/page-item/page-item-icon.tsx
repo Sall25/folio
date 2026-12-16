@@ -35,8 +35,7 @@ export function PageItemIcon({
       <span className="page-icon" style={{ ...styles }} aria-hidden="true">
         {/* Folio's page glyph, in the row's text colour. */}
         <SbPageIcon
-          size={16}
-          strokeWidth={1.7}
+          size={20}
           style={{ color: tint ?? "var(--sb-row-color)" }}
         />
       </span>

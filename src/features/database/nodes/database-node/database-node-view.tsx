@@ -6,7 +6,15 @@
 //   - branch to the six view renderers (table is node-rendered; the other five
 //     are still imperative)
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Editor, NodeViewProps } from "@tiptap/core";
 import { NodeViewWrapper } from "@tiptap/react";
 import { CardItemGroup } from "src/components/tiptap-ui-primitive/card";
@@ -17,7 +25,26 @@ import { DatabaseProvider } from "../../context/database-provider";
 import { DatabaseToolbar } from "../../components/database-toolbar";
 import { DatabaseTitleBar } from "../../components/database-title-bar";
 import { DataSourcePicker } from "../../components/data-source-picker/data-source-picker";
+import { requestTitleFocus } from "../../hooks/title-focus";
+import { NewDatabaseMenu } from "../../components/data-source-picker/new-database-menu";
+import { useCreateDataSource } from "src/hooks/use-create-data-source";
+import { makeDataSource } from "src/utils/make-data-source";
+import { makeDefaultView } from "src/utils/make-default-view";
+import { newId } from "src/lib/id";
+import {
+  draftSourceOf,
+  ensureSourcePersisted,
+  forgetDraftSource,
+  isDraftSource,
+  registerDraftSource,
+  setSampleCards,
+  takeDraftSamples,
+  updateDraftSource,
+} from "src/lib/draft-sources";
+import { queryKeys } from "src/lib/queryKeys";
 import { DatabaseBoardNodeView } from "../database-board-node-view";
+import { SAMPLE_CARDS } from "../database-timeline-node-view/timeline-sample-bars";
+import { getColumnDefs } from "../database-board-node-view/utils/get-column-defs";
 import { DatabaseGalleryNodeView } from "../database-gallery-node-view/database-gallery-node-view";
 import { DatabaseListNodeView } from "../database-list-node-view/database-list-node-view";
 import { DatabaseCalendarNodeView } from "../database-calendar-node-view";
@@ -31,17 +58,22 @@ import {
   useDatabaseSeed,
   useDatabaseCellSync,
   removeRecordNode,
+  insertRecordNode,
 } from "../../hooks/use-database-seed";
 import { useTableRecords } from "../../hooks/use-table-records";
 import { useViewSwitch } from "../../hooks/use-view-switch";
 
 import {
+  DEFAULT_CONFIGS,
+  type DataSource,
   type DatabaseAttrs,
   type ID,
   type DatabaseProperty,
   type ListView,
   type TableView,
   type Page,
+  type DatabaseView,
+  type SavedView,
 } from "src/types";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LOAD_LIMIT } from "../../utils/load-limit";
@@ -79,7 +111,21 @@ import { useTimelineViewState } from "../../context";
 import { useTimelineLayout } from "../../hooks/use-timeline-layout";
 import { recordOpenerBlock } from "../../utils/record-opener";
 
+// An attribute change; a database's ids may be cleared with null.
+type AttrsPatch = { [K in keyof DatabaseAttrs]?: DatabaseAttrs[K] | null };
+
 const EMPTY_SOURCE = { properties: [] };
+// Views that show as the real view, empty, while the block has no data source.
+const DRAFT_VIEW_TYPES: ReadonlySet<DatabaseView["type"]> = new Set([
+  "table",
+  "gallery",
+  "board",
+  "list",
+  "calendar",
+  "timeline",
+  "form",
+  "graph",
+]);
 const EMPTY_PROPERTIES: DatabaseProperty[] = [];
 
 function DatabaseNodeViewBody({
@@ -317,10 +363,107 @@ export function DatabaseNodeView({
   node,
   editor,
   getPos,
-  updateAttributes,
+  updateAttributes: updateNodeAttributes,
 }: NodeViewProps) {
-  const attrs = node.attrs as DatabaseAttrs;
-  const locked = !!attrs.locked;
+  const nodeAttrs = node.attrs as DatabaseAttrs;
+  const locked = !!nodeAttrs.locked;
+
+  // ── A database block with no data source yet ──────────────────────────────
+  // A table, gallery or board shows as the real view, empty, over a draft
+  // source that lives on this device only. The first thing that needs the
+  // source on the server (a title, a row, a property) makes it
+  // (lib/draft-sources), with this same view still mounted: nothing swaps
+  // when the page is created.
+  const { activePageId: hostPageId } = useActivePageState();
+  const { mutateAsync: createSourceAsync, isPending: creatingSource } =
+    useCreateDataSource();
+  const [draftSource] = useState(() => {
+    const viewType = nodeAttrs.views[0]?.type ?? "table";
+    if (nodeAttrs.sourceId || !DRAFT_VIEW_TYPES.has(viewType)) return null;
+    const draft = makeDataSource({
+      name: "",
+      pageId: null,
+      hostPageId: hostPageId ?? null,
+      sourceId: newId(),
+      viewType,
+    });
+    registerDraftSource(draft, async () => {});
+    return draft;
+  });
+
+  // What the rest of the block sees while it's a draft: the draft's id as its
+  // source (so a row, a property or the toolbar find it like any other), and
+  // — for a board, inserted before its source exists — a view that groups by
+  // the draft's Status. updateAttributes below keeps the draft's id out of
+  // the document until the source is made.
+  const attrs = useMemo(() => {
+    if (!draftSource) return nodeAttrs;
+    let next = nodeAttrs.sourceId
+      ? nodeAttrs
+      : { ...nodeAttrs, sourceId: draftSource.id };
+    const view = next.views[0];
+    if (view?.type === "board" && !view.groupByPropertyId) {
+      const grouped = makeDefaultView(
+        "board",
+        view.name,
+        draftSource.properties,
+      );
+      if (grouped.type === "board" && grouped.groupByPropertyId) {
+        next = {
+          ...next,
+          views: [
+            { ...view, groupByPropertyId: grouped.groupByPropertyId },
+            ...next.views.slice(1),
+          ],
+        };
+      }
+    }
+    if (
+      (view?.type === "calendar" && !view.datePropertyId) ||
+      (view?.type === "timeline" && !view.startDatePropertyId)
+    ) {
+      const dateProp = draftSource.properties.find(
+        (p) => p.config.type === "date",
+      );
+      if (dateProp) {
+        const key =
+          view.type === "calendar" ? "datePropertyId" : "startDatePropertyId";
+        next = {
+          ...next,
+          views: [{ ...view, [key]: dateProp.id }, ...next.views.slice(1)],
+        };
+      }
+    }
+    if (view?.type === "form" && view.questions.length === 0) {
+      // A form inserted before its source exists: it asks what the draft
+      // starts with — the title, required, and its choice.
+      const title = draftSource.properties.find(
+        (p) => p.config.type === "title",
+      );
+      const choice = draftSource.properties.find(
+        (p) => p.config.type === "select",
+      );
+      const questions = [
+        ...(title ? [{ propertyId: title.id, required: true }] : []),
+        ...(choice ? [{ propertyId: choice.id }] : []),
+      ];
+      if (questions.length > 0) {
+        next = {
+          ...next,
+          views: [{ ...view, questions }, ...next.views.slice(1)],
+        };
+      }
+    }
+    return next;
+  }, [nodeAttrs, draftSource]);
+
+  const updateAttributes = useCallback(
+    (patch: AttrsPatch) =>
+      updateNodeAttributes(
+        isDraftSource(patch.sourceId) ? { ...patch, sourceId: null } : patch,
+      ),
+    [updateNodeAttributes],
+  );
 
   // ── DataSource + view state ───────────────────────────────────────────────
   const {
@@ -349,9 +492,237 @@ export function DatabaseNodeView({
   );
 
   const attrsRef = useRef(attrs);
+  const nodeAttrsRef = useRef(nodeAttrs);
   useEffect(() => {
     attrsRef.current = attrs;
-  }, [attrs]);
+    nodeAttrsRef.current = nodeAttrs;
+  }, [attrs, nodeAttrs]);
+
+  // The three example cards of a new timeline, made real with the database:
+  // each a page dated around today, with its node in the block. Through a ref
+  // because the draft's persist function is registered once, and these
+  // read what is current when it runs.
+  const { t } = useTranslation();
+  const makeSampleCardsRef = useRef<(made: DataSource) => Promise<void>>(
+    async () => {},
+  );
+  useEffect(() => {
+    makeSampleCardsRef.current = async (made) => {
+      const startId = attrsRef.current.views.find(
+        (v) => v.type === "timeline",
+      )?.startDatePropertyId;
+      if (!startId || !editor || !attrsRef.current.id) return;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dayFrom = (offset: number) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() + offset);
+        return d.toISOString();
+      };
+      const ids: ID[] = [];
+      try {
+        for (const [i, card] of SAMPLE_CARDS.entries()) {
+          const page = await addRecordAsync({
+            title: t("database.timeline.sampleCard", { n: i + 1 }),
+            values: {
+              [startId]: {
+                start: dayFrom(card.from),
+                end: dayFrom(card.from + card.days - 1),
+              },
+            },
+          });
+          ids.push(page.id);
+          insertRecordNode(
+            editor,
+            attrsRef.current.id,
+            made.id,
+            page,
+            made.properties,
+          );
+        }
+      } catch (error) {
+        console.error("Failed to create the example cards", error);
+      }
+      setSampleCards(made.id, ids);
+    };
+  }, [editor, addRecordAsync, t]);
+
+  // Makes the draft real: created on the server, then the block points at it.
+  useEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    registerDraftSource(draftSource, async () => {
+      const made = draftSourceOf(draftSource.id) ?? draftSource;
+      await createSourceAsync(made);
+      forgetDraftSource(draftSource.id);
+      if (!nodeAttrsRef.current.sourceId) {
+        updateNodeAttributes({
+          ...attrsRef.current,
+          sourceId: draftSource.id,
+        });
+      }
+      if (takeDraftSamples(draftSource.id)) {
+        await makeSampleCardsRef.current(made);
+      }
+    });
+    return () => {
+      // Gone before it was made: nothing was saved, nothing to clean up.
+      forgetDraftSource(draftSource.id);
+    };
+  }, [
+    draftSource,
+    nodeAttrs.sourceId,
+    createSourceAsync,
+    updateNodeAttributes,
+  ]);
+
+  // A board view added to a draft (switching a new table to Board) has nothing
+  // to group by yet — the draft only has Name. Give the draft a
+  // Status and group by it, so the real board shows at once, not a starter.
+  const queryClient = useQueryClient();
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const current = draftSourceOf(draftSource.id);
+    if (!current) return;
+    const groupOf = (view: DatabaseView) =>
+      current.properties.find(
+        (p) =>
+          p.id === (view as { groupByPropertyId?: string }).groupByPropertyId,
+      );
+    // A board with no columns to show: no group, a group with no options, or
+    // empty groups hidden (a draft has no cards, so it would show nothing).
+    const bare = (view: DatabaseView) =>
+      view.type === "board" &&
+      (getColumnDefs(groupOf(view)).length === 0 || !view.showEmptyGroups);
+    const needing = new Set(attrs.views.filter(bare).map((v) => v.id));
+    if (needing.size === 0) return;
+    const needsStatus = (view: DatabaseView) =>
+      getColumnDefs(groupOf(view)).length === 0;
+    const missing = attrs.views.some(
+      (v) => needing.has(v.id) && needsStatus(v),
+    );
+    let status = current.properties.find((p) => p.config.type === "status");
+    if (!status && missing) {
+      const added: DatabaseProperty = {
+        id: crypto.randomUUID(),
+        name: "Status",
+        config: structuredClone(DEFAULT_CONFIGS.status),
+        width: 160,
+      };
+      status = added;
+      const next = updateDraftSource(draftSource.id, (s) => ({
+        ...s,
+        properties: [...s.properties, added],
+      }));
+      if (next) {
+        queryClient.setQueryData<DataSource>(
+          queryKeys.dataSources.detail(draftSource.id),
+          next,
+        );
+      }
+    }
+    const statusId = status?.id;
+    const fixed = new Set(
+      attrs.views
+        .filter((v) => needing.has(v.id) && needsStatus(v))
+        .map((v) => v.id),
+    );
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: nodeAttrs.views.map((v) =>
+        needing.has(v.id) && v.type === "board"
+          ? {
+              ...v,
+              groupByPropertyId:
+                fixed.has(v.id) && statusId ? statusId : v.groupByPropertyId,
+              showEmptyGroups: true,
+            }
+          : v,
+      ),
+    });
+  }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
+
+  // Same for a calendar or timeline added to a draft: it needs a date to place pages on,
+  // so the draft gets a Date property and the calendar uses it.
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const current = draftSourceOf(draftSource.id);
+    if (!current) return;
+    // A calendar's date, a timeline's start date.
+    const dateOf = (view: DatabaseView) =>
+      view.type === "calendar"
+        ? view.datePropertyId
+        : view.type === "timeline"
+          ? view.startDatePropertyId
+          : null;
+    const dated = (view: DatabaseView) =>
+      current.properties.some(
+        (p) => p.id === dateOf(view) && p.config.type === "date",
+      );
+    const needing = new Set(
+      attrs.views
+        .filter(
+          (v) => (v.type === "calendar" || v.type === "timeline") && !dated(v),
+        )
+        .map((v) => v.id),
+    );
+    if (needing.size === 0) return;
+    let date = current.properties.find((p) => p.config.type === "date");
+    if (!date) {
+      const added: DatabaseProperty = {
+        id: crypto.randomUUID(),
+        name: "Date",
+        config: structuredClone(DEFAULT_CONFIGS.date),
+        width: 160,
+      };
+      date = added;
+      const next = updateDraftSource(draftSource.id, (s) => ({
+        ...s,
+        properties: [...s.properties, added],
+      }));
+      if (next) {
+        queryClient.setQueryData<DataSource>(
+          queryKeys.dataSources.detail(draftSource.id),
+          next,
+        );
+      }
+    }
+    const dateId = date.id;
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: nodeAttrs.views.map((v) =>
+        !needing.has(v.id)
+          ? v
+          : v.type === "calendar"
+            ? { ...v, datePropertyId: dateId }
+            : v.type === "timeline"
+              ? { ...v, startDatePropertyId: dateId }
+              : v,
+      ),
+    });
+  }, [draftSource, nodeAttrs, attrs.views, queryClient, updateNodeAttributes]);
+
+  // A form comes as a pair: the builder, and the answers as a table. A form
+  // inserted as a draft has only the builder, so the pair is made here — the
+  // same two views the picker made for it.
+  useLayoutEffect(() => {
+    if (!draftSource || nodeAttrs.sourceId) return;
+    const [first] = nodeAttrs.views;
+    if (nodeAttrs.views.length !== 1 || first?.type !== "form") return;
+    const current = draftSourceOf(draftSource.id) ?? draftSource;
+    const builder = { ...first, name: t("database.form.builderView") };
+    updateNodeAttributes({
+      ...nodeAttrs,
+      views: [
+        builder,
+        makeDefaultView(
+          "table",
+          t("database.form.responsesView"),
+          current.properties,
+        ),
+      ],
+      activeViewId: builder.id,
+    });
+  }, [draftSource, nodeAttrs, t, updateNodeAttributes]);
 
   const handleTitleUpdate = useCallback(
     (title: string) => updateAttributes({ ...attrsRef.current, title }),
@@ -412,7 +783,7 @@ export function DatabaseNodeView({
   // ── View lifecycle  ────────────────────────────────────────────────
   useSyncViews({
     views: attrs.views,
-    source,
+    source: isDraftSource(source?.id) ? undefined : source,
     registerViewsAsync,
     unregisterViewsAsync,
   });
@@ -434,7 +805,7 @@ export function DatabaseNodeView({
 
   // Record the real count as we render it
   if (source && visibleProperties.length) {
-    setColumnHint(attrs.sourceId, visibleProperties.length);
+    setColumnHint(source.id, visibleProperties.length);
   }
 
   const { activePageId } = useActivePageState();
@@ -444,7 +815,33 @@ export function DatabaseNodeView({
   const state = useMemo(() => ({ editingRecordId }), [editingRecordId]);
 
   // ── No source yet → picker ────────────────────────────────────────────────
-  if (!attrs.sourceId) {
+  // Choosing a data source for the block: a new one (the picker) or an
+  // existing one to link.
+  const selectSource = (
+    sourceId: ID,
+    pageId?: ID,
+    isLinked?: boolean,
+    savedView?: SavedView,
+    moreViews?: SavedView[],
+    typedTitle?: string,
+  ) => {
+    if (typedTitle) requestTitleFocus(attrs.id);
+    updateAttributes({
+      ...attrs,
+      sourceId,
+      pageId: pageId ?? attrs.pageId ?? null,
+      isLinked: !!isLinked,
+      title: typedTitle ?? "",
+      ...(savedView
+        ? {
+            views: [savedView, ...(moreViews ?? [])],
+            activeViewId: savedView.id,
+          }
+        : {}),
+    });
+  };
+
+  if (!attrs.sourceId && !draftSource) {
     return (
       <NodeViewWrapper as="div" data-type="database" contentEditable={false}>
         {/* The picker isn't a .db-node (which positions itself), so it takes
@@ -452,21 +849,7 @@ export function DatabaseNodeView({
         <div className="top-level-block">
           <DataSourcePicker
             viewType={attrs.views[0]?.type ?? "table"}
-            onSelect={(sourceId, pageId, isLinked, savedView, moreViews) =>
-              updateAttributes({
-                ...attrs,
-                sourceId,
-                pageId: pageId ?? attrs.pageId ?? null,
-                isLinked: !!isLinked,
-                title: "",
-                ...(savedView
-                  ? {
-                      views: [savedView, ...(moreViews ?? [])],
-                      activeViewId: savedView.id,
-                    }
-                  : {}),
-              })
-            }
+            onSelect={selectSource}
           />
         </div>
       </NodeViewWrapper>
@@ -535,6 +918,25 @@ export function DatabaseNodeView({
                   <PersonFilterBar />
 
                   {attrs.id && <SelectionToolbar />}
+
+                  {/* A database not made yet: the table is already here;
+                      this is how to make it empty or link one. Typing a
+                      title makes it too, and the menu goes. */}
+                  {draftSource && !nodeAttrs.sourceId && !attrs.title && (
+                    <div className="db-draft-menu">
+                      <NewDatabaseMenu
+                        creating={creatingSource}
+                        onNew={() =>
+                          void ensureSourcePersisted(draftSource.id).catch(
+                            console.error,
+                          )
+                        }
+                        onLink={(sourceId, pageId, savedView) =>
+                          selectSource(sourceId, pageId, true, savedView)
+                        }
+                      />
+                    </div>
+                  )}
                 </div>
                 <Spacer orientation="vertical" size={5} />
 

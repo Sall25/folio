@@ -3,7 +3,7 @@ import "dotenv/config";
 import { Server } from "@hocuspocus/server";
 import { SQLite } from "@hocuspocus/extension-sqlite";
 import { TiptapTransformer } from "@hocuspocus/transformer";
-import { jwtVerify, createRemoteJWKSet } from "jose";
+import { jwtVerify, createRemoteJWKSet, createLocalJWKSet } from "jose";
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
 import { seedExtensions } from "./seed-schema";
@@ -95,7 +95,38 @@ const REST = `${SUPABASE_URL}/rest/v1`;
 // call in the normal case.
 const JWKS = createRemoteJWKSet(
   new URL(`${SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
+  {
+    // The default is 5s: one slow answer from Supabase closed every
+    // connection that had to wait on it. Signing keys rarely change, so the
+    // copy is kept for an hour rather than ten minutes.
+    timeoutDuration: 10_000,
+    cacheMaxAge: 60 * 60 * 1000,
+  },
 );
+// Warm it now, so the first connection doesn't pay for the fetch.
+void JWKS.reload().catch((err) =>
+  console.warn("[jwks] first fetch failed, will retry on demand:", err?.code),
+);
+
+/** jwtVerify against Supabase's keys. When the keys can't be refreshed (the
+ *  fetch timed out) but a copy is held, that copy still verifies the
+ *  signature: a token is no less valid because Supabase was slow to answer. */
+async function verifyToken(token: string) {
+  try {
+    return await jwtVerify(token, JWKS);
+  } catch (err) {
+    const code = String((err as { code?: string })?.code ?? "");
+    const held = JWKS.jwks();
+    if (
+      held &&
+      code.startsWith("ERR_JWKS") &&
+      code !== "ERR_JWKS_NO_MATCHING_KEY"
+    ) {
+      return await jwtVerify(token, createLocalJWKSet(held));
+    }
+    throw err;
+  }
+}
 
 // ── Supabase REST helper (service role — bypasses RLS) ───────────────────────
 // The server reads pages/teamspaces/membership to DECIDE access, so it must see
@@ -107,6 +138,9 @@ async function sb<T>(pathAndQuery: string): Promise<T | null> {
       apikey: SERVICE_ROLE!,
       Authorization: `Bearer ${SERVICE_ROLE!}`,
     },
+    // Without one, a connection gone stale (sleep, a network change) holds
+    // the request for minutes, and everything waiting on it with it.
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) {
     // Not a "no": the database failed to answer. Say so in the logs instead
@@ -133,6 +167,31 @@ async function sbStrict<T>(pathAndQuery: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** The database didn't answer (timeout, dropped connection, 5xx), as against
+ *  answering "no". */
+function isTransient(err: unknown): boolean {
+  const e = err as { name?: string; message?: string } | null;
+  return (
+    e?.name === "TimeoutError" ||
+    e?.name === "AbortError" ||
+    e instanceof TypeError ||
+    /^Supabase 5\d\d/.test(e?.message ?? "")
+  );
+}
+
+/** sbStrict, except that a 4xx reads as "nothing there" (as sb does). Only a
+ *  database that failed to answer throws — for loading a document, where
+ *  "nothing there" would be seeded over and kept. */
+async function sbOrTransient<T>(pathAndQuery: string): Promise<T | null> {
+  try {
+    return await sbStrict<T>(pathAndQuery);
+  } catch (err) {
+    if (isTransient(err)) throw err;
+    console.warn(`[sb] ${String(err)}`);
+    return null;
+  }
+}
+
 interface PageRecord {
   id: string;
   content?: unknown;
@@ -145,7 +204,7 @@ async function loadPageRecord(
   waitMs = 400,
 ): Promise<PageRecord | null> {
   for (let i = 0; i < tries; i++) {
-    const rows = await sb<PageRecord[]>(
+    const rows = await sbOrTransient<PageRecord[]>(
       `/pages?id=eq.${encodeURIComponent(pageId)}&select=id,content`,
     );
     if (rows?.[0]) return rows[0];
@@ -179,7 +238,7 @@ const byteaFromBytes = (bytes: Uint8Array) =>
   `\\x${Buffer.from(bytes).toString("hex")}`;
 
 async function loadYdocState(pageId: string): Promise<Uint8Array | null> {
-  const rows = await sb<YdocRecord[]>(
+  const rows = await sbOrTransient<YdocRecord[]>(
     `/page_ydocs?page_id=eq.${encodeURIComponent(pageId)}&select=state`,
   );
   return bytesFromBytea(rows?.[0]?.state);
@@ -202,6 +261,7 @@ async function storeYdocState(
       state: byteaFromBytes(state),
       updated_at: new Date().toISOString(),
     }),
+    signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) {
     const body = await res.text();
@@ -292,6 +352,7 @@ async function notifyNewMentions(
           dedup_key: `user-mention:${m.personId}:${m.nodeId}`,
           created_at: Date.now(),
         }),
+        signal: AbortSignal.timeout(15000),
       });
       // 409: already sent (by the browser, or an earlier save). Fine.
       if (!res.ok && res.status !== 409) {
@@ -343,6 +404,10 @@ const server = new Server<AuthContext>({
           `[onLoadDocument] ydoc load failed for ${documentName}:`,
           err,
         );
+        // The database not answering is not "no saved state": seeding from
+        // the JSON now would give the page new ids and, held in memory, would
+        // stay until the server restarted. Fail the load; the client retries.
+        if (isTransient(err)) throw err;
       }
 
       // If SQLite and Supabase both had no usable Yjs content,
@@ -396,6 +461,40 @@ const server = new Server<AuthContext>({
     const pageId = documentName.startsWith("page:")
       ? documentName.slice("page:".length)
       : documentName;
+    // A page whose saved copy is only a skeleton while its row holds real
+    // content (the copy was made while the database couldn't be reached, or a
+    // client wrote its first version before the row was read): seed it from
+    // the row. A skeleton is never written back (see onStoreDocument), so the
+    // row is still the truth.
+    try {
+      const current = TiptapTransformer.fromYdoc(document, "default");
+      if (!isMeaningfulContent(current)) {
+        const rows = await sb<PageRecord[]>(
+          `/pages?id=eq.${encodeURIComponent(pageId)}&select=id,content`,
+        );
+        const saved = rows?.[0]?.content as unknown;
+        if (isMeaningfulContent(saved)) {
+          const seeded = TiptapTransformer.toYdoc(
+            ensureTitle(saved),
+            "default",
+            seedExtensions as any,
+          );
+          document.transact(() => {
+            const fragment = document.getXmlFragment("default");
+            fragment.delete(0, fragment.length);
+          });
+          Y.applyUpdate(document, Y.encodeStateAsUpdate(seeded));
+          console.warn(
+            `[afterLoadDocument] refilled ${documentName} from its saved content`,
+          );
+        }
+      }
+    } catch (err) {
+      console.error(
+        `[afterLoadDocument] refill failed for ${documentName}:`,
+        err,
+      );
+    }
     // The chips already here don't notify anyone (see notifyNewMentions).
     try {
       knownMentionChips.set(
@@ -452,7 +551,7 @@ const server = new Server<AuthContext>({
     // Verify the Supabase session token locally (ES256 signature + exp).
     let personId: string;
     try {
-      const { payload } = await jwtVerify(token, JWKS);
+      const { payload } = await verifyToken(token);
       if (!payload.sub) {
         throw new Error("Token has no subject.");
       }
@@ -580,6 +679,7 @@ const server = new Server<AuthContext>({
             content,
             updated_at: Date.now(),
           }),
+          signal: AbortSignal.timeout(15000),
         },
       );
 

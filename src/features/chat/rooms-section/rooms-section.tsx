@@ -16,6 +16,7 @@ import {
 } from "../../shell/sidebar/section";
 import { chatRoomIdFromPath, useOpenChatRoom } from "../chat-utils";
 import { togglePin, usePins } from "../../panels/pins";
+import { useRoomsWithCall } from "src/hooks/use-chat-call";
 import "../chats-panel.scss";
 import "./rooms-section.scss";
 
@@ -46,6 +47,7 @@ export const RoomsSection = memo(function RoomsSection({
     "recent",
   );
   const { data: unread = {} } = useUnreadCounts();
+  const roomsWithCall = useRoomsWithCall();
   const { data: mentions = {} } = useUnreadMentions();
   const openRoom = useOpenChatRoom();
   const isMobile = useIsMobile();
@@ -140,6 +142,12 @@ export const RoomsSection = memo(function RoomsSection({
               )}
             </span>
             <span className="sb-room__name">{room.name || untitled}</span>
+            {roomsWithCall.has(room.id) && (
+              <span
+                className="sb-room__live"
+                title={t("call.live", "A call is running")}
+              />
+            )}
             {mentionCount > 0 && (
               <span
                 className="chat-row__at"

@@ -40,6 +40,7 @@ const KEYWORDS: Record<string, string> = {
   file: "file attachment upload pdf document fichier piece jointe importer",
   video: "video youtube vimeo loom mp4 movie film embed integrer",
   bookmark: "bookmark link url web preview card marque-page lien apercu carte",
+  form: "form survey questionnaire quiz answers responses formulaire sondage questionnaire reponses",
   liveActivity:
     "live stream youtube twitch teams screen share chat webinar session lesson direct diffusion partage ecran discussion cours",
   liveZoom: "zoom meeting video call webinar reunion appel visio direct",

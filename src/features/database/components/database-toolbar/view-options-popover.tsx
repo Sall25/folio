@@ -64,6 +64,7 @@ import { csvImportStore } from "../../utils/csv-import-store";
 import { SubItemsPanel } from "../sub-items-panel";
 import { DependenciesPanel } from "../dependencies-panel";
 import { FormSettings } from "../../nodes/database-form-node-view/form-settings";
+import { FormCustomize } from "../../nodes/database-form-node-view/form-customize";
 import { requestNewQuestion } from "../../nodes/database-form-node-view/new-question-event";
 import type { FormView } from "src/types";
 import { subItemPair } from "../../utils/sub-items";
@@ -151,6 +152,7 @@ function ViewOptionsContent({
     "conditional-color": t("database.viewOptions.conditionalColor"),
     "sub-items": t("database.viewOptions.subItems"),
     dependencies: t("database.viewOptions.dependencies"),
+    customize: t("database.form.customize.title"),
   };
 
   const locked = db.locked;
@@ -297,6 +299,9 @@ function ViewOptionsContent({
               {panel.type === "dependencies" && (
                 <DependenciesPanel view={view} db={db} />
               )}
+              {panel.type === "customize" && view.type === "form" && (
+                <FormCustomize view={view as FormView} db={db} />
+              )}
             </PanelSlide>
             {/* group / sub-items land here once their panels exist */}
           </CardBody>
@@ -409,6 +414,13 @@ function ViewOptionsContent({
                         (onDone ?? onClose)?.();
                       }
                 }
+                disabled={locked}
+              />
+              <MenuRow
+                Icon={Palette}
+                label={t("database.form.customize.title")}
+                navigable
+                onClick={() => db.pushPanel({ type: "customize" })}
                 disabled={locked}
               />
               {!locked && (

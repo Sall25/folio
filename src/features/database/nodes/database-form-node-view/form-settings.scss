@@ -55,6 +55,27 @@
     font-size: 13px;
   }
 
+  &__block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 6px;
+    padding: 5px 8px;
+    background: var(--tt-bg-color);
+    color: var(--tt-text-primary);
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+
   &__note {
     padding: 6px 8px 2px;
     font-size: 12px;

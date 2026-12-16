@@ -70,12 +70,7 @@ export const SidebarAccount = memo(
               </span>
             )}
             {!compact && (
-              <Settings
-                size={16}
-                strokeWidth={1.8}
-                className="sb-account__gear"
-                aria-hidden
-              />
+              <Settings size={18} className="sb-account__gear" aria-hidden />
             )}
           </button>
         </DropdownMenuTrigger>
@@ -106,7 +101,7 @@ export const SidebarAccount = memo(
                       variant="ghost"
                       onClick={() => settings?.openTo("my-account")}
                     >
-                      <UserCircle size={16} className="tiptap-button-icon" />
+                      <UserCircle size={18} className="tiptap-button-icon" />
                       <span className="tiptap-button-text">
                         {t("account.editProfile", "Edit profile")}
                       </span>
@@ -120,7 +115,7 @@ export const SidebarAccount = memo(
                       disabled={signingOut}
                       onClick={() => void logOut()}
                     >
-                      <LogOut size={16} className="tiptap-button-icon" />
+                      <LogOut size={18} className="tiptap-button-icon" />
                       <span className="tiptap-button-text">
                         {t("account.logOut", "Log out")}
                       </span>

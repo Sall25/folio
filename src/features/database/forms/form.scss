@@ -36,27 +36,68 @@
 .form-choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
 }
 
+// Plain rows: a mark and the label, nothing boxed.
 .form-choice {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--tt-border-color);
-  border-radius: var(--tt-radius-md, 8px);
+  gap: 12px;
+  min-height: 40px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 17px;
 
-  &:has(input:checked) {
-    border-color: var(--tt-brand-color-500, #2383e2);
-    background: color-mix(in srgb, var(--tt-brand-color-500, #2383e2) 8%, transparent);
-  }
-
+  // The browser's own marks are white boxes on a dark page, so draw them.
   input {
+    appearance: none;
+    flex: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
     margin: 0;
+    border: 1.5px solid
+      color-mix(in srgb, var(--tt-text-primary) 35%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+
+    &[type="checkbox"] {
+      border-radius: 6px;
+    }
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--tt-text-primary) 55%, transparent);
+    }
+
+    &:checked {
+      border-color: var(--tt-brand-color-500, #2383e2);
+      background-color: var(--tt-brand-color-500, #2383e2);
+    }
+
+    // A dot in the radio, a tick in the checkbox.
+    &[type="radio"]:checked {
+      background-image: radial-gradient(
+        circle,
+        var(--tt-bg-color) 0 28%,
+        transparent 32%
+      );
+    }
+
+    &[type="checkbox"]:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: 14px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500, #2383e2);
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -73,31 +114,42 @@
   inset: 0;
   z-index: 1200;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--tt-text-primary) 3%, var(--tt-bg-color));
+  background: var(--tt-bg-color);
   color: var(--tt-text-primary);
-  padding: 32px 16px 64px;
+  padding: 0 0 64px;
   box-sizing: border-box;
+
+  // The back link sits above the cover, in the column's own width.
+  &__top {
+    width: 100%;
+    max-width: 672px;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+    box-sizing: border-box;
+  }
 
   &__column {
     width: 100%;
-    max-width: 640px;
+    max-width: 672px;
     margin: 0 auto;
+    padding: 32px 16px 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 28px;
   }
 
+  // No box around a question: the page is the surface.
   &__card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 18px 20px;
-    background: var(--tt-bg-color);
-    border: 1px solid var(--tt-border-color);
-    border-radius: var(--tt-radius-lg, 12px);
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
 
     &[data-missing] {
-      border-color: var(--tt-color-red-base, #d44c47);
+      box-shadow: -12px 0 0 -10px var(--tt-color-red-base, #d44c47);
     }
   }
 
@@ -127,9 +179,9 @@
 
   &__title {
     margin: 0;
-    font-size: 24px;
+    font-size: 38px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.15;
     text-wrap: balance;
   }
 
@@ -143,14 +195,21 @@
   &__rich {
     color: var(--tt-text-primary);
 
+    // The editor's own room under the text would leave a hole before the
+    // first question.
+    .simple-editor-content {
+      padding-bottom: 0;
+    }
+
     .form-description__doc {
       padding: 0;
     }
   }
 
   &__label {
-    font-weight: 600;
-    font-size: 15px;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1.25;
   }
 
   &__required {
@@ -212,4 +271,46 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+// ── A form's cover and icon ──────────────────────────────────────────────────
+.form-cover {
+  width: 100%;
+  height: 260px;
+  overflow: hidden;
+
+  &__image,
+  &__gradient {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__image {
+    object-fit: cover;
+  }
+}
+
+// The icon sits above the title; with a cover it overlaps the cover's lower
+// edge, and the column starts right under the cover.
+.form-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.form-page[data-cover] .form-page__column {
+  padding-top: 0;
+}
+
+.form-page__icon {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+
+.form-page[data-cover] .form-page__icon {
+  margin-top: -40px;
 }

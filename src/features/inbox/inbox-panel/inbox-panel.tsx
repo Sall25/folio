@@ -12,6 +12,7 @@ import {
   Eye,
   UserPlus,
   Radio,
+  ListChecks,
   X,
 } from "src/components/icons";
 import { useNotifications } from "src/features/inbox/notification/notification-context";
@@ -229,7 +230,9 @@ function InboxRow({ n, onSelect }: { n: Notification; onSelect: () => void }) {
       </span>
       {!n.read && <span className="inbox-item__dot" />}
       {cut && (
-        <span className="inbox-item__more">{t("inbox.readMore", "Read more…")}</span>
+        <span className="inbox-item__more">
+          {t("inbox.readMore", "Read more…")}
+        </span>
       )}
     </button>
   );
@@ -253,6 +256,8 @@ function NotifIcon({ type }: { type: NotificationType }) {
       return <UserPlus size={15} />;
     case "live-started":
       return <Radio size={15} />;
+    case "form-response":
+      return <ListChecks size={15} />;
     default:
       return <InboxIcon size={15} />;
   }

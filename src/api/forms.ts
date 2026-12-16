@@ -1,5 +1,12 @@
 import type { JSONContent } from "@tiptap/core";
-import type { DatabaseProperty, FormQuestion, ID } from "src/types";
+import type {
+  DatabaseProperty,
+  FormConfirmation,
+  FormQuestion,
+  FormSubmit,
+  ID,
+  PageCover,
+} from "src/types";
 import { supabase } from "./supabase-client";
 import { appUrl } from "src/lib/app-url";
 
@@ -20,6 +27,12 @@ export interface FormPayload {
     questions: FormQuestion[];
     closesAt?: number | null;
     onePerPerson: boolean;
+    /** The form's icon and cover. */
+    cover?: PageCover | null;
+    /** What people see after answering. */
+    confirmation?: FormConfirmation | null;
+    /** The submit button's text and colour. */
+    submit?: FormSubmit | null;
   };
   /** The questions' properties, in the form's order. */
   properties: DatabaseProperty[];
@@ -68,6 +81,58 @@ export async function submitFormResponse(
   });
   fail(error);
   return data as ID;
+}
+
+/** How a form was answered (get_form_summary), for those who can edit it. */
+export interface FormSummary {
+  total: number;
+  questions: {
+    propertyId: ID;
+    name: string;
+    type: string;
+    /** How many answers left this question filled in. */
+    answered: number;
+    /** Choices, with how many picked each (a checkbox: "true" / "false"). */
+    options?: { id: string; label: string; count: number }[];
+    /** A number question's range. */
+    stats?: { min: number; max: number; avg: number };
+  }[];
+}
+
+export async function getFormSummary(
+  sourceId: ID,
+  viewId: ID,
+): Promise<FormSummary | null> {
+  const { data, error } = await supabase.rpc("get_form_summary", {
+    p_source_id: sourceId,
+    p_view_id: viewId,
+  });
+  fail(error);
+  return (data as FormSummary | null) ?? null;
+}
+
+/** A page a relation question can pick. */
+export interface FormRelationOption {
+  id: ID;
+  title: string;
+}
+
+/** The pages a relation question lists (form_relation_options): searched by
+ *  title, fifty at most, only for a question the form asks. */
+export async function getFormRelationOptions(
+  sourceId: ID,
+  viewId: ID,
+  propertyId: ID,
+  query: string,
+): Promise<FormRelationOption[]> {
+  const { data, error } = await supabase.rpc("form_relation_options", {
+    p_source_id: sourceId,
+    p_view_id: viewId,
+    p_property_id: propertyId,
+    p_query: query,
+  });
+  fail(error);
+  return (data as FormRelationOption[] | null) ?? [];
 }
 
 /** The form's address, to share. */

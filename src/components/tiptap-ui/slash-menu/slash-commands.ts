@@ -359,6 +359,14 @@ export function getSlashCommands(t: TFunction): SlashCommand[] {
       run: (e) => e.chain().focus().insertBookmark().run(),
     },
     {
+      id: "form",
+      type: "command",
+      title: t("slash.items.form.title"),
+      description: t("slash.items.form.description"),
+      icon: ListChecks,
+      run: (e) => e.chain().focus().insertFormEmbed().run(),
+    },
+    {
       id: "liveActivity",
       type: "command",
       title: t("slash.items.liveActivity.title"),

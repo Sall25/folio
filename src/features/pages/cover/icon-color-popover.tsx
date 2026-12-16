@@ -15,9 +15,9 @@ import { ICON_COLORS } from "./data/icon-list.js";
 // icon picker's grid and by its Recent row, so a recent icon can be picked
 // again in another colour without searching for it.
 
-/** "calendar_today;fill:0" → "calendar today" (the button's tooltip). */
+/** "calendar-days;look:bold" → "calendar days" (the button's tooltip). */
 const iconLabel = (name: string) =>
-  splitIconName(name).glyph.replace(/_/g, " ");
+  splitIconName(name).glyph.replace(/[-_]/g, " ");
 
 interface IconColorPopoverProps {
   name: string;

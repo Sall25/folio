@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next";
 import type {
   DatabaseProperty,
   FileValue,
+  ID,
   SelectOption,
 } from "src/types";
 import { FilesCellDisplay } from "../primitives/files-cell-display";
+import { FormRelationInput } from "./form-relation-input";
 
 /** One question's answer field, by its property's type. `name` groups a
  *  question's radio buttons. */
@@ -14,6 +16,9 @@ export function FormQuestionInput({
   onChange,
   disabled,
   inputId,
+  maxChoices,
+  long,
+  form,
 }: {
   property: DatabaseProperty;
   value: unknown;
@@ -21,6 +26,12 @@ export function FormQuestionInput({
   disabled?: boolean;
   /** The field's id, for the question's <label>. */
   inputId: string;
+  /** A multi-select's limit: once reached, the other choices wait. */
+  maxChoices?: number | null;
+  /** A text question: a long box rather than one line. */
+  long?: boolean;
+  /** The form being filled in: a relation question lists pages through it. */
+  form?: { sourceId: ID; viewId: ID };
 }) {
   const { t } = useTranslation();
   const config = property.config;
@@ -53,6 +64,18 @@ export function FormQuestionInput({
       );
 
     case "text":
+      if (!long)
+        return (
+          <input
+            id={inputId}
+            className="form-input"
+            type="text"
+            value={(value as string) ?? ""}
+            placeholder={t("database.form.yourAnswer")}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        );
       return (
         <textarea
           id={inputId}
@@ -134,6 +157,7 @@ export function FormQuestionInput({
 
     case "multi_select": {
       const picked = (value as SelectOption[] | null) ?? [];
+      const full = maxChoices != null && picked.length >= maxChoices;
       return (
         <div className="form-choices" id={inputId}>
           {config.options.map((o) => {
@@ -143,7 +167,7 @@ export function FormQuestionInput({
                 <input
                   type="checkbox"
                   checked={on}
-                  disabled={disabled}
+                  disabled={disabled || (full && !on)}
                   onChange={() =>
                     onChange(
                       on ? picked.filter((p) => p.id !== o.id) : [...picked, o],
@@ -188,6 +212,31 @@ export function FormQuestionInput({
             large
           />
         </div>
+      );
+
+    case "relation":
+      // Only a form being filled in can list pages; the builder's card shows
+      // the box it will be.
+      if (disabled || !form)
+        return (
+          <div
+            id={inputId}
+            className="form-input form-relation__preview"
+            aria-disabled
+          >
+            {t("database.form.relation.select")}
+          </div>
+        );
+      return (
+        <FormRelationInput
+          sourceId={form.sourceId}
+          viewId={form.viewId}
+          propertyId={property.id}
+          value={Array.isArray(value) ? (value as ID[]) : []}
+          onChange={onChange}
+          maxChoices={maxChoices}
+          inputId={inputId}
+        />
       );
 
     default:

@@ -69,14 +69,12 @@ export const SidebarHeader = memo(() => {
           >
             {collapsed ? (
               <SbExpandIcon
-                size={20}
-                strokeWidth={1.6}
+                size={18}
                 className="tiptap-button-icon sb-top__chevrons"
               />
             ) : (
               <SbCollapseIcon
-                size={20}
-                strokeWidth={1.6}
+                size={18}
                 className="tiptap-button-icon sb-top__chevrons"
               />
             )}

@@ -40,6 +40,7 @@ declare module "@tiptap/core" {
 }
 
 const boardDragKey = new PluginKey("boardDrag");
+let lastLine = 0;
 
 export const BoardDrag = Extension.create<unknown, DragStorage>({
   name: "boardDrag",
@@ -56,6 +57,34 @@ export const BoardDrag = Extension.create<unknown, DragStorage>({
     return [
       new Plugin({
         key: boardDragKey,
+        // A drag that ends without a dragend (its source was re-rendered away
+        // mid-drag) would leave a row drag "in progress": body.db-row-dragging
+        // and body.column-edge-hover hide the editor's drop line, so it would
+        // stay gone for every later drag. Each new drag starts clean, and any
+        // drag ending clears them too. Capture phase on the document, so this
+        // runs before the drag handle marks a row drag of its own.
+        view() {
+          const storage = ext.storage as DragStorage;
+          const clearClasses = () =>
+            document.body.classList.remove(
+              "db-row-dragging",
+              "column-edge-hover",
+            );
+          const onStart = () => {
+            clearClasses();
+            storage.draggingId = null;
+          };
+          document.addEventListener("dragstart", onStart, true);
+          document.addEventListener("dragend", clearClasses, true);
+          document.addEventListener("drop", clearClasses, true);
+          return {
+            destroy() {
+              document.removeEventListener("dragstart", onStart, true);
+              document.removeEventListener("dragend", clearClasses, true);
+              document.removeEventListener("drop", clearClasses, true);
+            },
+          };
+        },
         props: {
           handleDOMEvents: {
             drop(_view, event) {
@@ -222,6 +251,12 @@ export const BoardDrag = Extension.create<unknown, DragStorage>({
             },
             dragover(_view, event) {
               event.preventDefault();
+
+              // The line is worked out from every row's box: not on each of
+              // the browser's dozens of events a second.
+              const now = performance.now();
+              if (now - lastLine < 40) return true;
+              lastLine = now;
 
               // While a row is dragged over a table / list, draw the line
               // where it will land (the same calculation as the drop).
