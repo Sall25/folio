@@ -915,7 +915,11 @@ export function RoomContent({
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="chat-room__narrow-only"
+                      className={
+                        hasBanner
+                          ? "chat-room__action chat-room__action--icon"
+                          : "chat-room__narrow-only"
+                      }
                       aria-label={t("chat.roomActions", "Room actions")}
                     >
                       <Ellipsis className="tiptap-button-icon" />
@@ -927,6 +931,7 @@ export function RoomContent({
                         <DropdownMenuItem asChild>
                           <Button
                             variant="ghost"
+                            className="chat-room__menu-invite"
                             style={{
                               justifyContent: "flex-start",
                               width: "100%",
@@ -982,13 +987,20 @@ export function RoomContent({
                 <span className="chat-room__wide-only chat-room__inline-actions">
                   <Button
                     variant="ghost"
+                    className="chat-room__action chat-room__action--invite"
                     tooltip={t("chat.invite", "Invite")}
                     onClick={() => setInviteOpen(true)}
                   >
                     <UserPlus className="tiptap-button-icon" />
+                    {hasBanner && (
+                      <span className="tiptap-button-text">
+                        {t("chat.invite", "Invite")}
+                      </span>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
+                    className="chat-room__inline-secondary"
                     tooltip={t("chat.leave", "Leave room")}
                     onClick={onLeave}
                   >
@@ -997,6 +1009,7 @@ export function RoomContent({
                   {canDeleteRoom && (
                     <Button
                       variant="ghost"
+                      className="chat-room__inline-secondary"
                       tooltip={t("chat.deleteRoom", "Delete room")}
                       disabled={deleteRoom.isPending}
                       onClick={() => setConfirmDelete(true)}

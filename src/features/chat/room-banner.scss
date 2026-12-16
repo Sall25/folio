@@ -198,3 +198,91 @@ $banner-col: 1080px;
     pointer-events: auto;
   }
 }
+
+// ── The room's actions ──────────────────────────────────────────────────
+// Start a call and Start a study session are the same kind of button, side by
+// side. Invite is the one accented action. Leave and Delete are not out in
+// the open: they sit in the ⋯ menu.
+.chat-room-shell.has-banner .chat-room__header {
+  .chat-room__actions {
+    gap: 8px;
+  }
+
+  .chat-room__action,
+  .study-start__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--tt-text-primary);
+
+    .tiptap-button-icon {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    .tiptap-button-text {
+      margin: 0;
+      padding: 0;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+    }
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tt-text-primary) 9%, transparent);
+      color: var(--tt-text-primary);
+    }
+  }
+
+  .study-start__trigger svg {
+    color: var(--tt-text-secondary);
+  }
+
+  .chat-room__action--icon {
+    padding: 0;
+  }
+
+  .chat-room__action--invite {
+    border-color: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 40%,
+      transparent
+    );
+    background: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 14%,
+      transparent
+    );
+
+    &:hover:not(:disabled) {
+      background: color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 22%,
+        transparent
+      );
+    }
+  }
+
+  .chat-room__inline-secondary {
+    display: none;
+  }
+}
+
+// Invite has its own button here; the menu only repeats it on a phone.
+.chat-room-shell.has-banner .chat-room__menu-invite {
+  display: none;
+
+  @media (max-width: 600px) {
+    display: inline-flex;
+  }
+}

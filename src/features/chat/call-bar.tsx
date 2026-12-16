@@ -15,6 +15,7 @@ export function CallStartButton({ calls }: { calls: ChatCallApi }) {
   return (
     <Button
       variant="ghost"
+      className="chat-room__action"
       tooltip={label}
       disabled={calls.start.isPending}
       onClick={() => calls.start.mutate()}
