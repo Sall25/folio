@@ -34,6 +34,7 @@ export const NewPageButton = memo(
             .catch(() => {});
         }}
         variant="ghost"
+        size="large"
       >
         <SbComposeIcon size={20} className="tiptap-button-icon" />
 
