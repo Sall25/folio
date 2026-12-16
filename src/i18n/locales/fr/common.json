@@ -819,6 +819,7 @@
     "light": "Léger",
     "regular": "Normal",
     "bold": "Gras",
+    "duotone": "Bichrome",
     "filled": "Plein",
     "outlinedFill": "Contour",
     "defaultStyle": "Style par défaut",

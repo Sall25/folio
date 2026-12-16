@@ -103,7 +103,7 @@ export function FindInPagesPanel({
           title={t("actions.close", "Close")}
           onClick={onClose}
         >
-          <X size={14} />
+          <X size={16} />
         </button>
       </div>
 
@@ -118,7 +118,7 @@ export function FindInPagesPanel({
                 onClick={() => toggleCollapsed(page.id)}
               >
                 <ChevronRight
-                  size={13}
+                  size={14}
                   className="fip__chevron"
                   style={{ transform: isCollapsed ? "none" : "rotate(90deg)" }}
                 />

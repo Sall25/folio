@@ -3,6 +3,8 @@ import { useBrowserTab, type BrowserTabIcon } from "./use-browser-tab";
 import { useActivePageState } from "../../pages/context/active-page-context";
 import { resolveIconName } from "../../pages/cover/icon-name";
 import { lookupIcon } from "src/components/icons/icon-lookup";
+import { splitIconName } from "src/components/icons/icon-style";
+import type { LucideIcon } from "lucide-react";
 
 function resolveColor(raw: string | null): string {
   const FALLBACK = "#5b5b5b";
@@ -36,16 +38,30 @@ async function iconToFaviconHref(
   name: string,
   color: string,
 ): Promise<string | null> {
-  const Icon = lookupIcon(resolveIconName(name));
-  if (!Icon) return null;
+  const resolved = resolveIconName(name);
+  const { glyph, override } = splitIconName(resolved);
   try {
+    // A name with a look is a Phosphor icon, drawn in that look.
+    const phosphor = override.look
+      ? (await import("src/components/icons/phosphor-catalog")).phosphorIcon(
+          glyph,
+        )
+      : null;
+    const Icon = phosphor ?? lookupIcon(resolved);
+    if (!Icon) return null;
     const { renderToStaticMarkup } = await import("react-dom/server");
     const svg = renderToStaticMarkup(
-      createElement(Icon, {
-        size: FAVICON_SIZE,
-        color,
-        strokeWidth: 2,
-      }),
+      phosphor
+        ? createElement(phosphor, {
+            size: FAVICON_SIZE,
+            color,
+            weight: override.look,
+          })
+        : createElement(Icon as LucideIcon, {
+            size: FAVICON_SIZE,
+            color,
+            strokeWidth: 2,
+          }),
     );
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   } catch {

@@ -155,6 +155,9 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     border-radius: var(--sb-row-radius);
     color: var(--sb-icon-color);
 
+    // 18px: a touch under the rows' 20px icons below it (New Page, Library,
+    // Templates), because a header button sits in a 32px box and its glyph
+    // reads bigger than a row's, next to the text.
     .tiptap-button-icon {
       width: 18px;
       height: 18px;
@@ -198,9 +201,9 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     transform: none !important;
   }
 }
-// Collapse / expand: the quiet double chevron, a touch smaller than the
-// other top-row icons.
+// Collapse / expand: the sidebar panel, the same size as the other top-row
+// icons.
 .sb-top__icon-btn.tiptap-button[data-size] .tiptap-button-icon.sb-top__chevrons {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
