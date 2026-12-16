@@ -1084,6 +1084,7 @@ export function RoomContent({
                       key={item.key}
                       msg={msg}
                       compact={item.compact}
+                      rows={hasBanner}
                       author={
                         msg.authorId ? peopleById.get(msg.authorId) : undefined
                       }
@@ -1831,6 +1832,7 @@ function personColor(name: string): string {
 function MessageRow({
   msg,
   compact,
+  rows,
   author,
   isMine,
   canInteract,
@@ -1858,6 +1860,8 @@ function MessageRow({
 }: {
   msg: ChatMessage;
   compact: boolean;
+  /** Left-aligned rows (name and time on a header line) instead of bubbles. */
+  rows: boolean;
   author: ChatPerson | undefined;
   isMine: boolean;
   canInteract: boolean;
@@ -1914,6 +1918,7 @@ function MessageRow({
       data-message-id={msg.id}
       className={[
         "chat-msg",
+        rows && "chat-msg--rows",
         compact && "chat-msg--compact",
         isMine && "chat-msg--mine",
         mentionsMe && "chat-msg--mentions-me",
@@ -1926,8 +1931,11 @@ function MessageRow({
       onMouseLeave={pickerOpen ? onClosePicker : undefined}
     >
       <div className="chat-msg__gutter">
-        {!compact && !isMine && (
+        {!compact && (!isMine || rows) && (
           <Avatar src={author?.avatarUrl ?? undefined} name={name} />
+        )}
+        {rows && compact && (
+          <span className="chat-msg__hover-time">{time}</span>
         )}
       </div>
       <div className="chat-msg__main">
@@ -1935,12 +1943,13 @@ function MessageRow({
             the text, and the time in its corner. */}
         {(deleted || msg.body.trim() || quote) && (
           <div className="chat-msg__bubble">
-            {!compact && !isMine && (
+            {!compact && (!isMine || rows) && (
               <span
                 className="chat-msg__author"
                 style={{ color: personColor(name) }}
               >
                 {name}
+                {rows && <span className="chat-msg__when">{time}</span>}
               </span>
             )}
             {quote &&

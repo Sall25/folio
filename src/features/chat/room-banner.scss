@@ -118,3 +118,97 @@ $banner-col: 1080px;
     margin-top: 2px;
   }
 }
+
+// ── Messages as rows (banner rooms) ─────────────────────────────────────
+// Left-aligned, no bubbles: avatar, then name and time on one line, then the
+// text. A run from the same person stays tight and shows its time on hover.
+// Yours reads the same as everyone's.
+.chat-room-shell.has-banner .chat-msg--rows {
+  flex-direction: row;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 2px 8px;
+  margin-inline: -8px;
+  border-radius: 8px;
+
+  &.chat-msg--compact {
+    margin-top: 0;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+  }
+
+  .chat-msg__gutter {
+    display: flex;
+    width: 36px;
+    position: relative;
+    justify-content: flex-start;
+  }
+
+  .chat-msg__hover-time {
+    display: none;
+    padding-top: 3px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--tt-text-primary) 45%, transparent);
+  }
+
+  &:hover .chat-msg__hover-time {
+    display: block;
+  }
+
+  .chat-msg__main {
+    flex: 1;
+    max-width: none;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .chat-msg__bubble {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .chat-msg__author {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 1px;
+    font-size: 14px;
+  }
+
+  .chat-msg__when {
+    font-size: 11.5px;
+    font-weight: 450;
+    color: color-mix(in srgb, var(--tt-text-primary) 45%, transparent);
+  }
+
+  // The time moved to the header line (or the gutter on a run).
+  .chat-msg__body .chat-msg__stamp,
+  .chat-msg__stamp--alone {
+    display: none;
+  }
+
+  .chat-reactions {
+    margin-top: 2px;
+    padding: 0;
+  }
+
+  .chat-msg__bar,
+  .chat-emoji-pop {
+    left: auto;
+    right: 8px;
+  }
+
+  &.chat-msg--mentions-me {
+    background: color-mix(in srgb, #f5a623 9%, transparent);
+    box-shadow: inset 2px 0 0 #f5a623;
+
+    .chat-msg__bubble {
+      box-shadow: none;
+    }
+  }
+}
