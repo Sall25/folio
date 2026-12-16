@@ -212,3 +212,18 @@ $banner-col: 1080px;
     }
   }
 }
+
+// The app's top bar over a banner room: no bar of its own. It keeps the
+// controls (open the sidebar, invitations) but lets the room's colour run
+// up to the top edge instead of cutting it with a strip.
+.simple-editor-wrapper:has(.chat-room-shell.has-banner:not(.is-overlay))
+  .tiptap-toolbar[data-variant="fixed"] {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}

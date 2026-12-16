@@ -271,7 +271,8 @@ export const DesktopToolbarContent = ({ view }: ContentProps) => {
       <ToolbarGroup>
         <InvitationPill />
         {view === "page" && <PinTopSlot />}
-        <ToolbarPresence />
+        {/* A room's header already shows who is there. */}
+        {view !== "chat" && <ToolbarPresence />}
 
         {view === "page" && activePage && (
           <>
