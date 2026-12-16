@@ -363,6 +363,14 @@
   line-height: 1;
   font-size: 14px;
   opacity: 0.85;
+
+  // Phosphor draws inside three quarters of its box, Lucide inside five
+  // sixths, so a Phosphor page icon in the same box reads smaller. Scaled up
+  // a little, whatever the box (a sidebar row's 20px, a mention's 18px), it
+  // sits close to the Lucide one it replaces.
+  .phosphor-icon {
+    transform: scale(1.12);
+  }
 }
 
 .page-options-btn {

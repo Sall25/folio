@@ -13,6 +13,7 @@ export const PhosphorGlyph = forwardRef<
     glyph: Glyph,
     size = 24,
     color,
+    className,
     // Lucide's own props, which Phosphor has no use for.
     strokeWidth: _strokeWidth,
     absoluteStrokeWidth: _absoluteStrokeWidth,
@@ -24,6 +25,13 @@ export const PhosphorGlyph = forwardRef<
   void _absoluteStrokeWidth;
   const [weight] = useIconWeight();
   return (
-    <Glyph ref={ref} size={size} color={color} weight={weight} {...rest} />
+    <Glyph
+      ref={ref}
+      size={size}
+      color={color}
+      weight={weight}
+      className={["phosphor-icon", className].filter(Boolean).join(" ")}
+      {...rest}
+    />
   );
 });

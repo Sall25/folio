@@ -12,12 +12,28 @@ const Draw = forwardRef<
   SVGSVGElement,
   LucideProps & { Glyph: Icon; look: IconLook }
 >(function Draw(
-  { Glyph, look, strokeWidth, absoluteStrokeWidth, size = 24, ...props },
+  {
+    Glyph,
+    look,
+    strokeWidth,
+    absoluteStrokeWidth,
+    size = 24,
+    className,
+    ...props
+  },
   ref,
 ) {
   void strokeWidth;
   void absoluteStrokeWidth;
-  return <Glyph ref={ref} size={size} weight={look} {...props} />;
+  return (
+    <Glyph
+      ref={ref}
+      size={size}
+      weight={look}
+      className={["phosphor-icon", className].filter(Boolean).join(" ")}
+      {...props}
+    />
+  );
 });
 
 // A stored name drawn by Phosphor, in the look the name carries. A name
