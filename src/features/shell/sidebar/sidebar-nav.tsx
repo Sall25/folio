@@ -81,20 +81,20 @@ export const SidebarNav = memo(() => {
         aria-label={t("sidebar.navigation", "Sidebar")}
       >
         <SidebarNavTab
-          icon={<SbHomeIcon />}
+          icon={<SbHomeIcon size={20} />}
           label={t("sidebar.home", "Home")}
           active={active === "pages"}
           onClick={() => select("pages")}
         />
         <SidebarNavTab
-          icon={<SbChatsIcon />}
+          icon={<SbChatsIcon size={20} />}
           label={t("chat.title", "Chats")}
           active={active === "chats"}
           count={chatTotal}
           onClick={() => select("chats")}
         />
         <SidebarNavTab
-          icon={<SbTeamsIcon />}
+          icon={<SbTeamsIcon size={20} />}
           label={t("sidebar.teamspaces", "Teamspaces")}
           active={active === "teams"}
           onClick={() => select("teams")}

@@ -1,8 +1,5 @@
-import { createElement, forwardRef } from "react";
-import type { LucideIcon, LucideProps } from "lucide-react";
+import { fromPhosphor } from "./phosphor-adapter";
 import {
-  type Icon as PhosphorIcon,
-  type IconWeight,
   ArrowCounterClockwise as PhArrowCounterClockwise,
   ArrowDown as PhArrowDown,
   ArrowLeft as PhArrowLeft,
@@ -96,35 +93,6 @@ import {
 // already imports and nothing else changes. strokeWidth and
 // absoluteStrokeWidth mean nothing to Phosphor, whose weight is a word:
 // that is chosen once, here.
-
-/** regular, light, bold, fill, duotone, thin. */
-export const PHOSPHOR_WEIGHT: IconWeight = "regular";
-
-function fromPhosphor(Glyph: PhosphorIcon): LucideIcon {
-  const Icon = forwardRef<SVGSVGElement, Omit<LucideProps, "ref">>(
-    function PhosphorGlyph(props, ref) {
-      const {
-        size = 24,
-        color,
-        strokeWidth,
-        absoluteStrokeWidth,
-        ...rest
-      } = props;
-      // Lucide's own props, which Phosphor has no use for.
-      void strokeWidth;
-      void absoluteStrokeWidth;
-      return createElement(Glyph, {
-        ref,
-        size,
-        color,
-        weight: PHOSPHOR_WEIGHT,
-        ...rest,
-      });
-    },
-  );
-  Icon.displayName = Glyph.displayName ?? "PhosphorIcon";
-  return Icon as LucideIcon;
-}
 
 // One component per Phosphor glyph, then each name a call site imports
 // (the Lucide names and the aliases index.ts gave them) points at it.

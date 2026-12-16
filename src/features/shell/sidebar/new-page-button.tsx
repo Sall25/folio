@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { SquarePen } from "lucide-react";
+import { SbComposeIcon } from "src/components/tiptap-icons/sidebar-icons";
 import { useCreatePageInSpace } from "src/api/use-create-page-in-space";
 import { useActivePageActions } from "../../pages/context/active-page-context";
 import { useIsMobile } from "src/hooks/use-breakpoint";
@@ -35,7 +35,7 @@ export const NewPageButton = memo(
         }}
         variant="ghost"
       >
-        <SquarePen size={14} strokeWidth={1.6} className="tiptap-button-icon" />
+        <SbComposeIcon size={20} className="tiptap-button-icon" />
 
         {label && (
           <span className="tiptap-button-text">{t("page.newPage")}</span>

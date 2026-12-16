@@ -139,6 +139,13 @@
     font-weight: 550;
   }
 
+  // Phosphor draws inside three quarters of its box, so a tab's icon needs a
+  // 20px box to read at a glance (the Button primitive gives 16px).
+  .tiptap-button-icon {
+    width: 20px;
+    height: 20px;
+  }
+
   &[data-active-state="on"]:not([disabled]) {
     flex-grow: 1.7;
     background: var(--sb-tab-on-bg);

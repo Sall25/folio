@@ -28,7 +28,7 @@ export function SidebarSearchInput() {
         open();
       }}
     >
-      <Search className="sb-search__icon" size={16} aria-hidden />
+      <Search className="sb-search__icon" size={18} aria-hidden />
 
       {/* Only shows the hint; clicks go to the bar, which opens the palette. */}
       <input

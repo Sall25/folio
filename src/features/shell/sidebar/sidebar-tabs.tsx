@@ -31,7 +31,7 @@ import "./sidebar-tabs.scss";
 type TabId = Extract<SidebarView, "pages" | "inbox" | "chats" | "teams">;
 
 // Folio's own glyphs, a size up from the page rows so the tabs stand out.
-const TAB_ICON = { size: 18, strokeWidth: 1.7 } as const;
+const TAB_ICON = { size: 20 } as const;
 
 function Tab({
   icon,
@@ -187,7 +187,7 @@ export const SidebarTabs = memo(() => {
           tabIndex={isSearching ? 0 : -1}
           onClick={closeSearch}
         >
-          <TbX size={16} strokeWidth={1.7} />
+          <TbX size={18} />
         </button>
       </div>
     </div>

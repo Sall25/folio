@@ -70,13 +70,11 @@ export const SidebarHeader = memo(() => {
             {collapsed ? (
               <SbExpandIcon
                 size={20}
-                strokeWidth={1.6}
                 className="tiptap-button-icon sb-top__chevrons"
               />
             ) : (
               <SbCollapseIcon
                 size={20}
-                strokeWidth={1.6}
                 className="tiptap-button-icon sb-top__chevrons"
               />
             )}
@@ -97,7 +95,7 @@ export const SidebarHeader = memo(() => {
             onClick={() => setInboxOpen(!inboxOpen)}
           >
             <span className="sb-top__inbox">
-              <SbInboxIcon size={18} className="tiptap-button-icon" />
+              <SbInboxIcon size={20} className="tiptap-button-icon" />
               {inboxCount > 0 && (
                 <span className="sb-top__badge" aria-hidden="true">
                   {inboxCount > 99 ? "99+" : inboxCount}

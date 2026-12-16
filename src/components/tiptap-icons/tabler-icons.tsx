@@ -1,47 +1,50 @@
-// The sidebar's older icon set, kept under its names so its call sites
-// do not change. Lucide's own 24px default.
-//   <TbHome size={17} />
+// The sidebar's icons under the names its call sites already use, drawn by
+// Phosphor. Phosphor is a 256 grid with a live area about three quarters of
+// the box, so each is sized by its call site (see features/shell/sidebar/
+// sidebar-icon.ts) and takes no stroke width.
+//   <TbHome size={20} />
 
 import {
   ArrowRight,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUpDown,
-  Ellipsis,
+  Books,
+  CaretDoubleLeft,
+  CaretDoubleRight,
+  CaretDown,
+  CaretRight,
+  CaretUpDown,
+  ChatsCircle,
+  DotsThree,
   FileText,
   House,
-  Inbox,
-  MessagesSquare,
-  PanelsTopLeft,
-  Pin,
-  PinOff,
+  Layout,
+  MagnifyingGlass,
+  NotePencil,
   Plus,
-  Search,
-  SquarePen,
-  Trash2,
+  PushPin,
+  PushPinSlash,
+  Trash,
+  Tray,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
+import { fromPhosphor } from "src/components/icons/phosphor-adapter";
 
-export const TbArrowRight = ArrowRight;
-export const TbBooks = BookOpen;
-export const TbChevronDown = ChevronDown;
-export const TbChevronRight = ChevronRight;
-export const TbChevronsLeft = ChevronsLeft;
-export const TbChevronsRight = ChevronsRight;
-export const TbDots = Ellipsis;
-export const TbEdit = SquarePen;
-export const TbFileText = FileText;
-export const TbHome = House;
-export const TbInbox = Inbox;
-export const TbMessages = MessagesSquare;
-export const TbPin = Pin;
-export const TbPinnedOff = PinOff;
-export const TbPlus = Plus;
-export const TbSearch = Search;
-export const TbSelector = ChevronsUpDown;
-export const TbTemplate = PanelsTopLeft;
-export const TbTrash = Trash2;
-export const TbX = X;
+export const TbArrowRight = fromPhosphor(ArrowRight);
+export const TbBooks = fromPhosphor(Books);
+export const TbChevronDown = fromPhosphor(CaretDown);
+export const TbChevronRight = fromPhosphor(CaretRight);
+export const TbChevronsLeft = fromPhosphor(CaretDoubleLeft);
+export const TbChevronsRight = fromPhosphor(CaretDoubleRight);
+export const TbDots = fromPhosphor(DotsThree);
+export const TbEdit = fromPhosphor(NotePencil);
+export const TbFileText = fromPhosphor(FileText);
+export const TbHome = fromPhosphor(House);
+export const TbInbox = fromPhosphor(Tray);
+export const TbMessages = fromPhosphor(ChatsCircle);
+export const TbPin = fromPhosphor(PushPin);
+export const TbPinnedOff = fromPhosphor(PushPinSlash);
+export const TbPlus = fromPhosphor(Plus);
+export const TbSearch = fromPhosphor(MagnifyingGlass);
+export const TbSelector = fromPhosphor(CaretUpDown);
+export const TbTemplate = fromPhosphor(Layout);
+export const TbTrash = fromPhosphor(Trash);
+export const TbX = fromPhosphor(X);
