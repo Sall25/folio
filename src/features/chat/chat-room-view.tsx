@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { RoomWallpaperPicker } from "./room-wallpaper";
+import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
 import { useRoomWallpaper } from "src/hooks/use-room-wallpaper";
 import type { TFunction } from "i18next";
 import {
@@ -482,6 +483,15 @@ export function RoomContent({
 
   // ── Scrolling ──────────────────────────────────────────────────────────
   const listRef = useRef<HTMLDivElement>(null);
+  // The list fades into smoke at an edge while there is more that way.
+  const fogRef = useScrollFogMask();
+  const setListEl = useCallback(
+    (el: HTMLDivElement | null) => {
+      listRef.current = el;
+      fogRef(el);
+    },
+    [fogRef],
+  );
   const contentRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const anchor = useRef<{ height: number; top: number } | null>(null);
@@ -1042,7 +1052,11 @@ export function RoomContent({
           showIdleStart={variant === "panel"}
         />
 
-        <div className="chat-room__list" ref={listRef} onScroll={onScroll}>
+        <div
+          className="chat-room__list scroll-fog-mask"
+          ref={setListEl}
+          onScroll={onScroll}
+        >
           <div ref={contentRef}>
             {items.length === 0 ? (
               <div className="chat-room__empty">{roomStart}</div>
