@@ -213,7 +213,24 @@
     "inviteSkipped": "{{names}} n'ont pas pu être ajoutés : ils ne font pas partie de l'espace d'équipe de ce salon.",
     "topicPlaceholder": "À quoi sert ce salon ?",
     "topicAdd": "Ajouter un sujet",
-    "topicEdit": "Modifier le sujet"
+    "topicEdit": "Modifier le sujet",
+    "wallpaper": {
+      "title": "Arrière-plan",
+      "names": {
+        "none": "Par défaut",
+        "slate": "Ardoise",
+        "sage": "Sauge",
+        "sand": "Sable",
+        "rose": "Rose",
+        "sky": "Ciel",
+        "dusk": "Crépuscule",
+        "dawn": "Aube",
+        "ocean": "Océan",
+        "dots": "Points",
+        "grid": "Quadrillage",
+        "lines": "Lignes"
+      }
+    }
   },
   "comments": {
     "onProperty": "sur {{name}}",

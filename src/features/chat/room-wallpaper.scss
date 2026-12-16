@@ -1,0 +1,131 @@
+// Room backgrounds. The same rules paint the room and its swatch, so what you
+// pick is what you get. Colours are mixed into the page's own background, so
+// they stay soft in light and dark and the text keeps its contrast.
+$tints: (
+  slate: #6b7a99,
+  sage: #6f9a7d,
+  sand: #b59a68,
+  rose: #b86f84,
+  sky: #5b9bd1,
+);
+
+@each $id, $hue in $tints {
+  [data-wallpaper="#{$id}"] {
+    background-color: color-mix(in srgb, #{$hue} 13%, var(--tt-bg-color));
+  }
+}
+
+[data-wallpaper="dusk"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, #7a62d0 16%, var(--tt-bg-color)),
+    color-mix(in srgb, #d0628f 10%, var(--tt-bg-color))
+  );
+}
+
+[data-wallpaper="dawn"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, #e0a55a 15%, var(--tt-bg-color)),
+    color-mix(in srgb, #d96a6a 9%, var(--tt-bg-color))
+  );
+}
+
+[data-wallpaper="ocean"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, #3aa3a0 15%, var(--tt-bg-color)),
+    color-mix(in srgb, #3a6fc0 11%, var(--tt-bg-color))
+  );
+}
+
+[data-wallpaper="dots"] {
+  background-color: var(--tt-bg-color);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--tt-text-primary) 11%, transparent) 1.2px,
+    transparent 1.6px
+  );
+  background-size: 18px 18px;
+}
+
+[data-wallpaper="grid"] {
+  background-color: var(--tt-bg-color);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--tt-text-primary) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tt-text-primary) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+}
+
+[data-wallpaper="lines"] {
+  background-color: var(--tt-bg-color);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--tt-text-primary) 5%, transparent) 0 1px,
+    transparent 1px 14px
+  );
+}
+
+// ── The picker ──
+.wp-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px 8px;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--tt-text-secondary);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(6, 28px);
+    gap: 8px;
+  }
+}
+
+.wp-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--tt-text-primary) 40%, transparent);
+  }
+
+  &.is-selected {
+    border-color: var(--sidebar-accent, var(--tt-brand-color-500));
+    box-shadow: 0 0 0 2px
+      color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 45%,
+        transparent
+      );
+  }
+
+  // "None": the page as it is, crossed through.
+  &[data-wallpaper="none"] {
+    background-color: var(--tt-bg-color);
+    background-image: linear-gradient(
+      135deg,
+      transparent calc(50% - 0.5px),
+      color-mix(in srgb, var(--tt-text-primary) 35%, transparent)
+        calc(50% - 0.5px),
+      color-mix(in srgb, var(--tt-text-primary) 35%, transparent)
+        calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    );
+  }
+}

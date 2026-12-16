@@ -8,6 +8,8 @@ import {
   type CSSProperties,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { RoomWallpaperPicker } from "./room-wallpaper";
+import { useRoomWallpaper } from "src/hooks/use-room-wallpaper";
 import type { TFunction } from "i18next";
 import {
   enqueueChatMessage,
@@ -337,6 +339,7 @@ export function RoomContent({
     (study.session.startedBy === meId || myMembership?.role === "owner");
 
   const calls = useChatCall(room.id, room.name ?? "");
+  const [wallpaper, setWallpaper] = useRoomWallpaper(room.id);
   const callOpen = isCallOpen(calls.call, now);
   const canEndCall =
     !!calls.call &&
@@ -805,6 +808,7 @@ export function RoomContent({
   return (
     <div
       className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}`}
+      data-wallpaper={hasBanner && wallpaper !== "none" ? wallpaper : undefined}
     >
       <div className="chat-room">
         {variant === "full" && (
@@ -928,6 +932,12 @@ export function RoomContent({
                   <DropdownMenuContent align="end">
                     <Card style={{ padding: 5, minWidth: 200 }}>
                       <CardItemGroup style={{ width: "100%" }}>
+                        {hasBanner && (
+                          <RoomWallpaperPicker
+                            value={wallpaper}
+                            onChange={setWallpaper}
+                          />
+                        )}
                         <DropdownMenuItem asChild>
                           <Button
                             variant="ghost"

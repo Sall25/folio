@@ -213,7 +213,24 @@
     "inviteSkipped": "{{names}} could not be added: they are not in this room's teamspace.",
     "topicPlaceholder": "What is this room for?",
     "topicAdd": "Add a topic",
-    "topicEdit": "Edit the topic"
+    "topicEdit": "Edit the topic",
+    "wallpaper": {
+      "title": "Background",
+      "names": {
+        "none": "Default",
+        "slate": "Slate",
+        "sage": "Sage",
+        "sand": "Sand",
+        "rose": "Rose",
+        "sky": "Sky",
+        "dusk": "Dusk",
+        "dawn": "Dawn",
+        "ocean": "Ocean",
+        "dots": "Dots",
+        "grid": "Grid",
+        "lines": "Lines"
+      }
+    }
   },
   "showcase": {
     "defaultName": "Showcase",
