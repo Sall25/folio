@@ -956,6 +956,7 @@
     "light": "Light",
     "regular": "Regular",
     "bold": "Bold",
+    "duotone": "Duotone",
     "filled": "Filled",
     "outlinedFill": "Outline",
     "defaultStyle": "Default style",
