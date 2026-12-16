@@ -32,14 +32,7 @@ const SidebarSimpleRight: PhosphorIcon = forwardRef<SVGSVGElement, IconProps>(
 const ph = (Glyph: Parameters<typeof fromPhosphor>[0]) =>
   at(fromPhosphor(Glyph));
 
-// Home is the one filled glyph: a solid house reads as "start here".
-const HouseFilled: PhosphorIcon = forwardRef<SVGSVGElement, IconProps>(
-  function HouseFilled(props, ref) {
-    return <House {...props} weight="fill" ref={ref} />;
-  },
-);
-
-export const SbHomeIcon = ph(HouseFilled);
+export const SbHomeIcon = ph(House);
 export const SbInboxIcon = ph(Tray);
 export const SbChatsIcon = ph(ChatCircleText);
 export const SbSearchIcon = ph(MagnifyingGlass);

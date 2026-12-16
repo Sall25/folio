@@ -55,7 +55,7 @@
   height: 30px;
   justify-content: center;
   padding: 0 10px !important;
-  border-radius: 7px;
+  border-radius: 10px;
   cursor: pointer;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -148,12 +148,20 @@
 
   &[data-active-state="on"]:not([disabled]) {
     flex-grow: 1.7;
-    background: var(--sb-tab-on-bg);
+    background: color-mix(
+      in srgb,
+      var(--accent, var(--sidebar-accent)) var(--sb-tab-on-wash),
+      var(--sb-tab-on-bg)
+    );
     box-shadow: var(--sb-tab-on-shadow);
     color: var(--sb-active-color);
 
     &:hover {
-      background: var(--sb-tab-on-bg);
+      background: color-mix(
+        in srgb,
+        var(--accent, var(--sidebar-accent)) var(--sb-tab-on-wash),
+        var(--sb-tab-on-bg)
+      );
     }
 
     .tiptap-button-icon {

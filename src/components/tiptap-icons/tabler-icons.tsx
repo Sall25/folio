@@ -16,12 +16,12 @@ import {
   DotsThree,
   FileText,
   House,
-  Layout,
   MagnifyingGlass,
   NotePencil,
   Plus,
   PushPin,
   PushPinSlash,
+  Shapes,
   Trash,
   Tray,
   X,
@@ -45,6 +45,6 @@ export const TbPinnedOff = fromPhosphor(PushPinSlash);
 export const TbPlus = fromPhosphor(Plus);
 export const TbSearch = fromPhosphor(MagnifyingGlass);
 export const TbSelector = fromPhosphor(CaretUpDown);
-export const TbTemplate = fromPhosphor(Layout);
+export const TbTemplate = fromPhosphor(Shapes);
 export const TbTrash = fromPhosphor(Trash);
 export const TbX = fromPhosphor(X);
