@@ -23,16 +23,19 @@ import { StatusCellDisplay } from "src/features/database/primitives/status-cell-
 import { CheckboxCellDisplay } from "src/features/database/primitives/checkbox-cell-display";
 import { MultiSelectCellDisplay } from "src/features/database/primitives/multi-select-cell-display";
 import { DateCellDisplay } from "src/features/database/primitives/date-cell-display";
+import { useDateConfigChange } from "src/features/database/components/cells/due-date-cell/use-date-config-change";
 import { EmailCellDisplay } from "src/features/database/primitives/email-cell-display";
 import { FilesCellDisplay } from "src/features/database/primitives/files-cell-display";
 import { usePersonGroups } from "src/features/database/hooks/use-person-groups";
+import { RowButton } from "src/components/tiptap-node/button-node/automation/row-button";
 import { useAssignNotifications } from "src/features/database/hooks/use-assign-notifications";
 import { UrlCellDisplay } from "src/features/database/primitives/url-cell-display";
 import { LiveCellDisplay } from "src/features/database/primitives/live-cell-display";
 import { PhoneCellDisplay } from "src/features/database/primitives/phone-cell-display";
 import { RelationCell } from "src/features/database/components/cells/relation-cell";
 import { RollupCell } from "src/features/database/components/cells/rollup-cell";
-import { evaluateFormula } from "src/features/database/components/formula-editor/formula-evaluator";
+import { evaluateFormulaTyped } from "src/features/database/components/formula-editor/formula-evaluator";
+import { FormulaCell } from "src/features/database/components/cells/formula-cell";
 import { PersonCellDisplay } from "src/features/database/primitives/person-cell-display";
 import {
   findPerson,
@@ -247,8 +250,10 @@ export function PropertyRow({
 
       case "date":
         return (
-          <DateCellDisplay
-            value={value as CellValueMap["date"]}
+          <PanelDate
+            prop={prop}
+            page={page}
+            value={value}
             onChange={onChange}
           />
         );
@@ -266,6 +271,15 @@ export function PropertyRow({
           <UrlCellDisplay
             value={(value as string) ?? ""}
             onChange={(v) => onChange(v as CellValue)}
+          />
+        );
+
+      case "button":
+        return (
+          <RowButton
+            config={prop.config}
+            record={page}
+            properties={allProperties}
           />
         );
 
@@ -369,19 +383,15 @@ export function PropertyRow({
         );
 
       case "formula": {
-        const result = evaluateFormula(prop.config.expression, {
+        const result = evaluateFormulaTyped(prop.config.expression, {
           properties: allProperties,
           cellValues: page.values ?? {},
           page,
           personName: (id) => findPerson(people, id)?.name,
         });
         return (
-          <span className="record-prop-panel__value record-prop-panel__value--text">
-            {typeof result === "boolean"
-              ? result
-                ? "☑"
-                : "☐"
-              : (result ?? "")}
+          <span className="record-prop-panel__value">
+            <FormulaCell result={result} people={people} />
           </span>
         );
       }
@@ -433,5 +443,46 @@ export function PropertyRow({
         )}
       </div>
     </div>
+  );
+}
+
+// A date property in the panel: shown the way the property is set to show it,
+// and its picker can change those settings.
+function PanelDate({
+  prop,
+  page,
+  value,
+  onChange,
+}: {
+  prop: DatabaseProperty;
+  page: Page;
+  value: CellValue | null;
+  onChange: (value: CellValue) => void;
+}) {
+  // The panel sits beside the page, outside the database, so it saves the
+  // property's settings through the data source itself.
+  const { source, updatePropertiesAsync } = useSourceEditor(page.sourceId);
+  const onConfigChange = useDateConfigChange(
+    prop,
+    source
+      ? (patch) =>
+          void updatePropertiesAsync(
+            source.properties.map((p) =>
+              p.id === prop.id ? { ...p, ...patch } : p,
+            ),
+          )
+      : undefined,
+  );
+  const config = prop.config.type === "date" ? prop.config : null;
+  return (
+    <DateCellDisplay
+      value={value as CellValueMap["date"]}
+      onChange={onChange}
+      format={config?.format ?? "full"}
+      timeFormat={config?.timeFormat ?? "12h"}
+      includeTime={config?.includeTime ?? false}
+      notifications={config?.notifications}
+      onConfigChange={onConfigChange}
+    />
   );
 }

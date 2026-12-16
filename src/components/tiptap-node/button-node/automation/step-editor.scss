@@ -1,0 +1,132 @@
+// "When button is clicked": a card per step.
+.button-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .tiptap-card-group-label,
+  .tiptap-card-group-label * {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .button-steps__step.tiptap-card {
+    align-items: stretch;
+    padding: 8px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 10px;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  &__step-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+  }
+
+  &__step-icon {
+    flex: none;
+    color: var(--tt-brand-color-500, #2383e2);
+  }
+
+  &__step-title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  &__spacer {
+    flex: 1 1 auto;
+  }
+
+  &__step-body {
+    margin-top: 6px;
+  }
+
+  &__choice {
+    color: var(--tt-text-secondary);
+  }
+
+  &__menu {
+    min-width: 180px;
+    padding: 4px;
+  }
+
+  &__add {
+    justify-content: flex-start;
+    color: var(--tt-text-secondary);
+  }
+
+  // A database step: the title, the filter and the properties it sets.
+  &__step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__where,
+  &__when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  &__values {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__value {
+    display: grid;
+    grid-template-columns: minmax(80px, 30%) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__value-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__value-cell {
+    min-width: 0;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
+    padding: 2px 6px;
+    min-height: 32px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+  }
+
+  &__value-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  &__value-cell--dynamic {
+    gap: 6px;
+    color: var(--tt-brand-color-600, #1a6fc4);
+  }
+}
+
+// A button's card can open above a menu that sits at z-index 9999 (a
+// property's menu), so every popover it opens in turn (a step's choice list,
+// the filter's property pickers, a value's editor) has to be above the card.
+// They are portaled elsewhere, so this is keyed on the card being open.
+body:has(.folio-button__pop) .tiptap-popover:not(.folio-button__pop),
+body:has(.folio-button__pop) .tiptap-dropdown-menu {
+  z-index: 100000;
+}

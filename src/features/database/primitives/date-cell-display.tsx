@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   Popover,
@@ -10,11 +10,29 @@ import {
   formatTime,
 } from "src/components/tiptap-ui/mention-menu/calendar-view/utils";
 import CalendarView from "src/components/tiptap-ui/mention-menu/calendar-view/calendar-view";
-import type { DateFormat, TimeFormat } from "src/types";
+import type { DateFormat, DateNotifications, TimeFormat } from "src/types";
 
 type DateCellValue = string | { start: string; end?: string } | null;
 
+/** The property settings the picker can change (they apply to the whole
+ *  column, like in the property's own menu). */
+export type DateConfigPatch = {
+  includeTime?: boolean;
+  format?: DateFormat;
+  notifications?: DateNotifications;
+};
+
+const REMINDERS: { value: DateNotifications | null; label: string }[] = [
+  { value: null, label: "None" },
+  { value: "same_day", label: "On the day" },
+  { value: "1_day_before", label: "1 day before" },
+  { value: "2_days_before", label: "2 days before" },
+];
+
 interface DateCellDisplayProps {
+  notifications?: DateNotifications;
+  /** Set where the picker can change the property's settings. */
+  onConfigChange?: (patch: DateConfigPatch) => void;
   value: DateCellValue;
   format?: DateFormat;
   timeFormat?: TimeFormat;
@@ -78,6 +96,8 @@ export function DateCellDisplay({
   onChange,
   readonly = false,
   placeholder = "Empty",
+  notifications = "none",
+  onConfigChange,
 }: DateCellDisplayProps) {
   const [open, setOpen] = useState(false);
 
@@ -86,18 +106,33 @@ export function DateCellDisplay({
 
   const displayDate = start ?? new Date();
 
+  // The start and end as last chosen. The picker can move both in one click
+  // (picking a start after the end swaps them), so each change builds on the
+  // latest pair, not on the value this render started with.
+  const latest = useRef({ start, end });
+  useEffect(() => {
+    latest.current = { start, end };
+  });
+
+  // A plain string is only written when there is no end, so simple (non-range)
+  // date properties keep their original storage shape.
+  function commit(next: { start?: Date | null; end?: Date | null }) {
+    const merged = {
+      start: next.start === undefined ? latest.current.start : next.start,
+      end: next.end === undefined ? latest.current.end : next.end,
+    };
+    latest.current = merged;
+    if (!merged.start) return onChange?.(null);
+    onChange?.(
+      merged.end
+        ? { start: merged.start.toISOString(), end: merged.end.toISOString() }
+        : merged.start.toISOString(),
+    );
+  }
+
   function handleDateChange(d: Date) {
     setDraft(d);
-    // Editing via the calendar picker sets/moves the START date only,
-    // preserving an existing end (e.g. set via timeline resize) rather than
-    // silently dropping it. A plain string is only written when there was
-    // never an end to begin with, so simple (non-range) date properties keep
-    // their original storage shape instead of turning into objects.
-    if (end) {
-      onChange?.({ start: d.toISOString(), end: end.toISOString() });
-    } else {
-      onChange?.(d.toISOString());
-    }
+    commit({ start: d });
   }
 
   const displayText = start
@@ -164,6 +199,38 @@ export function DateCellDisplay({
           value={draft ?? displayDate}
           onChange={handleDateChange}
           includeTime={includeTime}
+          onIncludeTimeChange={
+            onConfigChange && ((v) => onConfigChange({ includeTime: v }))
+          }
+          dateFormat={format === "relative" ? "relative" : "absolute"}
+          onDateFormatChange={
+            onConfigChange &&
+            ((f) =>
+              onConfigChange({
+                format:
+                  f === "relative"
+                    ? "relative"
+                    : format === "relative"
+                      ? "full"
+                      : format,
+              }))
+          }
+          endDate={end}
+          onEndDateChange={(d) => commit({ end: d })}
+          remind={notifications === "none" ? null : notifications}
+          remindOptions={REMINDERS}
+          onRemindChange={
+            onConfigChange &&
+            ((r) =>
+              onConfigChange({
+                notifications: (r ?? "none") as DateNotifications,
+              }))
+          }
+          onClear={() => {
+            setDraft(undefined);
+            commit({ start: null, end: null });
+            setOpen(false);
+          }}
         />
       </PopoverContent>
     </Popover>

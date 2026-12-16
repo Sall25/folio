@@ -24,12 +24,15 @@ interface MultiSelectCellDisplayProps {
  * option shows up in every cell; the stored copy is the fallback.
  */
 export function MultiSelectCellDisplay({
-  value,
+  value: stored,
   options,
   onChange,
   readonly = false,
 }: MultiSelectCellDisplayProps) {
   const [open, setOpen] = useState(false);
+  // A value left over from another property type (a text, say) is not a
+  // list: show it as empty instead of crashing; the next pick replaces it.
+  const value = Array.isArray(stored) ? stored : [];
 
   const shown = value.map((v) => options.find((o) => o.id === v.id) ?? v);
 

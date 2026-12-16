@@ -33,6 +33,7 @@ const NOTHING = {
   hidden: false,
   sticky: undefined,
   setCellValue: undefined,
+  updateProperty: undefined,
   record: null,
   locked: false,
   templateCover: null,
@@ -72,6 +73,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
         hidden: !!data.view?.hiddenProperties?.includes(propertyId),
         sticky: data.stickyByProp?.[propertyId],
         setCellValue: data.setCellValue,
+        updateProperty: data.updateProperty,
         record: data.recordsById.get(recordId) ?? null,
         locked: data.locked,
         templateCover: data.templateCover ?? null,
@@ -134,6 +136,16 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
   );
 
   const setCellValue = s.setCellValue;
+  // What a cell's picker saves to the property itself (a date's time setting).
+  const updateProperty = s.updateProperty;
+  const handlePropertyChange = useMemo(
+    () =>
+      updateProperty && property
+        ? (patch: Partial<Omit<DatabaseProperty, "id">>) =>
+            updateProperty(property.id, { ...property, ...patch })
+        : undefined,
+    [updateProperty, property],
+  );
   const isTitle = property?.config.type === "title";
 
   const handleChange = useCallback(
@@ -310,6 +322,7 @@ export default function DatabaseCellNodeView({ node, editor }: NodeViewProps) {
           templateCover={s.templateCover}
           readonly={s.locked}
           onChange={handleChange}
+          onPropertyChange={handlePropertyChange}
           unwrapped={unwrapped}
           {...(isListTitle
             ? {

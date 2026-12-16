@@ -34,6 +34,7 @@ const FORMULA_RETURN_TYPE: Record<PropertyType, string> = {
   unique_id: "Number",
   files: "Text (list)",
   live: "Text",
+  button: "Text",
 };
 
 // ─── snippets per type ────────────────────────────────────────────────────────
@@ -105,6 +106,7 @@ function getSnippets(prop: DatabaseProperty): string[] {
     case "edited_by":
     case "rollup":
     case "formula":
+    case "button":
       return [p];
   }
 }

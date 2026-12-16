@@ -20,6 +20,10 @@ export interface CalendarViewProps {
   onDateFormatChange?: (format: "relative" | "absolute") => void;
   endDate?: Date | null;
   onEndDateChange?: (date: Date | null) => void;
+  /** Called by "Clear", after the picker has emptied itself. */
+  onClear?: () => void;
+  /** The reminders to offer (default: all of them). */
+  remindOptions?: { value: string | null; label: string }[];
 }
 
 export function CalendarView({
@@ -35,6 +39,8 @@ export function CalendarView({
   onDateFormatChange,
   endDate,
   onEndDateChange,
+  onClear,
+  remindOptions,
 }: CalendarViewProps) {
   const today = new Date();
   const [anchor, setAnchor] = useState<Date>(value ?? today);
@@ -163,7 +169,8 @@ export function CalendarView({
             onEndDateChange?.(null);
             setSelectingEnd(false);
           } else {
-            onEndDateChange?.(new Date());
+            // A new end starts on the start date, so it is never before it.
+            onEndDateChange?.(selected ?? new Date());
           }
         }}
         dateFormat={dateFormat}
@@ -172,7 +179,12 @@ export function CalendarView({
         onIncludeTimeChange={onIncludeTimeChange}
         remind={remind}
         onRemindChange={onRemindChange}
-        onClear={() => setSelected(undefined)}
+        remindOptions={remindOptions}
+        onClear={() => {
+          setSelected(undefined);
+          setSelectingEnd(false);
+          onClear?.();
+        }}
       />
     </div>
   );

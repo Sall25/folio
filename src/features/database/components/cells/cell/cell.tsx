@@ -25,13 +25,14 @@ import { CreatedTimeCell } from "../created-time-cell";
 import { EditedTimeCell } from "../edited-time-cell";
 import { CreatedByCell, EditedByCell } from "../created-by-cell";
 import "./cell.scss";
-import { evaluateFormula } from "../../formula-editor/formula-evaluator";
+import { evaluateFormulaTyped } from "../../formula-editor/formula-evaluator";
 import { RelationCell } from "../relation-cell";
 import { RollupCell } from "../rollup-cell";
 import { PhoneCell } from "../phone-cell";
 import { UniqueIdCell } from "../unique-id-cell";
 import { FilesCell } from "../files-cell";
 import { LiveCell } from "../live-cell";
+import { RowButton } from "src/components/tiptap-node/button-node/automation/row-button";
 import { memo } from "react";
 import { useWorkspacePeople } from "../../../hooks/use-workspace-people";
 import { useFormulaEngineReady } from "../../formula-editor/formula-engine";
@@ -43,6 +44,7 @@ function CellImpl({
   record,
   columnValues,
   onChange,
+  onPropertyChange,
   readonly,
   unwrapped,
   view,
@@ -59,6 +61,9 @@ function CellImpl({
   columnValues?: CellValue[];
   /** parent database templateId — title uses it for the template icon */
   onChange: (value: CellValue | null) => void;
+  /** Saves a change to the property itself, where the cell's editor can
+   *  make one (a date's time and format settings). */
+  onPropertyChange?: (patch: Partial<Omit<DatabaseProperty, "id">>) => void;
   readonly?: boolean;
   unwrapped?: boolean;
   autoEdit?: boolean;
@@ -190,6 +195,8 @@ function CellImpl({
         <DueDateCell
           value={v}
           config={config}
+          property={property}
+          onPropertyChange={onPropertyChange}
           onChange={change}
           readonly={readonly}
           className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
@@ -230,6 +237,17 @@ function CellImpl({
         />
       );
 
+    // Runs its steps on this page; nothing is stored in the cell.
+    case "button":
+      return (
+        <RowButton
+          config={config}
+          record={record}
+          properties={properties ?? []}
+          className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
+        />
+      );
+
     // ── Read-only / computed: always readonly, no onChange effect ────────────
     case "formula":
       return (
@@ -237,9 +255,8 @@ function CellImpl({
           config={config}
           properties={properties ?? []}
           record={record}
-          onChange={onChange as (v: CellValue<"formula"> | null) => void}
           unwrapped={unwrapped}
-          className={`db-cell ${view?.type === "gallery" || view?.type === "board" ? "db-cell-board-view" : ""}`}
+          align={view?.type === "table" ? "right" : "left"}
         />
       );
 
@@ -349,21 +366,19 @@ function ComputedFormulaCell({
   config,
   properties,
   record,
-  onChange,
   unwrapped,
-  className,
+  align,
 }: {
   config: ConfigOf<"formula">;
   properties: DatabaseProperty[];
   record: Page;
-  onChange: (v: CellValue<"formula"> | null) => void;
   unwrapped?: boolean;
-  className: string;
+  align?: "left" | "right";
 }) {
   const people = useWorkspacePeople();
   // Re-render once mathjs has loaded (evaluateFormula is null until then).
   useFormulaEngineReady();
-  const computed = evaluateFormula(config.expression, {
+  const result = evaluateFormulaTyped(config.expression, {
     properties,
     cellValues: record.values as Record<string, CellValue>,
     page: record,
@@ -371,11 +386,10 @@ function ComputedFormulaCell({
   });
   return (
     <FormulaCell
-      value={computed as CellValue<"formula"> | null}
-      config={config}
-      onChange={onChange}
+      result={result}
+      people={people}
       unwrapped={unwrapped}
-      className={className}
+      align={align}
     />
   );
 }

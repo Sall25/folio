@@ -75,8 +75,13 @@
 .db-table {
   max-width: 100%;
   width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
+  // Clipped, not scrolled. A top-level database scrolls in .db-node, and
+  // .db-table is as wide as its grid, so it never scrolls itself: as a
+  // scroll container it was still where the frozen columns' position:
+  // sticky looked, and they scrolled away with the rest. A database inside
+  // a column or callout scrolls its table instead (database-node.scss and
+  // column-view.scss say so for those).
+  overflow: clip;
   display: block;
   position: relative;
 

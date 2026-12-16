@@ -2230,8 +2230,50 @@
         "sort": "The list in order.",
         "reverse": "The list in reverse order.",
         "unique": "The list without repeated items.",
-        "includes": "True when the list contains the value."
+        "includes": "True when the list contains the value.",
+        "let": "Gives a value a name to use in the expression: let(x, 2, x * 3).",
+        "lets": "Like let, with several names; each can use the ones before it.",
+        "map": "Runs the expression on each item and gives the results. Inside it, current is the item and index its place.",
+        "filter": "The items for which the test is true. Inside it, current is the item and index its place.",
+        "find": "The first item for which the test is true.",
+        "findIndex": "The position of the first item for which the test is true, or -1.",
+        "some": "True when the test is true for at least one item.",
+        "every": "True when the test is true for every item.",
+        "count": "The number of items, or with a test, the number of items it is true for.",
+        "ln": "The natural logarithm of a number.",
+        "formatNumber": "A number as text, written the way a locale writes it (1,234.5).",
+        "toString": "Any value as text.",
+        "dateRange": "A range of dates, from a start to an end.",
+        "dateStart": "The start of a date or date range.",
+        "dateEnd": "The end of a date range (a single date ends where it starts).",
+        "name": "The name of a person.",
+        "id": "The id of a person."
       }
+    },
+    "formulaDiag": {
+      "unclosedString": "This text is missing its closing quote.",
+      "unclosedBracket": "This “{{bracket}}” is never closed.",
+      "unexpectedClose": "There is nothing for this “{{bracket}}” to close.",
+      "unknownFunction": "There is no function named “{{name}}”.",
+      "unknownProperty": "There is no property named “{{name}}”.",
+      "propNeedsName": "prop() takes the property's name in quotes, like prop(\"Name\").",
+      "nothingAfter": "Nothing comes after “{{op}}”.",
+      "didYouMean": "Did you mean “{{suggestion}}”?"
+    },
+    "formulaPreview": {
+      "label": "Preview",
+      "empty": "Empty",
+      "untitled": "Untitled",
+      "previous": "Previous row",
+      "next": "Next row"
+    },
+    "formulaTrigger": {
+      "label": "When the formula turns on",
+      "hint": "Runs once on a row when an edit you make turns the formula from off to on (true, a number other than 0, or anything filled in). It does not run for changes made by other people, by time passing, or in other rows."
+    },
+    "formulaHover": {
+      "property": "{{type}} property",
+      "method": "Also written on a value: {{call}}"
     },
     "timeline": {
       "sampleCard": "Card {{n}}"
@@ -2895,6 +2937,74 @@
   "backlinks.count_one": "{{count}} backlink",
   "backlinks.count_other": "{{count}} backlinks",
   "backlinks.title": "Linked to this page",
+  "automation": {
+    "namePlaceholder": "Button name",
+    "done": "Done",
+    "whenClicked": "When button is clicked",
+    "addStep": "Add a step",
+    "addAnother": "Add another step",
+    "stepOptions": "Step options",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "duplicate": "Duplicate",
+    "deleteStep": "Delete step",
+    "blocksPlaceholder": "Type / for blocks to insert…",
+    "confirmDefault": "Are you sure you want to continue?",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "ran": "Button automation ran successfully",
+    "failed": "The button could not finish its steps.",
+    "dynamicValue": "Use a value worked out at the click",
+    "fixedValue": "Use a fixed value",
+    "dynamic": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "nextWeek": "Next week",
+      "clicker": "Person who clicked",
+      "clickerAdd": "Add person who clicked",
+      "clickerRemove": "Remove person who clicked"
+    },
+    "scope": {
+      "self": "This page",
+      "filter": "Other pages"
+    },
+    "onlyWhen": "Only when",
+    "editButton": "Edit button…",
+    "labelWhen": "Show another name when",
+    "labelWhenPlaceholder": "Name when it holds, e.g. Release",
+    "untitledDatabase": "Untitled database",
+    "pickDatabase": "Choose a database",
+    "noDatabases": "No databases yet",
+    "pickDatabaseHint": "Choose a database to continue.",
+    "pageTitle": "Page title",
+    "setProperties": "Set properties",
+    "removeProperty": "Remove property",
+    "addProperty": "Add property",
+    "addFilter": "Add a filter",
+    "filterCount_one": "{{count}} condition",
+    "filterCount_other": "{{count}} conditions",
+    "wherePages": "Pages that match",
+    "matching_one": "{{count}} page matches",
+    "matching_other": "{{count}} pages match",
+    "steps": {
+      "add": "Add page to…",
+      "edit": "Edit pages in…",
+      "insert": "Insert blocks",
+      "confirm": "Show confirmation",
+      "open": "Open page"
+    },
+    "position": {
+      "below": "Below button",
+      "above": "Above button",
+      "pageEnd": "End of page"
+    },
+    "mode": {
+      "page": "Full page",
+      "side": "Side peek",
+      "center": "Center peek"
+    }
+  },
   "call": {
     "start": "Start a call",
     "started": "A call is running",

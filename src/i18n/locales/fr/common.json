@@ -2230,8 +2230,50 @@
         "sort": "La liste triée.",
         "reverse": "La liste dans l'ordre inverse.",
         "unique": "La liste sans éléments répétés.",
-        "includes": "Vrai si la liste contient la valeur."
+        "includes": "Vrai si la liste contient la valeur.",
+        "let": "Donne un nom à une valeur pour l’utiliser dans l’expression : let(x, 2, x * 3).",
+        "lets": "Comme let, avec plusieurs noms ; chacun peut utiliser les précédents.",
+        "map": "Exécute l’expression sur chaque élément et donne les résultats. À l’intérieur, current est l’élément et index sa position.",
+        "filter": "Les éléments pour lesquels le test est vrai. À l’intérieur, current est l’élément et index sa position.",
+        "find": "Le premier élément pour lequel le test est vrai.",
+        "findIndex": "La position du premier élément pour lequel le test est vrai, ou -1.",
+        "some": "Vrai si le test est vrai pour au moins un élément.",
+        "every": "Vrai si le test est vrai pour tous les éléments.",
+        "count": "Le nombre d’éléments, ou, avec un test, le nombre d’éléments pour lesquels il est vrai.",
+        "ln": "Le logarithme népérien d’un nombre.",
+        "formatNumber": "Un nombre en texte, écrit comme le fait une langue (1 234,5).",
+        "toString": "N’importe quelle valeur en texte.",
+        "dateRange": "Une plage de dates, d’un début à une fin.",
+        "dateStart": "Le début d’une date ou d’une plage de dates.",
+        "dateEnd": "La fin d’une plage de dates (une date seule se termine où elle commence).",
+        "name": "Le nom d’une personne.",
+        "id": "L’identifiant d’une personne."
       }
+    },
+    "formulaDiag": {
+      "unclosedString": "Il manque le guillemet fermant de ce texte.",
+      "unclosedBracket": "Ce « {{bracket}} » n'est jamais fermé.",
+      "unexpectedClose": "Rien à fermer avec ce « {{bracket}} ».",
+      "unknownFunction": "Aucune fonction ne s'appelle « {{name}} ».",
+      "unknownProperty": "Aucune propriété ne s'appelle « {{name}} ».",
+      "propNeedsName": "prop() attend le nom de la propriété entre guillemets, comme prop(\"Nom\").",
+      "nothingAfter": "Rien ne suit « {{op}} ».",
+      "didYouMean": "Vouliez-vous dire « {{suggestion}} » ?"
+    },
+    "formulaPreview": {
+      "label": "Aperçu",
+      "empty": "Vide",
+      "untitled": "Sans titre",
+      "previous": "Ligne précédente",
+      "next": "Ligne suivante"
+    },
+    "formulaTrigger": {
+      "label": "Quand la formule s'active",
+      "hint": "S'exécute une fois sur une ligne quand une modification que vous faites fait passer la formule de désactivée à activée (vrai, un nombre autre que 0, ou toute valeur renseignée). Ne s'exécute pas pour les changements faits par d'autres personnes, au fil du temps, ou dans d'autres lignes."
+    },
+    "formulaHover": {
+      "property": "Propriété {{type}}",
+      "method": "Aussi écrit sur une valeur : {{call}}"
     },
     "timeline": {
       "sampleCard": "Carte {{n}}"
@@ -2895,6 +2937,74 @@
   "backlinks.count_one": "{{count}} rétrolien",
   "backlinks.count_other": "{{count}} rétroliens",
   "backlinks.title": "Liée à cette page",
+  "automation": {
+    "namePlaceholder": "Nom du bouton",
+    "done": "Terminé",
+    "whenClicked": "Au clic sur le bouton",
+    "addStep": "Ajouter une étape",
+    "addAnother": "Ajouter une autre étape",
+    "stepOptions": "Options de l’étape",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "duplicate": "Dupliquer",
+    "deleteStep": "Supprimer l’étape",
+    "blocksPlaceholder": "Tapez / pour les blocs à insérer…",
+    "confirmDefault": "Voulez-vous vraiment continuer ?",
+    "continue": "Continuer",
+    "cancel": "Annuler",
+    "ran": "L’automatisation du bouton s’est exécutée",
+    "failed": "Le bouton n'a pas pu terminer ses étapes.",
+    "dynamicValue": "Utiliser une valeur calculée au clic",
+    "fixedValue": "Utiliser une valeur fixe",
+    "dynamic": {
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "yesterday": "Hier",
+      "nextWeek": "La semaine prochaine",
+      "clicker": "Personne qui a cliqué",
+      "clickerAdd": "Ajouter la personne qui a cliqué",
+      "clickerRemove": "Retirer la personne qui a cliqué"
+    },
+    "scope": {
+      "self": "Cette page",
+      "filter": "Autres pages"
+    },
+    "onlyWhen": "Seulement si",
+    "editButton": "Modifier le bouton…",
+    "labelWhen": "Afficher un autre nom si",
+    "labelWhenPlaceholder": "Nom quand c’est vrai, p. ex. Libérer",
+    "untitledDatabase": "Base de données sans titre",
+    "pickDatabase": "Choisir une base de données",
+    "noDatabases": "Aucune base de données",
+    "pickDatabaseHint": "Choisissez une base de données pour continuer.",
+    "pageTitle": "Titre de la page",
+    "setProperties": "Définir les propriétés",
+    "removeProperty": "Retirer la propriété",
+    "addProperty": "Ajouter une propriété",
+    "addFilter": "Ajouter un filtre",
+    "filterCount_one": "{{count}} condition",
+    "filterCount_other": "{{count}} conditions",
+    "wherePages": "Pages correspondantes",
+    "matching_one": "{{count}} page correspond",
+    "matching_other": "{{count}} pages correspondent",
+    "steps": {
+      "add": "Ajouter une page à…",
+      "edit": "Modifier les pages de…",
+      "insert": "Insérer des blocs",
+      "confirm": "Demander confirmation",
+      "open": "Ouvrir une page"
+    },
+    "position": {
+      "below": "Sous le bouton",
+      "above": "Au-dessus du bouton",
+      "pageEnd": "Fin de la page"
+    },
+    "mode": {
+      "page": "Page entière",
+      "side": "Aperçu latéral",
+      "center": "Aperçu centré"
+    }
+  },
   "call": {
     "start": "Démarrer un appel",
     "started": "Un appel est en cours",

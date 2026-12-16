@@ -10,6 +10,8 @@ interface CalendarOptionsProps {
   onRemindChange?: (v: string | null) => void;
   onClear: () => void;
   onEndDateToggle?: (enabled: boolean) => void;
+  /** The reminders to offer (default: all of them). */
+  remindOptions?: { value: string | null; label: string }[];
 }
 
 const REMIND_OPTIONS = [
@@ -30,10 +32,11 @@ export function CalendarOptions({
   onRemindChange,
   onClear,
   onEndDateToggle,
+  remindOptions = REMIND_OPTIONS,
 }: CalendarOptionsProps) {
   const [remindOpen, setRemindOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
-  const currentRemind = REMIND_OPTIONS.find((o) => o.value === remind);
+  const currentRemind = remindOptions.find((o) => o.value === remind);
 
   return (
     <div className="cv-options">
@@ -113,7 +116,7 @@ export function CalendarOptions({
       </div>
       {remindOpen && (
         <div className="cv-remind-options">
-          {REMIND_OPTIONS.map((opt) => (
+          {remindOptions.map((opt) => (
             <button
               key={String(opt.value)}
               className={`cv-remind-option ${remind === opt.value ? "cv-remind-option--active" : ""}`}

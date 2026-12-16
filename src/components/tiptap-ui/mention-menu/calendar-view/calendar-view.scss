@@ -24,6 +24,7 @@
   box-shadow: var(--tt-shadow-elevated-md);
 
   scrollbar-width: thin;
+  scrollbar-color: var(--tt-scrollbar-color) transparent;
 
   &-hint {
     font-size: 11px;

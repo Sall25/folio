@@ -105,4 +105,118 @@ function configure(math: MathJsInstance) {
     _and: lazy((args, _m, scope) => args.every((a) => Boolean(run(a, scope)))),
     _or: lazy((args, _m, scope) => args.some((a) => Boolean(run(a, scope)))),
   });
+
+  // let(x, value, body) and lets(a, 1, b, a + 1, body): name a value for the
+  // body. The names are bare words in the formula, so they arrive as nodes.
+  type Scope = {
+    createSubScope?: () => Scope;
+    set: (key: string, value: unknown) => unknown;
+  };
+  type NamedNode = RawNode & { name?: string };
+  const child = (scope: unknown): Scope => {
+    const s = scope as Scope;
+    return s.createSubScope ? s.createSubScope() : s;
+  };
+  const bind = (scope: unknown, pairs: NamedNode[], body?: RawNode) => {
+    const inner = child(scope);
+    for (let i = 0; i + 1 < pairs.length; i += 2) {
+      const name = pairs[i].name;
+      if (!name) throw new Error("let needs a name before each value");
+      inner.set(name, run(pairs[i + 1], inner));
+    }
+    return run(body, inner);
+  };
+
+  // list.map(current * 2): the expression is run for each item, with the
+  // item as `current` and its place as `index`.
+  const each = (
+    args: RawNode[],
+    scope: unknown,
+    visit: (item: unknown, result: unknown, index: number) => boolean | void,
+  ) => {
+    const list = run(args[0], scope);
+    if (list == null) return;
+    const items = Array.isArray(list) ? list : [list];
+    for (let i = 0; i < items.length; i++) {
+      const inner = child(scope);
+      inner.set("current", items[i]);
+      inner.set("index", i);
+      if (
+        visit(items[i], args[1] ? run(args[1], inner) : items[i], i) === false
+      )
+        return;
+    }
+  };
+
+  math.import(
+    {
+      _let: lazy((args, _m, scope) =>
+        bind(scope, args.slice(0, -1) as NamedNode[], args[args.length - 1]),
+      ),
+      _lets: lazy((args, _m, scope) =>
+        bind(scope, args.slice(0, -1) as NamedNode[], args[args.length - 1]),
+      ),
+      map: lazy((args, _m, scope) => {
+        const out: unknown[] = [];
+        each(args, scope, (_item, result) => void out.push(result));
+        return out;
+      }),
+      filter: lazy((args, _m, scope) => {
+        const out: unknown[] = [];
+        each(args, scope, (item, result) => {
+          if (result) out.push(item);
+        });
+        return out;
+      }),
+      find: lazy((args, _m, scope) => {
+        let found: unknown = null;
+        each(args, scope, (item, result) => {
+          if (!result) return;
+          found = item;
+          return false;
+        });
+        return found;
+      }),
+      findIndex: lazy((args, _m, scope) => {
+        let at = -1;
+        each(args, scope, (_item, result, i) => {
+          if (!result) return;
+          at = i;
+          return false;
+        });
+        return at;
+      }),
+      some: lazy((args, _m, scope) => {
+        let any = false;
+        each(args, scope, (_item, result) => {
+          if (!result) return;
+          any = true;
+          return false;
+        });
+        return any;
+      }),
+      every: lazy((args, _m, scope) => {
+        let all = true;
+        each(args, scope, (_item, result) => {
+          if (result) return;
+          all = false;
+          return false;
+        });
+        return all;
+      }),
+      count: lazy((args, _m, scope) => {
+        // count(list) is the length; count(list, test) the ones passing it.
+        if (args.length < 2) {
+          const list = run(args[0], scope);
+          return list == null ? 0 : Array.isArray(list) ? list.length : 1;
+        }
+        let n = 0;
+        each(args, scope, (_item, result) => {
+          if (result) n++;
+        });
+        return n;
+      }),
+    },
+    { override: true },
+  );
 }

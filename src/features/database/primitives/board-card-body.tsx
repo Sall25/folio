@@ -28,6 +28,7 @@ export function BoardCardBody({
   view,
   recordId,
   setCellValue,
+  updateProperty,
   color,
   subItemCount = 0,
   selected = false,
@@ -47,6 +48,12 @@ export function BoardCardBody({
     value: CellValue | null,
   ) => void;
   color?: string;
+  /** Changes a property's own settings (a date picker's time / format /
+   *  reminder). A card can't reach the database's context. */
+  updateProperty?: (
+    propertyId: string,
+    patch: Partial<Omit<DatabaseProperty, "id">>,
+  ) => void;
   /** Sub-items under this row (databases with sub-items). */
   subItemCount?: number;
   /** In the database's selection — the set every view of it shares. */
@@ -235,6 +242,11 @@ export function BoardCardBody({
               value={(record.values?.[p.id] ?? null) as CellValue | null}
               record={record}
               onChange={(v) => setCellValue(recordId, p.id, v)}
+              onPropertyChange={
+                updateProperty
+                  ? (patch) => updateProperty(p.id, { ...p, ...patch })
+                  : undefined
+              }
               view={view}
               properties={properties}
             />

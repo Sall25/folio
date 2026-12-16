@@ -85,6 +85,7 @@ export const FORMULA_FUNCTIONS = [
   "some",
   "every",
   "map",
+  "count",
   "flat",
   "equal",
   "unequal",

@@ -47,6 +47,12 @@ export interface DatabaseBridgeData {
   // Kept as functions — they close over the live DataSource hooks in the
   // database NodeView. Not serialized; storage just holds the references.
   setCellValue: (recordId: ID, propertyId: ID, value: CellValue | null) => void;
+  /** Changes a property's own settings (a date picker saving its time or
+   *  format setting from a cell). Cells can't reach the database's context. */
+  updateProperty?: (
+    propertyId: ID,
+    patch: Partial<Omit<DatabaseProperty, "id">>,
+  ) => void;
   columnValuesByProp: Record<ID, CellValue[]>;
   boardPlacement?: Record<
     string,

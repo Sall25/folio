@@ -40,7 +40,9 @@
   overflow: hidden;        /* clip list + footer to the Card's rounded corners */
 
   @include sm.suggestion-enter-from;
-  z-index: 400;
+  // Above popovers (1100), so a slash menu opened in an editor inside one
+  // (the button's steps) is not hidden behind it.
+  z-index: 1200;
 
   &[data-slash-menu-open="true"] {
     @include sm.suggestion-enter-to;

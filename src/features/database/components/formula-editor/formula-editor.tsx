@@ -5,6 +5,15 @@ import { useDatabaseContext } from "../../context/database-context";
 import { useDataSource } from "../../hooks/use-data-source";
 import { resolveFormulaValues } from "./resolve-formula-values";
 import { propCall, validateFormula } from "./formula-evaluator";
+import { diagnoseFormula } from "./formula-diagnostics";
+import { describeDiagnostic } from "./formula-hover";
+import FormulaPreview from "./formula-preview";
+import { StepEditor } from "src/components/tiptap-node/button-node/automation/step-editor";
+import {
+  stepsOf,
+  type ButtonStep,
+} from "src/components/tiptap-node/button-node/automation/steps";
+import { useTranslation } from "react-i18next";
 import FormulaBar, { type FormulaBarHandle } from "./formula-bar";
 import PropertiesPanel from "./properties-panel";
 import PropertyDetail from "./property-detail";
@@ -44,7 +53,16 @@ export default function FormulaEditor({
       ? formulaProperty.config.expression
       : "";
 
+  const { t } = useTranslation();
   const [formula, setFormula] = useState(initialExpression);
+  // What runs on a row when the formula turns on.
+  const [steps, setSteps] = useState<ButtonStep[]>(() =>
+    stepsOf(
+      formulaProperty?.config.type === "formula"
+        ? formulaProperty.config.steps
+        : undefined,
+    ),
+  );
   const [selectedProperty, setSelectedProperty] =
     useState<DatabaseProperty | null>(properties[0] ?? null);
   // The help below shows the property or the function picked last.
@@ -64,18 +82,28 @@ export default function FormulaEditor({
   useEffect(() => {
     void loadFormulaEngine();
   }, []);
-  const error = useMemo(
+  // What the editor can point at (and underlines), then what only the engine
+  // knows. The strip shows the first of either.
+  const diagnostics = useMemo(
+    () => (formulaReady ? diagnoseFormula(formula, properties) : []),
+    [formula, properties, formulaReady],
+  );
+  const engineError = useMemo(
     () =>
       formulaReady
         ? validateFormula(formula, { properties, cellValues: {} })
         : null,
     [formula, properties, formulaReady],
   );
+  const error = diagnostics.length
+    ? describeDiagnostic(diagnostics[0])
+    : engineError;
 
   async function handleDone() {
     const newConfig = {
       type: "formula",
       expression: formula,
+      ...(steps.length ? { steps } : {}),
     } satisfies ConfigOf<"formula">;
 
     const updatedProperties = properties.map((p) =>
@@ -129,6 +157,13 @@ export default function FormulaEditor({
               <span>{error}</span>
             </div>
           )}
+          {formulaReady && !error && (
+            <FormulaPreview
+              formula={formula}
+              properties={properties}
+              pages={pages ?? []}
+            />
+          )}
         </CardItemGroup>
       </CardHeader>
       <CardBody style={{ width: "100%", padding: "6px 10px" }}>
@@ -152,6 +187,18 @@ export default function FormulaEditor({
               handleInsertSnippet(text, cursor);
             }}
           />
+          <Separator style={{ height: 0.5 }} orientation="horizontal" />
+          <div className="formula-trigger">
+            <StepEditor
+              rowSource={source ?? undefined}
+              steps={steps}
+              onChange={setSteps}
+              label={t("database.formulaTrigger.label")}
+            />
+            <p className="formula-trigger__hint">
+              {t("database.formulaTrigger.hint")}
+            </p>
+          </div>
           <Separator style={{ height: 0.5 }} orientation="horizontal" />
           {selectedFunction ? (
             <FunctionDetail

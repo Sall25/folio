@@ -7,6 +7,7 @@ import type {
   CellValueMap,
   Page,
 } from "src/types";
+import type { MathJsInstance } from "mathjs";
 import { getFormulaEngine, loadFormulaEngine } from "./formula-engine";
 
 // ─── expression pre-processing ────────────────────────────────────────────────
@@ -21,7 +22,26 @@ const RESERVED_CALLS: [RegExp, string][] = [
   [/\band(\s*\()/g, "_and$1"],
   [/\bor(\s*\()/g, "_or$1"],
   [/\bnot(\s*\()/g, "_not$1"],
+  [/\btoString(\s*\()/g, "_toString$1"],
 ];
+
+// The symbol forms of the operators: !a, a && b, a || b.
+function symbolOperators(code: string): string {
+  return code
+    .replace(/&&/g, " and ")
+    .replace(/\|\|/g, " or ")
+    .replace(/!(?!=)/g, " not ");
+}
+
+const RESERVED_NAMES = new Set([
+  "if",
+  "let",
+  "lets",
+  "and",
+  "or",
+  "not",
+  "toString",
+]);
 
 function preprocessExpression(expression: string): string {
   // Split into code and quoted-string parts; rename in code parts only.
@@ -29,13 +49,40 @@ function preprocessExpression(expression: string): string {
   return parts
     .map((part, i) => {
       if (i % 2 === 1) return part; // a string literal
-      let out = part;
+      let out = symbolOperators(part);
       for (const [pattern, replacement] of RESERVED_CALLS) {
         out = out.replace(pattern, replacement);
       }
       return out;
     })
     .join("");
+}
+
+// list.map(current * 2) and "text".upper() call the function with the thing
+// on the left as its first argument: map(list, current * 2), upper("text").
+type MathNode = {
+  type: string;
+  transform: (cb: (n: MathNode) => MathNode) => MathNode;
+  [key: string]: any;
+};
+
+function rewriteMethodCalls(math: MathJsInstance, node: MathNode): MathNode {
+  const rewrite = (n: MathNode): MathNode =>
+    n.transform((inner) => {
+      const fn = inner.fn as MathNode | undefined;
+      if (inner.type !== "FunctionNode" || fn?.type !== "AccessorNode")
+        return inner;
+      const key = fn.index?.dimensions?.[0];
+      if (!fn.index?.dotNotation || key?.type !== "ConstantNode") return inner;
+      const name = String(key.value);
+      return new (math as any).FunctionNode(
+        new (math as any).SymbolNode(
+          RESERVED_NAMES.has(name) ? `_${name}` : name,
+        ),
+        [fn.object, ...inner.args].map(rewrite),
+      );
+    });
+  return rewrite(node);
 }
 
 // prop("Name") → __prop_2__: the variable holding the third property's value.
@@ -46,18 +93,19 @@ function propVarName(index: number): string {
 }
 
 // prop("Date d'échéance"), prop('x'), prop( "x" ) and prop("Say \"hi\"") all
-// name a property. A name no property has is left as it is and fails on
-// evaluation like any other unknown call.
+// name a property. A name no property has is an error that says so, rather
+// than the engine's "Undefined function prop".
 const PROP_CALL = /prop\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\)/g;
 
 function substitutePropCalls(
   expression: string,
   properties: DatabaseProperty[],
 ): string {
-  return expression.replace(PROP_CALL, (call: string, quoted: string) => {
+  return expression.replace(PROP_CALL, (_call: string, quoted: string) => {
     const name = quoted.slice(1, -1).replace(/\\(.)/g, "$1");
     const index = properties.findIndex((p) => p.name === name);
-    return index === -1 ? call : propVarName(index);
+    if (index === -1) throw new Error(`No property named "${name}"`);
+    return propVarName(index);
   });
 }
 
@@ -65,6 +113,39 @@ function substitutePropCalls(
 export function propCall(name: string): string {
   return `prop("${name.replace(/[\\"]/g, "\\$&")}")`;
 }
+
+// ─── typed values ─────────────────────────────────────────────────────────────
+
+// A person and a date range keep what they are inside a formula, so name(),
+// id(), dateStart() and dateEnd() have something to read. Everywhere else
+// they behave as before: as their name, and as their start date.
+export class FormulaPerson {
+  readonly id: string;
+  readonly name: string;
+  constructor(id: string, name: string) {
+    this.id = id;
+    this.name = name;
+  }
+  toString() {
+    return this.name;
+  }
+}
+
+export class FormulaRange {
+  readonly start: string;
+  readonly end: string | null;
+  constructor(start: string, end: string | null) {
+    this.start = start;
+    this.end = end;
+  }
+  toString() {
+    return this.end ? `${this.start} → ${this.end}` : this.start;
+  }
+}
+
+// What makes two values "the same item" in includes() and unique().
+const keyOf = (v: unknown): unknown =>
+  v instanceof FormulaPerson ? `person:${v.id}` : v;
 
 // ─── cell value → formula value ───────────────────────────────────────────────
 
@@ -77,7 +158,7 @@ function cellToFormulaValue(
   value: CellValue,
   page: Page | undefined,
   personName?: (id: string) => string | undefined,
-): string | number | boolean | unknown[] | null {
+): string | number | boolean | unknown[] | object | null {
   const type: PropertyType = prop.config.type;
 
   switch (type) {
@@ -100,7 +181,7 @@ function cellToFormulaValue(
           : page?.ownerId;
       if (!id) return null;
       // The person's name when the caller can look it up, else the id.
-      return personName?.(id) ?? id;
+      return new FormulaPerson(id, personName?.(id) ?? id);
     }
   }
 
@@ -136,19 +217,21 @@ function cellToFormulaValue(
 
     case "multi_select": {
       const v = value as CellValueMap["multi_select"];
-      return v?.map((o) => o.label).join(", ") ?? "";
+      return v?.map((o) => o.label) ?? [];
     }
 
     case "date": {
       if (typeof value === "string") return value;
-      const range = value as { start?: string };
+      const range = value as { start?: string; end?: string | null };
+      if (range?.start && range.end)
+        return new FormulaRange(range.start, range.end);
       return range?.start ?? null;
     }
 
     case "person":
       return Array.isArray(value)
         ? (value as { name?: string; id?: string }[]).map(
-            (p) => p?.name ?? p?.id ?? "",
+            (p) => new FormulaPerson(p?.id ?? "", p?.name ?? p?.id ?? ""),
           )
         : null;
 
@@ -202,9 +285,53 @@ function isoWeek(date: Date): number {
 
 // ─── Notion built-in function scope ───────────────────────────────────────────
 
+const UNIT_MS: Record<string, number> = {
+  milliseconds: 1,
+  seconds: 1000,
+  minutes: 60_000,
+  hours: 3_600_000,
+  days: 86_400_000,
+  weeks: 604_800_000,
+};
+
+// Whole calendar months from one date to another (negative when it's
+// earlier); a part month doesn't count.
+function wholeMonthsBetween(from: Date, to: Date): number {
+  let months =
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    (to.getUTCMonth() - from.getUTCMonth());
+  const rest = (d: Date) =>
+    d.getUTCDate() * 86_400_000 +
+    d.getUTCHours() * 3_600_000 +
+    d.getUTCMinutes() * 60_000 +
+    d.getUTCSeconds() * 1000;
+  if (months > 0 && rest(to) < rest(from)) months--;
+  if (months < 0 && rest(to) > rest(from)) months++;
+  return months;
+}
+
+// A date moved by n units. Months and years are calendar months: Jan 31 plus
+// one month is the end of February, not March 2nd.
+function shiftDate(date: Date, n: number, unit: string): string {
+  if (unit === "months" || unit === "years") {
+    const months = Math.trunc(unit === "years" ? n * 12 : n);
+    const out = new Date(date.getTime());
+    const day = out.getUTCDate();
+    out.setUTCDate(1);
+    out.setUTCMonth(out.getUTCMonth() + months);
+    const last = new Date(
+      Date.UTC(out.getUTCFullYear(), out.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    out.setUTCDate(Math.min(day, last));
+    return out.toISOString();
+  }
+  return new Date(date.getTime() + n * (UNIT_MS[unit] ?? 0)).toISOString();
+}
+
 function buildFunctionScope(): Record<string, unknown> {
   function parseAnyDate(v: unknown): Date {
     if (typeof v === "string") return new Date(v);
+    if (v instanceof FormulaRange) return new Date(v.start);
     if (v instanceof Date) return v;
     throw new Error(`Cannot parse date from ${v}`);
   }
@@ -221,8 +348,6 @@ function buildFunctionScope(): Record<string, unknown> {
     // _if, ifs, _and, _or are lazy and live on the math instance (above);
     // defining them here would shadow those.
     _not: (a: unknown) => !a,
-    _let: (_name: unknown, _val: unknown, expr: unknown) => expr,
-    _lets: (...args: unknown[]) => args[args.length - 1],
 
     empty: (v: unknown) =>
       v === null ||
@@ -254,10 +379,29 @@ function buildFunctionScope(): Record<string, unknown> {
     format: (v: unknown) => (v == null ? "" : String(v)),
     trim: (s: string) => (s == null ? null : String(s).trim()),
     toNumber: (v: unknown) => (v == null || v === "" ? null : Number(v)),
+    _toString: (v: unknown) => (v == null ? "" : String(v)),
+    ln: (n: number) => Math.log(n),
+    formatNumber: (n: number, locale?: string, options?: unknown) => {
+      if (n == null) return null;
+      try {
+        return new Intl.NumberFormat(
+          locale || undefined,
+          typeof options === "string"
+            ? { style: options as Intl.NumberFormatOptions["style"] }
+            : undefined,
+        ).format(n);
+      } catch {
+        return String(n);
+      }
+    },
 
     // ── Date ───────────────────────────────────────────────────────────────
     now: () => new Date().toISOString(),
-    today: () => new Date().toISOString().slice(0, 10),
+    // Today's date where the person is, not in UTC.
+    today: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    },
     parseDate: (s: string) => new Date(s).toISOString(),
     timestamp: dateFn((d: unknown) => parseAnyDate(d).getTime()),
     fromTimestamp: (ms: number) => new Date(ms).toISOString(),
@@ -296,45 +440,21 @@ function buildFunctionScope(): Record<string, unknown> {
     }),
     dateBetween: (a: unknown, b: unknown, unit: string) => {
       if (a == null || a === "" || b == null || b === "") return null;
-      const ms = parseAnyDate(a).getTime() - parseAnyDate(b).getTime();
-      const units: Record<string, number> = {
-        milliseconds: 1,
-        seconds: 1000,
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return Math.round(ms / (units[unit] ?? 1));
+      const from = parseAnyDate(b);
+      const to = parseAnyDate(a);
+      // Months and years are calendar units: Jan 31 to Mar 1 is one month,
+      // not 29 / 30 days.
+      if (unit === "months" || unit === "years")
+        return (wholeMonthsBetween(from, to) / (unit === "years" ? 12 : 1)) | 0;
+      const ms = to.getTime() - from.getTime();
+      return Math.round(ms / (UNIT_MS[unit] ?? 1));
     },
-    dateAdd: dateFn((d: unknown, n: number, unit: string) => {
-      const ms: Record<string, number> = {
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return new Date(
-        parseAnyDate(d).getTime() + n * (ms[unit] ?? 0),
-      ).toISOString();
-    }),
-    dateSubtract: dateFn((d: unknown, n: number, unit: string) => {
-      const ms: Record<string, number> = {
-        minutes: 60_000,
-        hours: 3_600_000,
-        days: 86_400_000,
-        weeks: 604_800_000,
-        months: 30 * 86_400_000,
-        years: 365 * 86_400_000,
-      };
-      return new Date(
-        parseAnyDate(d).getTime() - n * (ms[unit] ?? 0),
-      ).toISOString();
-    }),
+    dateAdd: dateFn((d: unknown, n: number, unit: string) =>
+      shiftDate(parseAnyDate(d), n, unit),
+    ),
+    dateSubtract: dateFn((d: unknown, n: number, unit: string) =>
+      shiftDate(parseAnyDate(d), -n, unit),
+    ),
     minute: dateFn((d: unknown) => parseAnyDate(d).getMinutes()),
     hour: dateFn((d: unknown) => parseAnyDate(d).getHours()),
     day: dateFn((d: unknown) => parseAnyDate(d).getDay() || 7),
@@ -342,6 +462,25 @@ function buildFunctionScope(): Record<string, unknown> {
     month: dateFn((d: unknown) => parseAnyDate(d).getMonth() + 1),
     year: dateFn((d: unknown) => parseAnyDate(d).getFullYear()),
     week: dateFn((d: unknown) => isoWeek(parseAnyDate(d))),
+
+    // A date range of two dates, and its two ends. A single date is a range
+    // that starts and ends on it.
+    dateRange: dateFn((start: unknown, end: unknown) =>
+      end == null || end === ""
+        ? parseAnyDate(start) && String(start)
+        : new FormulaRange(String(start), String(end)),
+    ),
+    dateStart: dateFn((d: unknown) =>
+      d instanceof FormulaRange ? d.start : String(d),
+    ),
+    dateEnd: dateFn((d: unknown) =>
+      d instanceof FormulaRange ? (d.end ?? d.start) : String(d),
+    ),
+
+    // ── People ─────────────────────────────────────────────────────────────
+    name: (v: unknown) =>
+      v == null ? null : v instanceof FormulaPerson ? v.name : String(v),
+    id: (v: unknown) => (v instanceof FormulaPerson ? v.id : null),
 
     // ── List ───────────────────────────────────────────────────────────────
     at: (list: unknown[], i: number) => (list == null ? null : list[i]),
@@ -357,9 +496,27 @@ function buildFunctionScope(): Record<string, unknown> {
       list == null ? "" : list.join(sep),
     split: (s: string, sep: string) =>
       s == null || s === "" ? [] : String(s).split(sep),
-    unique: (list: unknown[]) => (list == null ? [] : [...new Set(list)]),
+    unique: (list: unknown[]) => {
+      if (list == null) return [];
+      const seen = new Set<unknown>();
+      return list.filter((v) => {
+        const key = keyOf(v);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    },
+    // A person is found by name or by id.
     includes: (list: unknown[], v: unknown) =>
-      list == null ? false : list.includes(v),
+      list == null
+        ? false
+        : list.some(
+            (item) =>
+              keyOf(item) === keyOf(v) ||
+              (item instanceof FormulaPerson &&
+                (typeof v === "string" || v instanceof String) &&
+                (item.name === v || item.id === v)),
+          ),
     flat: (list: unknown[][]) => (list == null ? [] : list.flat()),
   };
 }
@@ -395,6 +552,14 @@ function evaluateFormulaCore(
   expression: string,
   ctx: EvaluationContext,
 ): string | number | boolean | null {
+  return castResult(evaluateFormulaRaw(expression, ctx));
+}
+
+// The result as the engine produced it, before it is cast to a plain value.
+function evaluateFormulaRaw(
+  expression: string,
+  ctx: EvaluationContext,
+): unknown {
   if (!expression?.trim()) return null;
 
   const propScope: Record<string, unknown> = {};
@@ -418,8 +583,96 @@ function evaluateFormulaCore(
     substitutePropCalls(expression, ctx.properties),
   );
   const scope = { ...buildFunctionScope(), ...propScope };
-  const result = math.evaluate(substituted, scope);
-  return castResult(result);
+  return rewriteMethodCalls(math, math.parse(substituted) as MathNode)
+    .compile()
+    .evaluate(scope);
+}
+
+// ─── typed result, for display ────────────────────────────────────────────────
+
+/** What a formula came out as, so its cell can show it the way a property of
+ *  that type is shown. The stored / filtered / sorted value stays the plain
+ *  one (evaluateFormula). */
+export type FormulaResult =
+  | { kind: "empty" }
+  | { kind: "boolean"; value: boolean }
+  | { kind: "number"; value: number }
+  | { kind: "text"; value: string }
+  | { kind: "date"; value: string; hasTime: boolean }
+  | { kind: "range"; start: string; end: string | null }
+  | { kind: "list"; items: string[] }
+  | { kind: "people"; people: { id: string; name: string }[] };
+
+// A date is a text in the engine (ISO 8601), so a result is shown as a date
+// when it is written as one: "2026-03-01" or "2026-03-01T09:30:00.000Z".
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
+
+export function classifyResult(result: unknown): FormulaResult {
+  if (result === null || result === undefined) return { kind: "empty" };
+  if (typeof result === "boolean") return { kind: "boolean", value: result };
+  if (typeof result === "number") {
+    return isFinite(result)
+      ? { kind: "number", value: result }
+      : { kind: "empty" };
+  }
+  if (typeof result === "string") {
+    if (result === "") return { kind: "empty" };
+    if (ISO_DATE.test(result)) {
+      return { kind: "date", value: result, hasTime: false };
+    }
+    if (ISO_DATE_TIME.test(result) && !isNaN(new Date(result).getTime())) {
+      return { kind: "date", value: result, hasTime: true };
+    }
+    return { kind: "text", value: result };
+  }
+  if (result instanceof FormulaRange) {
+    return { kind: "range", start: result.start, end: result.end };
+  }
+  if (result instanceof FormulaPerson) {
+    return { kind: "people", people: [{ id: result.id, name: result.name }] };
+  }
+  if (Array.isArray(result)) {
+    if (result.length === 0) return { kind: "empty" };
+    if (result.every((r) => r instanceof FormulaPerson)) {
+      return {
+        kind: "people",
+        people: (result as FormulaPerson[]).map((r) => ({
+          id: r.id,
+          name: r.name,
+        })),
+      };
+    }
+    return { kind: "list", items: result.map((r) => String(r)) };
+  }
+  return { kind: "text", value: String(result) };
+}
+
+// For display paths: swallows errors like evaluateFormula does.
+export function evaluateFormulaTyped(
+  expression: string,
+  ctx: EvaluationContext,
+): FormulaResult {
+  try {
+    return classifyResult(evaluateFormulaRaw(expression, ctx));
+  } catch (err) {
+    console.error(`evaluateFormula error in ${expression}:`, err);
+    return { kind: "empty" };
+  }
+}
+
+// For the editor's preview: reports a failure instead of logging it, since
+// a formula is wrong most of the time while it is being typed.
+export function tryEvaluateFormulaTyped(
+  expression: string,
+  ctx: EvaluationContext,
+): { result: FormulaResult } | { error: string } {
+  try {
+    return { result: classifyResult(evaluateFormulaRaw(expression, ctx)) };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 // Evaluation for render/resolve paths: swallows errors and returns null so a
@@ -431,7 +684,7 @@ export function evaluateFormula(
   try {
     return evaluateFormulaCore(expression, ctx);
   } catch (err) {
-    console.error("evaluateFormula error:", err);
+    console.error(`evaluateFormula error in ${expression}:`, err);
     return null;
   }
 }
