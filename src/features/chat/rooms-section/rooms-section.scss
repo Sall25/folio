@@ -80,3 +80,13 @@
 .sb-room:focus-within .sb-room__pin {
   opacity: 1;
 }
+
+// A call is running in the room.
+.sb-room__live {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #30a46c;
+}

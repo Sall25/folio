@@ -6,7 +6,9 @@ import { colorForPersonId } from "./person-color";
 export function teamspaceTint(page: Page, chosen?: string | null): string {
   if (chosen) return chosen;
   const c = page.cover.color;
-  if (page.cover.target === "Icons" && c && c !== "var(--tt-text-color)")
-    return c;
+  // A theme variable ("Default" icon colour, the text colour…) is not a
+  // colour of its own: on <html> it resolves to nothing and blanks every
+  // brand token mixed from it. Only a real colour becomes the accent.
+  if (page.cover.target === "Icons" && c && !c.startsWith("var(")) return c;
   return colorForPersonId(page.id);
 }

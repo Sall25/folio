@@ -8,6 +8,9 @@ import {
   type CSSProperties,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { RoomWallpaperPicker } from "./room-wallpaper";
+import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
+import { useRoomWallpaper } from "src/hooks/use-room-wallpaper";
 import type { TFunction } from "i18next";
 import {
   enqueueChatMessage,
@@ -78,6 +81,8 @@ import {
   useRoomBlockRefs,
   useSendBlockMessage,
 } from "src/hooks/use-chat-blocks";
+import { useChatCall } from "src/hooks/use-chat-call";
+import { isCallOpen } from "src/lib/call-link";
 import { isSessionOpen, useStudySession } from "src/hooks/use-study-session";
 import { useRoomRowRefs, useRoomShowcasePage } from "src/hooks/use-chat-rows";
 import { useDataSource } from "src/features/database/hooks/use-data-source";
@@ -133,6 +138,8 @@ import {
 import { chatRoomIdFromPath, otherDmMember, roomTitle } from "./chat-utils";
 import { InviteToRoomModal } from "./chat-modals";
 import { MentionPicker, type MentionItem } from "./mention-picker";
+import { CallBar, CallStartButton } from "./call-bar";
+import { RoomTopic } from "./room-topic";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
   subscribePendingBlocks,
@@ -332,6 +339,13 @@ export function RoomContent({
     !!study.session &&
     (study.session.startedBy === meId || myMembership?.role === "owner");
 
+  const calls = useChatCall(room.id, room.name ?? "");
+  const [wallpaper, setWallpaper] = useRoomWallpaper(room.id);
+  const callOpen = isCallOpen(calls.call, now);
+  const canEndCall =
+    !!calls.call &&
+    (calls.call.startedBy === meId || myMembership?.role === "owner");
+
   const personIds = useMemo(() => {
     const ids = new Set<string>(room.members.map((m) => m.personId));
     for (const msg of messages) {
@@ -340,8 +354,17 @@ export function RoomContent({
     }
     for (const r of reactions) ids.add(r.personId);
     for (const id of study.participants) ids.add(id);
+    for (const id of calls.joins) ids.add(id);
+    if (calls.call?.startedBy) ids.add(calls.call.startedBy);
     return [...ids];
-  }, [room.members, messages, reactions, study.participants]);
+  }, [
+    room.members,
+    messages,
+    reactions,
+    study.participants,
+    calls.joins,
+    calls.call?.startedBy,
+  ]);
   const { data: people = [] } = useChatPeople(personIds);
   const peopleById = useMemo(
     () => new Map<string, ChatPerson>(people.map((p) => [p.id, p])),
@@ -460,6 +483,15 @@ export function RoomContent({
 
   // ── Scrolling ──────────────────────────────────────────────────────────
   const listRef = useRef<HTMLDivElement>(null);
+  // The list fades into smoke at an edge while there is more that way.
+  const fogRef = useScrollFogMask();
+  const setListEl = useCallback(
+    (el: HTMLDivElement | null) => {
+      listRef.current = el;
+      fogRef(el);
+    },
+    [fogRef],
+  );
   const contentRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const anchor = useRef<{ height: number; top: number } | null>(null);
@@ -729,6 +761,10 @@ export function RoomContent({
             defaultValue: "Message #{{name}}",
           });
 
+  // A plain room (not a DM, a page's discussion or a showcase) gets the banner.
+  const hasBanner = variant === "full" && room.kind === "room" && !isShowcase;
+  const canEditTopic = myMembership?.role === "owner";
+
   const roomStart = (
     <>
       <span className="chat-room__empty-icon">
@@ -781,7 +817,8 @@ export function RoomContent({
 
   return (
     <div
-      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}`}
+      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}`}
+      data-wallpaper={hasBanner && wallpaper !== "none" ? wallpaper : undefined}
     >
       <div className="chat-room">
         {variant === "full" && (
@@ -808,6 +845,13 @@ export function RoomContent({
             </span>
             <div className="chat-room__heading">
               <h1 className="chat-room__title">{title}</h1>
+              {hasBanner && (
+                <RoomTopic
+                  roomId={room.id}
+                  topic={room.topic}
+                  canEdit={canEditTopic}
+                />
+              )}
               <span className="chat-room__meta">
                 {room.kind === "dm"
                   ? t("chat.directMessage", "Direct message")
@@ -853,6 +897,7 @@ export function RoomContent({
             )}
 
             <div className="chat-room__actions">
+              {isMember && !callOpen && <CallStartButton calls={calls} />}
               {isMember && !sessionOpen && <StudyStartMenu study={study} />}
               {room.kind === "page" && discussedPage && (
                 <Button
@@ -884,7 +929,11 @@ export function RoomContent({
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="chat-room__narrow-only"
+                      className={
+                        hasBanner
+                          ? "chat-room__action chat-room__action--icon"
+                          : "chat-room__narrow-only"
+                      }
                       aria-label={t("chat.roomActions", "Room actions")}
                     >
                       <Ellipsis className="tiptap-button-icon" />
@@ -893,9 +942,16 @@ export function RoomContent({
                   <DropdownMenuContent align="end">
                     <Card style={{ padding: 5, minWidth: 200 }}>
                       <CardItemGroup style={{ width: "100%" }}>
+                        {hasBanner && (
+                          <RoomWallpaperPicker
+                            value={wallpaper}
+                            onChange={setWallpaper}
+                          />
+                        )}
                         <DropdownMenuItem asChild>
                           <Button
                             variant="ghost"
+                            className="chat-room__menu-invite"
                             style={{
                               justifyContent: "flex-start",
                               width: "100%",
@@ -951,13 +1007,20 @@ export function RoomContent({
                 <span className="chat-room__wide-only chat-room__inline-actions">
                   <Button
                     variant="ghost"
+                    className="chat-room__action chat-room__action--invite"
                     tooltip={t("chat.invite", "Invite")}
                     onClick={() => setInviteOpen(true)}
                   >
                     <UserPlus className="tiptap-button-icon" />
+                    {hasBanner && (
+                      <span className="tiptap-button-text">
+                        {t("chat.invite", "Invite")}
+                      </span>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
+                    className="chat-room__inline-secondary"
                     tooltip={t("chat.leave", "Leave room")}
                     onClick={onLeave}
                   >
@@ -966,6 +1029,7 @@ export function RoomContent({
                   {canDeleteRoom && (
                     <Button
                       variant="ghost"
+                      className="chat-room__inline-secondary"
                       tooltip={t("chat.deleteRoom", "Delete room")}
                       disabled={deleteRoom.isPending}
                       onClick={() => setConfirmDelete(true)}
@@ -988,7 +1052,11 @@ export function RoomContent({
           showIdleStart={variant === "panel"}
         />
 
-        <div className="chat-room__list" ref={listRef} onScroll={onScroll}>
+        <div
+          className="chat-room__list scroll-fog-mask"
+          ref={setListEl}
+          onScroll={onScroll}
+        >
           <div ref={contentRef}>
             {items.length === 0 ? (
               <div className="chat-room__empty">{roomStart}</div>
@@ -1053,6 +1121,7 @@ export function RoomContent({
                       key={item.key}
                       msg={msg}
                       compact={item.compact}
+                      rows={hasBanner}
                       author={
                         msg.authorId ? peopleById.get(msg.authorId) : undefined
                       }
@@ -1108,6 +1177,13 @@ export function RoomContent({
         </div>
 
         <div className="chat-room__bottom">
+          <CallBar
+            calls={calls}
+            canPost={isMember}
+            canEnd={canEndCall}
+            peopleById={peopleById}
+            now={now}
+          />
           <div className="chat-room__typing" aria-live="polite">
             {typingNames.length > 0 && (
               <span className="chat-typing-dots" aria-hidden="true">
@@ -1793,6 +1869,7 @@ function personColor(name: string): string {
 function MessageRow({
   msg,
   compact,
+  rows,
   author,
   isMine,
   canInteract,
@@ -1820,6 +1897,8 @@ function MessageRow({
 }: {
   msg: ChatMessage;
   compact: boolean;
+  /** Left-aligned rows (name and time on a header line) instead of bubbles. */
+  rows: boolean;
   author: ChatPerson | undefined;
   isMine: boolean;
   canInteract: boolean;
@@ -1876,6 +1955,7 @@ function MessageRow({
       data-message-id={msg.id}
       className={[
         "chat-msg",
+        rows && "chat-msg--rows",
         compact && "chat-msg--compact",
         isMine && "chat-msg--mine",
         mentionsMe && "chat-msg--mentions-me",
@@ -1888,8 +1968,11 @@ function MessageRow({
       onMouseLeave={pickerOpen ? onClosePicker : undefined}
     >
       <div className="chat-msg__gutter">
-        {!compact && !isMine && (
+        {!compact && (!isMine || rows) && (
           <Avatar src={author?.avatarUrl ?? undefined} name={name} />
+        )}
+        {rows && compact && (
+          <span className="chat-msg__hover-time">{time}</span>
         )}
       </div>
       <div className="chat-msg__main">
@@ -1897,12 +1980,13 @@ function MessageRow({
             the text, and the time in its corner. */}
         {(deleted || msg.body.trim() || quote) && (
           <div className="chat-msg__bubble">
-            {!compact && !isMine && (
+            {!compact && (!isMine || rows) && (
               <span
                 className="chat-msg__author"
                 style={{ color: personColor(name) }}
               >
                 {name}
+                {rows && <span className="chat-msg__when">{time}</span>}
               </span>
             )}
             {quote &&
