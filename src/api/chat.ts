@@ -20,6 +20,7 @@ interface RoomRow {
   kind: ChatRoomKind;
   name: string | null;
   icon: string | null;
+  topic: string | null;
   workspace_id: string | null;
   teamspace_id: string | null;
   page_id: string | null;
@@ -46,6 +47,7 @@ const toRoom = (r: RoomRow): ChatRoom => ({
   kind: r.kind,
   name: r.name,
   icon: r.icon,
+  topic: r.topic ?? null,
   workspaceId: r.workspace_id,
   teamspaceId: r.teamspace_id,
   pageId: r.page_id ?? null,
@@ -83,7 +85,7 @@ export async function fetchChatRooms(): Promise<ChatRoom[]> {
   const { data, error } = await supabase
     .from("chat_rooms")
     .select(
-      "id, kind, name, icon, workspace_id, teamspace_id, page_id, visibility, created_by, created_at, last_message_at, chat_members(person_id, role, last_read_at)",
+      "id, kind, name, icon, topic, workspace_id, teamspace_id, page_id, visibility, created_by, created_at, last_message_at, chat_members(person_id, role, last_read_at)",
     )
     .order("last_message_at", { ascending: false, nullsFirst: false });
   fail(error);
@@ -198,6 +200,17 @@ export async function createChatRoom(args: {
   });
   fail(error);
   return data as string;
+}
+
+export async function setChatRoomTopic(
+  roomId: string,
+  topic: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_chat_room_topic", {
+    p_room: roomId,
+    p_topic: topic,
+  });
+  fail(error);
 }
 
 export type { InviteResult };

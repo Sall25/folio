@@ -2,6 +2,7 @@ import type { ID, Page, PageCover, PageSettings } from "src/types";
 import type { JSONContent } from "@tiptap/react";
 import { http, keysToCamel, keysToSnake } from "./client";
 import { supabase } from "./supabase-client";
+import { ensureSourcePersisted } from "../lib/draft-sources";
 
 // No workspace filter: pages_select RLS defines exactly the readable set —
 // your current workspace's pages (that you own or can read) plus pages of
@@ -75,8 +76,11 @@ export const patchPage = (id: ID, patch: Partial<Page>) =>
 export const deletePage = (id: ID) =>
   http<void>(`/pages/${id}`, { method: "DELETE" });
 
-export const createPage = (page: Page) =>
-  http<Page>("/pages", { method: "POST", body: JSON.stringify(page) });
+export const createPage = async (page: Page) => {
+  // A row of a database still held as a draft: the database is made first.
+  if (page.sourceId) await ensureSourcePersisted(page.sourceId);
+  return http<Page>("/pages", { method: "POST", body: JSON.stringify(page) });
+};
 
 /** Many pages in one request per `chunk` (an import's rows). `onProgress`
  *  gets the number created so far. */

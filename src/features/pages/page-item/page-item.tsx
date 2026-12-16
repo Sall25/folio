@@ -235,7 +235,7 @@ function PageItemView({
               onToggleExpand?.(page.id);
             }}
           >
-            <SbChevronRightIcon size={12} strokeWidth={2} />
+            <SbChevronRightIcon size={14} />
           </button>
 
           <span className="page-item-icon">

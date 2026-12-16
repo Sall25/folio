@@ -18,6 +18,7 @@ import {
   setCachedDeletedAt,
   type DeletedAtSnapshot,
 } from "src/lib/page-trash-cache";
+import { releaseTrashed } from "src/lib/pending-page-removals";
 import { useCurrentSpace } from "./use-current-space";
 import { useCurrentWorkspace } from "./use-workspaces";
 import { useCurrentPerson } from "./use-session";
@@ -106,7 +107,10 @@ export function restorePageMutationOptions(
     mutationFn: restorePageOnServer,
     onMutate: async (pageId: ID) => {
       await qc.cancelQueries({ queryKey: queryKeys.pages.all });
-      return { before: setCachedDeletedAt(qc, cachedSubtree(qc, pageId), null) };
+      const ids = cachedSubtree(qc, pageId);
+      // Taken out of the trash again: no longer held there.
+      releaseTrashed(ids);
+      return { before: setCachedDeletedAt(qc, ids, null) };
     },
     onError: (_error, _pageId, ctx?: { before: DeletedAtSnapshot }) => {
       if (ctx) restoreDeletedAt(qc, ctx.before);

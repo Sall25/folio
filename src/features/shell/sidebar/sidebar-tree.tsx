@@ -276,7 +276,7 @@ function SidebarTreeEmpty({ onNewPage }: { onNewPage?: () => void }) {
   return (
     <button type="button" className="sidebar-tree__add-row" onClick={onNewPage}>
       <span className="sidebar-tree__add-row-icon" aria-hidden>
-        <SbPlusIcon size={16} strokeWidth={1.7} />
+        <SbPlusIcon size={18} />
       </span>
       {t("sidebar.empty.add", "Add a page")}
     </button>
@@ -385,26 +385,26 @@ function TreeSection({
             <SectionMenuSeparator />
             {onRename && (
               <SectionMenuItem
-                icon={<Pencil size={14} />}
+                icon={<Pencil size={16} />}
                 label={t("actions.rename")}
                 onClick={() => onRename(category)}
               />
             )}
             <SectionMenuItem
-              icon={<EyeOff size={14} />}
+              icon={<EyeOff size={16} />}
               label={t("ui.hideSection")}
               onClick={() => onHide?.(category)}
             />
             <SectionMenuSeparator />
             <SectionMenuItem
-              icon={<Layout size={14} />}
+              icon={<Layout size={16} />}
               label={t("ui.customizeSidebar")}
               onClick={() => setCustomizeSidebarOpen?.(true)}
             />
             {onDelete && (
               <SectionMenuItem
                 danger
-                icon={<Trash2 size={14} />}
+                icon={<Trash2 size={16} />}
                 label={t("actions.delete")}
                 onClick={() => onDelete(category)}
               />

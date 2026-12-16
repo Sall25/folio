@@ -81,7 +81,10 @@ function createsPages(): { path: string; text: string }[] {
   return out;
 }
 
-describe("every way a page is made", () => {
+// Each test reads every source file, which takes a second on a quiet
+// machine and more than the default five when the whole suite runs at once
+// (the pre-commit hook), so it has longer.
+describe("every way a page is made", { timeout: 30_000 }, () => {
   it("finds the routes to the pages API", () => {
     // If this ever drops to nothing the scan has stopped working, and the
     // rest of this file would pass by saying nothing.

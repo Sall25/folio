@@ -1,19 +1,23 @@
 import type { DataSource, ID } from "src/types";
 import { http } from "./client";
+import { ensureSourcePersisted } from "../lib/draft-sources";
 
 export const fetchDataSources = () => http<DataSource[]>("/dataSources");
 
 export const fetchDataSource = (id: ID) =>
   http<DataSource>(`/dataSources/${id}`);
 
-export const patchDataSource = (
+export const patchDataSource = async (
   sourceId: ID,
   patch: Partial<Omit<DataSource, "id">>,
-) =>
-  http<DataSource>(`/dataSources/${sourceId}`, {
+) => {
+  // A source still held as a draft is created first.
+  await ensureSourcePersisted(sourceId);
+  return http<DataSource>(`/dataSources/${sourceId}`, {
     method: "PATCH",
     body: JSON.stringify({ ...patch }),
   });
+};
 
 export const deleteDataSource = (sourceId: ID) =>
   http<void>(`/dataSources/${sourceId}`, { method: "DELETE" });

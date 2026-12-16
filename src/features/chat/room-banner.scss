@@ -1,0 +1,295 @@
+// The wider column a banner room uses (a plain room's is 860px, see
+// chat-room.scss): the conversation, the header and the composer share it.
+$banner-col: 1080px;
+
+// A room's header, as a banner: the icon tile, title and topic on the page's
+// own background, in the same wide column as the conversation.
+.chat-room-shell.has-banner {
+  .chat-room__header,
+  .chat-room__bottom,
+  .chat-room__list > div,
+  .chat-room > .study-idle {
+    max-width: $banner-col;
+  }
+
+  .chat-room > .study-bar {
+    max-width: $banner-col - 48px;
+  }
+
+  .chat-room__header {
+    gap: 14px;
+    padding-top: 22px;
+    padding-bottom: 16px;
+    border-bottom: none;
+  }
+
+  .chat-room__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    color: var(--sidebar-accent, var(--tt-brand-color-500));
+    background: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 16%,
+      transparent
+    );
+    border: 0.5px solid
+      color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 32%,
+        transparent
+      );
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  .chat-room__title {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+
+  .chat-room__meta {
+    margin-top: 1px;
+  }
+}
+
+.room-topic {
+  display: block;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--tt-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-editable {
+    cursor: text;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
+  }
+
+  &.is-empty {
+    opacity: 0.7;
+  }
+
+  &__input {
+    width: 100%;
+    max-width: 480px;
+    margin-top: 2px;
+  }
+}
+
+// ── Messages as rows (banner rooms) ─────────────────────────────────────
+// Left-aligned, no bubbles: avatar, then name and time on one line, then the
+// text. A run from the same person stays tight and shows its time on hover.
+// Yours reads the same as everyone's.
+.chat-room-shell.has-banner .chat-msg--rows {
+  flex-direction: row;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
+
+  // A run from one person: the next message sits close under the last.
+  &.chat-msg--compact {
+    margin-top: 1px;
+  }
+
+  // Barely there until you point at it.
+  &:hover {
+    border-color: var(--tt-border-color);
+    background: color-mix(in srgb, var(--tt-text-primary) 3%, transparent);
+  }
+
+  .chat-msg__gutter {
+    display: flex;
+    width: 36px;
+    position: relative;
+    justify-content: flex-start;
+  }
+
+  .chat-msg__hover-time {
+    display: none;
+    padding-top: 3px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--tt-text-primary) 45%, transparent);
+  }
+
+  &:hover .chat-msg__hover-time {
+    display: block;
+  }
+
+  .chat-msg__main {
+    flex: 1;
+    max-width: none;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .chat-msg__bubble {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .chat-msg__author {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 1px;
+    font-size: 14px;
+  }
+
+  .chat-msg__when {
+    font-size: 11.5px;
+    font-weight: 450;
+    color: color-mix(in srgb, var(--tt-text-primary) 45%, transparent);
+  }
+
+  // The time moved to the header line (or the gutter on a run).
+  .chat-msg__body .chat-msg__stamp,
+  .chat-msg__stamp--alone {
+    display: none;
+  }
+
+  .chat-reactions {
+    margin-top: 2px;
+    padding: 0;
+  }
+
+  .chat-msg__bar,
+  .chat-emoji-pop {
+    left: auto;
+    right: 10px;
+  }
+
+  &.chat-msg--mentions-me {
+    background: color-mix(in srgb, #f5a623 8%, transparent);
+    border-color: color-mix(in srgb, #f5a623 30%, transparent);
+    box-shadow: inset 2px 0 0 #f5a623;
+
+    .chat-msg__bubble {
+      box-shadow: none;
+    }
+  }
+}
+
+// The app's top bar over a banner room: no bar of its own. It keeps the
+// controls (open the sidebar, invitations) but no strip of its own over
+// the room.
+.simple-editor-wrapper:has(.chat-room-shell.has-banner:not(.is-overlay))
+  .tiptap-toolbar[data-variant="fixed"] {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+// ── The room's actions ──────────────────────────────────────────────────
+// Start a call and Start a study session are the same kind of button, side by
+// side. Invite is the one accented action. Leave and Delete are not out in
+// the open: they sit in the ⋯ menu.
+.chat-room-shell.has-banner .chat-room__header {
+  .chat-room__actions {
+    gap: 8px;
+  }
+
+  .chat-room__action,
+  .study-start__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--tt-border-color);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--tt-text-primary);
+
+    .tiptap-button-icon {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    .tiptap-button-text {
+      margin: 0;
+      padding: 0;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+    }
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tt-text-primary) 9%, transparent);
+      color: var(--tt-text-primary);
+    }
+  }
+
+  .study-start__trigger svg {
+    color: var(--tt-text-secondary);
+  }
+
+  .chat-room__action--icon {
+    padding: 0;
+  }
+
+  .chat-room__action--invite {
+    border-color: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 40%,
+      transparent
+    );
+    background: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 14%,
+      transparent
+    );
+
+    &:hover:not(:disabled) {
+      background: color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 22%,
+        transparent
+      );
+    }
+  }
+
+  .chat-room__inline-secondary {
+    display: none;
+  }
+}
+
+// Invite has its own button here; the menu only repeats it on a phone.
+.chat-room-shell.has-banner .chat-room__menu-invite {
+  display: none;
+
+  @media (max-width: 600px) {
+    display: inline-flex;
+  }
+}

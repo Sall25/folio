@@ -210,7 +210,27 @@
     "mentionedYou": "On t'a mentionné",
     "privatePage": "Page privée",
     "someone": "quelqu'un",
-    "inviteSkipped": "{{names}} n'ont pas pu être ajoutés : ils ne font pas partie de l'espace d'équipe de ce salon."
+    "inviteSkipped": "{{names}} n'ont pas pu être ajoutés : ils ne font pas partie de l'espace d'équipe de ce salon.",
+    "topicPlaceholder": "À quoi sert ce salon ?",
+    "topicAdd": "Ajouter un sujet",
+    "topicEdit": "Modifier le sujet",
+    "wallpaper": {
+      "title": "Arrière-plan",
+      "names": {
+        "none": "Par défaut",
+        "slate": "Ardoise",
+        "sage": "Sauge",
+        "sand": "Sable",
+        "rose": "Rose",
+        "sky": "Ciel",
+        "dusk": "Crépuscule",
+        "dawn": "Aube",
+        "ocean": "Océan",
+        "dots": "Points",
+        "grid": "Quadrillage",
+        "lines": "Lignes"
+      }
+    }
   },
   "comments": {
     "onProperty": "sur {{name}}",
@@ -820,6 +840,7 @@
     "light": "Léger",
     "regular": "Normal",
     "bold": "Gras",
+    "duotone": "Bichrome",
     "filled": "Plein",
     "outlinedFill": "Contour",
     "defaultStyle": "Style par défaut",
@@ -2873,5 +2894,24 @@
   "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici.",
   "backlinks.count_one": "{{count}} rétrolien",
   "backlinks.count_other": "{{count}} rétroliens",
-  "backlinks.title": "Liée à cette page"
+  "backlinks.title": "Liée à cette page",
+  "call": {
+    "start": "Démarrer un appel",
+    "started": "Un appel est en cours",
+    "provider": "Jitsi Meet",
+    "justNow": "à l’instant",
+    "minutesAgo_one": "il y a {{count}} min",
+    "minutesAgo_other": "il y a {{count}} min",
+    "joined_one": "{{count}} a rejoint",
+    "joined_other": "{{count}} ont rejoint",
+    "join": "Rejoindre l’appel",
+    "copy": "Copier le lien",
+    "end": "Terminer la carte",
+    "endHint": "La réunion reste ouverte jusqu’à ce que tout le monde parte.",
+    "live": "Un appel est en cours",
+    "titleOf": "Appel de {{name}}",
+    "joinHint": "S’ouvre dans votre navigateur. Partagez votre écran depuis la barre d’outils de la réunion.",
+    "more": "Options de l’appel",
+    "copied": "Copié"
+  }
 }

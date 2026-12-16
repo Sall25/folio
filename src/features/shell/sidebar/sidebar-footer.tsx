@@ -24,7 +24,7 @@ export const SidebarFooter = memo(() => {
         aria-label={t("sidebar.settings", "Settings")}
         onClick={() => settings?.openTo("my-settings")}
       >
-        <Settings size={18} className="tiptap-button-icon" />
+        <Settings size={20} className="tiptap-button-icon" />
       </Button>
     </div>
   );

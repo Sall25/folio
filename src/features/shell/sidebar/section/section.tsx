@@ -138,7 +138,7 @@ export function SectionMenuItem({
       {selected && (
         <Check
           className="tiptap-button-icon-sub"
-          size={14} /*className="sidebar-section-menu__check"*/
+          size={16} /*className="sidebar-section-menu__check"*/
         />
       )}
     </Button>
@@ -268,9 +268,9 @@ export function Section({
             }}
           >
             {isCollapsed ? (
-              <TbChevronRight size={12} strokeWidth={2} />
+              <TbChevronRight size={14} />
             ) : (
-              <TbChevronDown size={12} strokeWidth={2} />
+              <TbChevronDown size={14} />
             )}
           </span>
         )}

@@ -1,4 +1,5 @@
 import { lookupIcon } from "src/components/icons/icon-lookup";
+import { splitIconName } from "src/components/icons/icon-style";
 import { LUCIDE_ICON_NAMES } from "./data/lucide-icon-names";
 
 // Page icons, property icons and the icon picker draw Lucide icons. A
@@ -197,10 +198,15 @@ const FROM_MATERIAL: Record<string, string> = {
 
 const FALLBACK = "file-text";
 
-/** The Lucide icon a stored name draws. Shared by DynamicIcon and the
- *  browser-tab favicon so both show the same icon. */
+/** The icon a stored name draws. Shared by DynamicIcon and the
+ *  browser-tab favicon so both show the same icon.
+ *
+ *  A name with a look ("bell;look:duotone") is a Phosphor icon: it is passed
+ *  on as it is, for icon-by-name.tsx to draw once Phosphor's catalog is in. */
 export function resolveIconName(stored?: string): string {
   if (!stored) return FALLBACK;
+  const { glyph, override } = splitIconName(stored);
+  if (override.look) return `${glyph};look:${override.look}`;
   // The look a Material name could carry ("description;fill:0") is dropped
   // by lookupIcon, which also accepts either spelling of a Lucide name.
   const name = stored.split(";")[0];

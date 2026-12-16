@@ -34,9 +34,6 @@
   --sb-count-bg: rgba(55, 53, 47, 0.08);
   --sb-count-color: #6f6c66;
   --sb-divider: rgba(55, 53, 47, 0.08);
-  // The open tab's raised segment (sidebar-nav.scss).
-  --sb-tab-on-bg: #fff;
-  --sb-tab-on-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .dark {
@@ -62,8 +59,6 @@
   --sb-count-bg: rgba(255, 255, 255, 0.08);
   --sb-count-color: #a9a7a2;
   --sb-divider: rgba(255, 255, 255, 0.07);
-  --sb-tab-on-bg: rgba(57, 57, 57, 0.537);
-  --sb-tab-on-shadow: none;
 }
 
 // Touch targets: taller rows on phones and tablets.
@@ -359,6 +354,14 @@
   line-height: 1;
   font-size: 14px;
   opacity: 0.85;
+
+  // Phosphor draws inside three quarters of its box, Lucide inside five
+  // sixths, so a Phosphor page icon in the same box reads smaller. Scaled up
+  // a little, whatever the box (a sidebar row's 20px, a mention's 18px), it
+  // sits close to the Lucide one it replaces.
+  .phosphor-icon {
+    transform: scale(1.12);
+  }
 }
 
 .page-options-btn {

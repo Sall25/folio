@@ -9,6 +9,7 @@ import {
   PLAN_NAMESPACES,
 } from "../lib/apply-delete-plan";
 import { executeDeletePlan } from "../lib/execute-delete-plan";
+import { holdDeleted, releaseDeleted } from "../lib/pending-page-removals";
 import { fetchPages } from "../api/pages";
 import { fetchThreadsByPage } from "../api/threads";
 import { fetchVersionsByPage } from "../api/versions";
@@ -71,16 +72,26 @@ export function useDeletePage() {
       );
 
       applyPlanOptimistic(qc, plan);
+      // A refetch before the server has deleted them must not bring them back.
+      holdDeleted(plan.pageIds);
       return { snap, plan };
     },
     onSuccess: (_d, _v, ctx) => {
       if (ctx) removeDeletedDetails(qc, ctx.plan);
     },
     onError: (_e, _v, ctx) => {
-      if (ctx) rollbackPlan(qc, ctx.snap);
+      if (ctx) {
+        releaseDeleted(ctx.plan.pageIds);
+        rollbackPlan(qc, ctx.snap);
+      }
     },
-    onSettled: () => {
-      PLAN_NAMESPACES.forEach((qk) => qc.invalidateQueries({ queryKey: qk }));
+    onSettled: (_d, _e, _v, ctx) => {
+      // Let go once the lists have been refetched from the server.
+      void Promise.all(
+        PLAN_NAMESPACES.map((qk) => qc.invalidateQueries({ queryKey: qk })),
+      ).finally(() => {
+        if (ctx) releaseDeleted(ctx.plan.pageIds);
+      });
     },
   });
 }

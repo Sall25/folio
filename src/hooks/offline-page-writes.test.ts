@@ -354,10 +354,34 @@ describe("the trash", () => {
     );
   });
 
+  it("a refetch while it's on its way doesn't bring the page back", async () => {
+    const { applyPendingRemovals } =
+      await import("src/lib/pending-page-removals");
+    const stale = [page("a"), page("b")]; // the server, before it hears
+    const gone = (list: Page[]) =>
+      applyPendingRemovals(list)
+        .filter((p) => p.deletedAt != null)
+        .map((p) => p.id);
+
+    goOffline();
+    const done = trashPage("a");
+    await settle();
+    expect(gone(stale)).toEqual(["a"]);
+
+    goOnline();
+    await done;
+    await settle();
+    expect(gone(stale)).toEqual([]); // the server has it: nothing held
+  });
+
   it("a failed trash puts the pages back", async () => {
     server.pages.delete("b"); // the server no longer has it
     await expect(trashPage("b")).rejects.toThrow();
     expect(trashed()).toEqual([]);
+    const { applyPendingRemovals } =
+      await import("src/lib/pending-page-removals");
+    const list = [page("b")];
+    expect(applyPendingRemovals(list)).toEqual(list); // nothing held
   });
 });
 
