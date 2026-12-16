@@ -34,12 +34,6 @@
   --sb-count-bg: rgba(55, 53, 47, 0.08);
   --sb-count-color: #6f6c66;
   --sb-divider: rgba(55, 53, 47, 0.08);
-  // The open tab's raised segment (sidebar-nav.scss).
-  // The sidebar, with a wash of the accent over it (sidebar-nav.scss), so the
-  // open tab belongs to the icon and label it holds instead of floating on white.
-  --sb-tab-on-bg: var(--sidebar-bg-color);
-  --sb-tab-on-wash: 15%;
-  --sb-tab-on-shadow: none;
 }
 
 .dark {
@@ -65,9 +59,6 @@
   --sb-count-bg: rgba(255, 255, 255, 0.08);
   --sb-count-color: #a9a7a2;
   --sb-divider: rgba(255, 255, 255, 0.07);
-  --sb-tab-on-bg: rgba(57, 57, 57, 0.537);
-  --sb-tab-on-wash: 0%;
-  --sb-tab-on-shadow: none;
 }
 
 // Touch targets: taller rows on phones and tablets.

@@ -148,24 +148,17 @@
 
   &[data-active-state="on"]:not([disabled]) {
     flex-grow: 1.7;
-    background: color-mix(
-      in srgb,
-      var(--accent, var(--sidebar-accent)) var(--sb-tab-on-wash),
-      var(--sb-tab-on-bg)
-    );
-    box-shadow: var(--sb-tab-on-shadow);
+    // The Button primitive's own active background, so the open tab is the
+    // same selected state as every other button.
+    background: var(--tt-button-active-bg-color);
     color: var(--sb-active-color);
 
     &:hover {
-      background: color-mix(
-        in srgb,
-        var(--accent, var(--sidebar-accent)) var(--sb-tab-on-wash),
-        var(--sb-tab-on-bg)
-      );
+      background: var(--tt-button-active-hover-bg-color);
     }
 
     .tiptap-button-icon {
-      color: var(--accent, var(--sidebar-accent));
+      color: var(--tt-text-primary);
     }
   }
 }
