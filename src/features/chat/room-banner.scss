@@ -1,3 +1,7 @@
+// The wider column a banner room uses (a plain room's is 860px, see
+// chat-room.scss): the conversation, the header and the composer share it.
+$banner-col: 1080px;
+
 // A room's header, as a banner: the room's colour washes from the top and
 // fades into the page, so the header and the conversation read as one place.
 .chat-room-shell.has-banner {
@@ -20,6 +24,26 @@
       ),
       transparent 72%
     );
+
+  .chat-room__header,
+  .chat-room__bottom,
+  .chat-room__list > div,
+  .chat-room > .study-idle {
+    max-width: $banner-col;
+  }
+
+  .chat-room > .study-bar {
+    max-width: $banner-col - 48px;
+  }
+
+  // The side view (a block's thread) lets the room's colour show through
+  // beside a wide screen; on a narrow one it covers the room, so it stays solid.
+  @media (min-width: 901px) {
+    .bt-panel {
+      background: color-mix(in srgb, var(--tt-bg-color) 62%, transparent);
+      backdrop-filter: blur(12px);
+    }
+  }
 
   .chat-room__header {
     gap: 14px;
