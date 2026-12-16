@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { DatabaseView, FormAudience, FormView, Group } from "src/types";
 import { useGroups } from "src/hooks/use-groups";
+import { useCurrentPerson } from "src/hooks/use-session";
+import { safeRedirect } from "../../forms/form-logic";
 import type { UseDatabaseReturn } from "../../hooks";
 import { MenuRow } from "../../components/menu-row";
 import "./form-settings.scss";
@@ -19,10 +21,13 @@ export function FormSettings({
   view,
   db,
   section,
+  bare,
 }: {
   view: FormView;
   db: UseDatabaseReturn;
   section?: "who" | "answers";
+  /** Without the section's own title (a panel that already has one). */
+  bare?: boolean;
 }) {
   const { t } = useTranslation();
   const groups = (useGroups().data ?? []) as Group[];
@@ -30,14 +35,21 @@ export function FormSettings({
     db.updateView(view.id, next as Partial<DatabaseView>);
   const setAudience = (audience: FormAudience) => patch({ audience });
   const picked = view.audience?.kind === "groups" ? view.audience.groupIds : [];
+  const { person } = useCurrentPerson();
+  const confirmation = view.confirmation ?? {};
+  const setConfirmation = (next: Partial<typeof confirmation>) =>
+    patch({ confirmation: { ...confirmation, ...next } });
+  const notified = !!person && (view.notify ?? []).includes(person.id);
 
   return (
     <div className="form-settings">
       {section !== "answers" && (
         <>
-          <span className="form-settings__title">
-            {t("database.form.whoCanAnswer")}
-          </span>
+          {!bare && (
+            <span className="form-settings__title">
+              {t("database.form.whoCanAnswer")}
+            </span>
+          )}
           <MenuRow
             label={t("database.form.everyoneInWorkspace")}
             selected={!view.audience || view.audience.kind === "workspace"}
@@ -129,6 +141,60 @@ export function FormSettings({
           <span className="form-settings__note">
             {t("database.form.privacyNote")}
           </span>
+
+          <span className="form-settings__title">
+            {t("database.form.afterTitle")}
+          </span>
+          <MenuRow
+            label={t("database.form.allowAnother")}
+            toggle
+            checked={!!confirmation.allowAnother}
+            onToggle={() =>
+              setConfirmation({ allowAnother: !confirmation.allowAnother })
+            }
+          />
+          <label className="form-settings__block">
+            <span>{t("database.form.redirectTo")}</span>
+            <input
+              key={`redirect-${view.id}`}
+              className="form-settings__input"
+              type="url"
+              inputMode="url"
+              defaultValue={confirmation.redirectUrl ?? ""}
+              placeholder="https://"
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                // Only an http or https address is kept.
+                const next = v === "" ? undefined : (safeRedirect(v) ?? undefined);
+                if (next !== confirmation.redirectUrl)
+                  setConfirmation({ redirectUrl: next });
+                if (v !== "" && !next) e.target.value = "";
+              }}
+            />
+          </label>
+
+          {person && (
+            <>
+              <span className="form-settings__title">
+                {t("database.form.notifyTitle")}
+              </span>
+              <MenuRow
+                label={t("database.form.notifyMe")}
+                toggle
+                checked={notified}
+                onToggle={() =>
+                  patch({
+                    notify: notified
+                      ? (view.notify ?? []).filter((id) => id !== person.id)
+                      : [...(view.notify ?? []), person.id],
+                  })
+                }
+              />
+              <span className="form-settings__note">
+                {t("database.form.notifyNote")}
+              </span>
+            </>
+          )}
         </>
       )}
     </div>

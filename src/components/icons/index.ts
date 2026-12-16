@@ -127,6 +127,8 @@ export {
 } from "./phosphor";
 
 export {
+  Asterisk,
+  AlignLeft,
   Minimize2,
   Share2,
   ListTree,

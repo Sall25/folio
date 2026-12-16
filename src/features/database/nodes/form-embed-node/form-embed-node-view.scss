@@ -1,0 +1,35 @@
+// A form on a page: the fill page, in the page's own column.
+.form-embed {
+  margin: 8px 0;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 12px;
+  overflow: hidden;
+
+  // The fill page covers the window on its own; here it's a block.
+  .form-page {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    overflow: visible;
+    background: transparent;
+    padding: 0 0 32px;
+    // The page's editor sets its own text: pre-wrap keeps the markup's
+    // line breaks and spaces (stretching every row), and its size and
+    // spacing aren't the form's.
+    white-space: normal;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+}
+
+// The list of forms to choose from.
+.form-embed__pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+}

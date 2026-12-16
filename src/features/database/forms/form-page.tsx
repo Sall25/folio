@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ID } from "src/types";
 import {
+  formPath,
   getForm,
   rememberPendingForm,
   submitFormResponse,
@@ -12,7 +13,21 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 import { FormQuestionInput } from "./form-question-input";
 import { FormDescription } from "./form-description";
 import { hasDescription } from "./form-description-doc";
-import { isQuestionShown, missingAnswers, shownAnswers } from "./form-logic";
+import {
+  choiceHint,
+  choiceLimit,
+  hasCover,
+  hasIcon,
+  isAnswerableProperty,
+  isQuestionShown,
+  missingAnswers,
+  overLimitAnswers,
+  prefillFromQuery,
+  safeRedirect,
+  shownAnswers,
+  submitColorValue,
+} from "./form-logic";
+import { FormCoverBand, FormIcon } from "./form-cover";
 import "./form.scss";
 
 /** The source and view ids in /form/<sourceId>/<viewId>. */
@@ -33,7 +48,14 @@ export function FormPage({
   sourceId,
   viewId,
   onClose,
-}: { sourceId?: ID; viewId?: ID; onClose?: () => void } = {}) {
+  inline,
+}: {
+  sourceId?: ID;
+  viewId?: ID;
+  onClose?: () => void;
+  /** Filled in on a page (a pasted form link), not in a window of its own. */
+  inline?: boolean;
+} = {}) {
   const { t } = useTranslation();
   // Plain location: this page also opens outside the app's router, for
   // people who aren't signed in (App.tsx).
@@ -41,7 +63,7 @@ export function FormPage({
     sourceId && viewId
       ? { sourceId, viewId }
       : idsFromPath(window.location.pathname);
-  const embedded = !!onClose;
+  const embedded = !!onClose || !!inline;
   const leave = () => (onClose ? onClose() : window.location.assign("/"));
   const leaveLabel = embedded
     ? t("database.form.close")
@@ -70,7 +92,8 @@ export function FormPage({
     gcTime: 0,
   });
 
-  const [answers, setAnswers] = useState<Record<ID, unknown>>({});
+  // What the person typed, over what the address filled in (?Name=Maya).
+  const [typed, setTyped] = useState<Record<ID, unknown>>({});
   const [missing, setMissing] = useState<ID[]>([]);
   const [rowId, setRowId] = useState<ID | null>(null);
 
@@ -78,11 +101,33 @@ export function FormPage({
   const needsSignIn = !!raw && "needsSignIn" in raw;
   const data = raw && !needsSignIn ? (raw as FormPayload) : null;
   const questions = useMemo(() => data?.view.questions ?? [], [data]);
-  const properties = useMemo(() => data?.properties ?? [], [data]);
+  // Relation questions list pages of another database, so they're only
+  // asked of signed-in people.
+  const properties = useMemo(
+    () =>
+      (data?.properties ?? []).filter(
+        (p) => !data?.anonymous || p.config.type !== "relation",
+      ),
+    [data],
+  );
   const byId = useMemo(
     () => new Map(properties.map((p) => [p.id, p])),
     [properties],
   );
+
+  // The preview inside the app isn't opened from an address with answers.
+  const prefilled = useMemo(
+    () =>
+      embedded
+        ? {}
+        : prefillFromQuery(window.location.search, questions, properties),
+    [embedded, questions, properties],
+  );
+  const answers = useMemo(
+    () => ({ ...prefilled, ...typed }),
+    [prefilled, typed],
+  );
+  const redirectTo = safeRedirect(data?.view.confirmation?.redirectUrl);
 
   const submit = useMutation({
     mutationFn: () =>
@@ -91,17 +136,27 @@ export function FormPage({
         ids!.viewId,
         shownAnswers(questions, answers),
       ),
-    onSuccess: (id) => setRowId(id),
+    onSuccess: (id) => {
+      setRowId(id);
+      // Away after a moment: long enough to read the thank-you.
+      if (redirectTo && !embedded)
+        setTimeout(() => window.location.assign(redirectTo), 2500);
+    },
   });
 
   const setAnswer = (propertyId: ID, value: unknown) => {
-    setAnswers((a) => ({ ...a, [propertyId]: value }));
+    setTyped((a) => ({ ...a, [propertyId]: value }));
     setMissing((m) => m.filter((id) => id !== propertyId));
   };
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const gaps = missingAnswers(questions, properties, answers);
+    const gaps = [
+      ...new Set([
+        ...missingAnswers(questions, properties, answers),
+        ...overLimitAnswers(questions, properties, answers),
+      ]),
+    ];
     setMissing(gaps);
     if (gaps.length) {
       document
@@ -127,9 +182,11 @@ export function FormPage({
                 {t("database.form.seeAnswer")}
               </Button>
             )}
-            <Button variant="ghost" onClick={leave}>
-              {leaveLabel}
-            </Button>
+            {!inline && (
+              <Button variant="ghost" onClick={leave}>
+                {leaveLabel}
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -167,9 +224,11 @@ export function FormPage({
               <Button variant="primary" onClick={() => void form.refetch()}>
                 {t("database.form.retry")}
               </Button>
-              <Button variant="ghost" onClick={leave}>
-                {leaveLabel}
-              </Button>
+              {!inline && (
+                <Button variant="ghost" onClick={leave}>
+                  {leaveLabel}
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -189,7 +248,11 @@ export function FormPage({
             <Button
               variant="primary"
               onClick={() => {
-                rememberPendingForm(window.location.pathname);
+                rememberPendingForm(
+                  ids
+                    ? formPath(ids.sourceId, ids.viewId)
+                    : window.location.pathname,
+                );
                 window.location.assign("/signin");
               }}
             >
@@ -201,11 +264,68 @@ export function FormPage({
     );
   if (!data)
     return state(t("database.form.notFound"), t("database.form.notFoundHint"));
-  if (rowId)
-    return state(
-      t("database.form.thanks"),
-      data.anonymous ? undefined : t("database.form.thanksHint"),
+  if (rowId) {
+    const confirmation = data.view.confirmation;
+    // Another answer only where the server will take one.
+    const canAnswerAgain =
+      !!confirmation?.allowAnother &&
+      (data.anonymous || !data.view.onePerPerson);
+    return (
+      <div className="form-page">
+        <div className="form-page__column">
+          <div className="form-page__card form-page__state">
+            <h1 className="form-page__title">
+              {confirmation?.title?.trim() || t("database.form.thanks")}
+            </h1>
+            {confirmation?.message?.trim() ? (
+              <p className="form-page__description">
+                {confirmation.message.trim()}
+              </p>
+            ) : (
+              !data.anonymous && (
+                <p className="form-page__description">
+                  {t("database.form.thanksHint")}
+                </p>
+              )
+            )}
+            {redirectTo && (
+              <p className="form-page__description">
+                {t("database.form.redirecting")}
+              </p>
+            )}
+            <div className="form-page__actions">
+              {canAnswerAgain && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setTyped({});
+                    setMissing([]);
+                    setRowId(null);
+                    submit.reset();
+                  }}
+                >
+                  {t("database.form.submitAnother")}
+                </Button>
+              )}
+              {!data.anonymous && (
+                <Button
+                  variant={canAnswerAgain ? "ghost" : "primary"}
+                  onClick={() => window.location.assign(`/page/${rowId}`)}
+                >
+                  {t("database.form.seeAnswer")}
+                </Button>
+              )}
+              {!inline && (
+                <Button variant="ghost" onClick={leave}>
+                  {leaveLabel}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     );
+  }
 
   const preview = !data.canAnswer && data.canEdit;
   if (data.closed && !preview)
@@ -217,11 +337,15 @@ export function FormPage({
     );
 
   const title = data.view.formTitle || data.databaseTitle;
+  const submitColor = submitColorValue(data.view.submit?.color);
 
   return (
-    <div className="form-page">
-      <form className="form-page__column" onSubmit={onSubmit} noValidate>
-        {!embedded && (
+    <div
+      className="form-page"
+      data-cover={hasCover(data.view.cover) ? "" : undefined}
+    >
+      {!embedded && (
+        <div className="form-page__top">
           <button
             type="button"
             className="form-page__back"
@@ -233,8 +357,16 @@ export function FormPage({
           >
             ← {t("database.form.back")}
           </button>
-        )}
+        </div>
+      )}
+      <FormCoverBand cover={data.view.cover} />
+      <form className="form-page__column" onSubmit={onSubmit} noValidate>
         <div className="form-page__card form-page__head">
+          {hasIcon(data.view.cover) && (
+            <div className="form-page__icon">
+              <FormIcon cover={data.view.cover} size={72} />
+            </div>
+          )}
           {data.view.closesAt != null && (
             <span className="form-page__eyebrow">
               {t("database.form.closesOn", {
@@ -266,10 +398,15 @@ export function FormPage({
 
         {questions.map((q) => {
           const property = byId.get(q.propertyId);
-          if (!property) return null;
+          if (!property || !isAnswerableProperty(property)) return null;
           if (!isQuestionShown(q, questions, answers)) return null;
           const inputId = `form-q-${q.propertyId}`;
           const isMissing = missing.includes(q.propertyId);
+          const hint = choiceHint(q, property);
+          const limit = choiceLimit(q, property);
+          const picked = answers[q.propertyId];
+          const overLimit =
+            limit != null && Array.isArray(picked) && picked.length > limit;
           return (
             <div
               key={q.propertyId}
@@ -287,15 +424,27 @@ export function FormPage({
               {q.description && (
                 <p className="form-page__help">{q.description}</p>
               )}
+              {hint && (
+                <p className="form-page__help">
+                  {t(`database.form.${hint.key}`, { count: hint.count })}
+                </p>
+              )}
               <FormQuestionInput
                 property={property}
                 value={answers[q.propertyId]}
                 onChange={(v) => setAnswer(q.propertyId, v)}
                 inputId={inputId}
+                maxChoices={limit}
+                long={q.long}
+                form={ids}
               />
               {isMissing && (
                 <span className="form-page__error" role="alert">
-                  {t("database.form.missing")}
+                  {overLimit
+                    ? t("database.form.tooMany", {
+                        count: limit ?? 0,
+                      })
+                    : t("database.form.missing")}
                 </span>
               )}
             </div>
@@ -316,10 +465,15 @@ export function FormPage({
             variant="primary"
             className="form-page__submit"
             disabled={preview || submit.isPending}
+            style={
+              submitColor
+                ? { background: submitColor, borderColor: submitColor }
+                : undefined
+            }
           >
             {submit.isPending
               ? t("database.form.sending")
-              : t("database.form.submit")}
+              : data.view.submit?.label?.trim() || t("database.form.submit")}
           </Button>
         </div>
       </form>

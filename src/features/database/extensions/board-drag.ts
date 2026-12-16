@@ -40,6 +40,7 @@ declare module "@tiptap/core" {
 }
 
 const boardDragKey = new PluginKey("boardDrag");
+let lastLine = 0;
 
 export const BoardDrag = Extension.create<unknown, DragStorage>({
   name: "boardDrag",
@@ -250,6 +251,12 @@ export const BoardDrag = Extension.create<unknown, DragStorage>({
             },
             dragover(_view, event) {
               event.preventDefault();
+
+              // The line is worked out from every row's box: not on each of
+              // the browser's dozens of events a second.
+              const now = performance.now();
+              if (now - lastLine < 40) return true;
+              lastLine = now;
 
               // While a row is dragged over a table / list, draw the line
               // where it will land (the same calculation as the drop).

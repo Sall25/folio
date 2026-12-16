@@ -77,18 +77,25 @@ const NODE_LABELS: Record<string, string> = {
 // everything is put back right after.
 const HEAVY_BLOCK = 300; // elements
 
-function lightenDragImage(editor: Editor, pos: number) {
+//
+// A row always gets one: the library inlines every computed style (about
+// 350 per element) of what it copies, which for a row of cells and chips is
+// long enough to delay the drag by a noticeable moment.
+function lightenDragImage(editor: Editor, pos: number, always = false) {
   const view = editor.view;
   const dom = view.nodeDOM(pos);
   if (
     !(dom instanceof HTMLElement) ||
-    dom.getElementsByTagName("*").length < HEAVY_BLOCK
+    (!always && dom.getElementsByTagName("*").length < HEAVY_BLOCK)
   )
     return;
 
   const node = editor.state.doc.nodeAt(pos);
+  // What the stand-in says: a database's title, a row's first words, else
+  // the kind of block.
   const name =
     (node?.attrs.title as string | undefined)?.trim() ||
+    (always ? (dom.textContent ?? "").trim().slice(0, 40) : "") ||
     NODE_LABELS[node?.type.name ?? ""] ||
     "Block";
 
@@ -653,7 +660,11 @@ export function DragHandle({ editor }: { editor: Editor | null }) {
       }}
       onElementDragStart={() => {
         isDraggingRef.current = true;
-        lightenDragImage(editor, posRef.current);
+        lightenDragImage(
+          editor,
+          posRef.current,
+          targetRef.current === "Record",
+        );
         stopAutoscrollRef.current?.();
         stopAutoscrollRef.current = startDragAutoscroll(editor);
 

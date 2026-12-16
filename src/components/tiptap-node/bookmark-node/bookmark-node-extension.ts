@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import { parseFormUrl } from "src/features/database/forms/form-url";
 import { BookmarkNodeView } from "./bookmark-node-view";
 
 export interface BookmarkAttrs {
@@ -62,7 +63,14 @@ export const BookmarkNode = Node.create({
         // Only a pasted link on its own: a link inside pasted text stays a
         // link in the text instead of splitting it with a bookmark.
         find: /^https?:\/\/[^\s]+$/g,
-        handler: ({ match, chain }) => {
+        handler: ({ match, chain, state }) => {
+          // A link to one of this app's forms becomes the form itself,
+          // where the page can hold one.
+          const form = parseFormUrl(match[0]);
+          if (form && state.schema.nodes.formEmbed) {
+            chain().insertFormEmbed(form.sourceId, form.viewId).run();
+            return;
+          }
           chain().insertBookmark(match[0]).run();
         },
       },

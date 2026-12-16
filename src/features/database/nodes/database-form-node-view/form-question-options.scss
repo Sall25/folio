@@ -1,0 +1,130 @@
+// The "Question options" panel beside a question card.
+.db-form-opts {
+  width: 260px;
+  padding: 8px;
+  box-shadow: var(--tt-shadow-elevated-md);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 6px;
+  }
+
+  &__title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+  }
+
+  &__close {
+    border-radius: 999px;
+  }
+
+  &__property {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 8px 8px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+
+  }
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--tt-text-primary);
+    background: transparent;
+    border: 1px solid var(--tt-border-color);
+    border-radius: var(--tt-radius-sm);
+    outline: none;
+
+    &:focus {
+      border-color: var(--tt-brand-color-500);
+    }
+  }
+
+  &__label {
+    display: block;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+}
+
+// "Select type": the wider panel of the + button, a row per question type.
+.db-form-opts--pick {
+  width: 300px;
+  padding: 6px;
+  overflow: hidden;
+
+  // The card centers its children; the list has to fill it.
+  .tiptap-card-body {
+    width: 100%;
+    max-height: min(480px, var(--radix-popover-content-available-height, 480px));
+    padding: 0;
+
+    // Slim pill like the app's other scroll areas (only the ::-webkit rules:
+    // scrollbar-width / scrollbar-color make Chrome ignore them).
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      min-height: 24px;
+      border: 0;
+      border-radius: 9999px;
+      background-color: var(--app-scrollbar-thumb);
+
+      &:hover {
+        background-color: var(--app-scrollbar-thumb-hover);
+      }
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--app-scrollbar-thumb) transparent;
+    }
+  }
+}
+
+.db-form-pick__row {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: var(--tt-radius-sm);
+  color: var(--tt-text-primary);
+}
+
+.db-form-pick__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--tt-border-color);
+  border-radius: 6px;
+  color: var(--tt-text-secondary);
+}
