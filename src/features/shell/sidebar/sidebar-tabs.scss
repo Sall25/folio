@@ -155,12 +155,12 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     border-radius: var(--sb-row-radius);
     color: var(--sb-icon-color);
 
-    // Phosphor's own size, not Lucide's: its glyph fills 3/4 of its box
-    // where Lucide's fills 5/6, so it needs a box 2px bigger to look the
-    // same, and 20px lands its stroke at 1.25px, a hairline.
+    // 18px: a touch under the rows' 20px icons below it (New Page, Library,
+    // Templates), because a header button sits in a 32px box and its glyph
+    // reads bigger than a row's, next to the text.
     .tiptap-button-icon {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       color: inherit;
     }
 
@@ -204,6 +204,6 @@ $ease-out: cubic-bezier(0.32, 0.72, 0, 1);
 // Collapse / expand: the sidebar panel, the same size as the other top-row
 // icons.
 .sb-top__icon-btn.tiptap-button[data-size] .tiptap-button-icon.sb-top__chevrons {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
