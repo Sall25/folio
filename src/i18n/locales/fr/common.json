@@ -2754,5 +2754,24 @@
   "moveTo.failedRecord": "Impossible de déplacer vers {{title}}. L'élément est toujours ici.",
   "backlinks.count_one": "{{count}} rétrolien",
   "backlinks.count_other": "{{count}} rétroliens",
-  "backlinks.title": "Liée à cette page"
+  "backlinks.title": "Liée à cette page",
+  "call": {
+    "start": "Démarrer un appel",
+    "started": "Un appel est en cours",
+    "provider": "Jitsi Meet",
+    "justNow": "à l’instant",
+    "minutesAgo_one": "il y a {{count}} min",
+    "minutesAgo_other": "il y a {{count}} min",
+    "joined_one": "{{count}} a rejoint",
+    "joined_other": "{{count}} ont rejoint",
+    "join": "Rejoindre l’appel",
+    "copy": "Copier le lien",
+    "end": "Terminer la carte",
+    "endHint": "La réunion reste ouverte jusqu’à ce que tout le monde parte.",
+    "live": "Un appel est en cours",
+    "titleOf": "Appel de {{name}}",
+    "joinHint": "S’ouvre dans votre navigateur. Partagez votre écran depuis la barre d’outils de la réunion.",
+    "more": "Options de l’appel",
+    "copied": "Copié"
+  }
 }

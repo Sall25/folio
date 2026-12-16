@@ -2754,5 +2754,24 @@
   "moveTo.failedRecord": "Couldn't move to {{title}}. The record is still here.",
   "backlinks.count_one": "{{count}} backlink",
   "backlinks.count_other": "{{count}} backlinks",
-  "backlinks.title": "Linked to this page"
+  "backlinks.title": "Linked to this page",
+  "call": {
+    "start": "Start a call",
+    "started": "A call is running",
+    "provider": "Jitsi Meet",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "joined_one": "{{count}} joined",
+    "joined_other": "{{count}} joined",
+    "join": "Join call",
+    "copy": "Copy link",
+    "end": "End card",
+    "endHint": "The meeting stays open until everyone leaves.",
+    "live": "A call is running",
+    "titleOf": "{{name}}'s call",
+    "joinHint": "Opens in your browser. Share your screen from the meeting toolbar.",
+    "more": "Call options",
+    "copied": "Copied"
+  }
 }

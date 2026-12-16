@@ -78,6 +78,8 @@ import {
   useRoomBlockRefs,
   useSendBlockMessage,
 } from "src/hooks/use-chat-blocks";
+import { useChatCall } from "src/hooks/use-chat-call";
+import { isCallOpen } from "src/lib/call-link";
 import { isSessionOpen, useStudySession } from "src/hooks/use-study-session";
 import { useRoomRowRefs, useRoomShowcasePage } from "src/hooks/use-chat-rows";
 import { useDataSource } from "src/features/database/hooks/use-data-source";
@@ -133,6 +135,7 @@ import {
 import { chatRoomIdFromPath, otherDmMember, roomTitle } from "./chat-utils";
 import { InviteToRoomModal } from "./chat-modals";
 import { MentionPicker, type MentionItem } from "./mention-picker";
+import { CallBar, CallStartButton } from "./call-bar";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
   subscribePendingBlocks,
@@ -332,6 +335,12 @@ export function RoomContent({
     !!study.session &&
     (study.session.startedBy === meId || myMembership?.role === "owner");
 
+  const calls = useChatCall(room.id, room.name ?? "");
+  const callOpen = isCallOpen(calls.call, now);
+  const canEndCall =
+    !!calls.call &&
+    (calls.call.startedBy === meId || myMembership?.role === "owner");
+
   const personIds = useMemo(() => {
     const ids = new Set<string>(room.members.map((m) => m.personId));
     for (const msg of messages) {
@@ -340,8 +349,17 @@ export function RoomContent({
     }
     for (const r of reactions) ids.add(r.personId);
     for (const id of study.participants) ids.add(id);
+    for (const id of calls.joins) ids.add(id);
+    if (calls.call?.startedBy) ids.add(calls.call.startedBy);
     return [...ids];
-  }, [room.members, messages, reactions, study.participants]);
+  }, [
+    room.members,
+    messages,
+    reactions,
+    study.participants,
+    calls.joins,
+    calls.call?.startedBy,
+  ]);
   const { data: people = [] } = useChatPeople(personIds);
   const peopleById = useMemo(
     () => new Map<string, ChatPerson>(people.map((p) => [p.id, p])),
@@ -853,6 +871,7 @@ export function RoomContent({
             )}
 
             <div className="chat-room__actions">
+              {isMember && !callOpen && <CallStartButton calls={calls} />}
               {isMember && !sessionOpen && <StudyStartMenu study={study} />}
               {room.kind === "page" && discussedPage && (
                 <Button
@@ -1108,6 +1127,13 @@ export function RoomContent({
         </div>
 
         <div className="chat-room__bottom">
+          <CallBar
+            calls={calls}
+            canPost={isMember}
+            canEnd={canEndCall}
+            peopleById={peopleById}
+            now={now}
+          />
           <div className="chat-room__typing" aria-live="polite">
             {typingNames.length > 0 && (
               <span className="chat-typing-dots" aria-hidden="true">
