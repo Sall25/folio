@@ -1,0 +1,96 @@
+// A room's header, as a banner: the room's colour washes from the top and
+// fades into the page, so the header and the conversation read as one place.
+.chat-room-shell.has-banner {
+  background:
+    radial-gradient(
+      900px 320px at 28% -80px,
+      color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 24%,
+        transparent
+      ),
+      transparent 72%
+    ),
+    radial-gradient(
+      640px 280px at 92% -90px,
+      color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 10%,
+        transparent
+      ),
+      transparent 72%
+    );
+
+  .chat-room__header {
+    gap: 14px;
+    padding-top: 22px;
+    padding-bottom: 16px;
+    border-bottom: none;
+  }
+
+  .chat-room__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    color: var(--sidebar-accent, var(--tt-brand-color-500));
+    background: color-mix(
+      in srgb,
+      var(--sidebar-accent, var(--tt-brand-color-500)) 16%,
+      transparent
+    );
+    border: 0.5px solid
+      color-mix(
+        in srgb,
+        var(--sidebar-accent, var(--tt-brand-color-500)) 32%,
+        transparent
+      );
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  .chat-room__title {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+
+  .chat-room__meta {
+    margin-top: 1px;
+  }
+}
+
+.room-topic {
+  display: block;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--tt-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-editable {
+    cursor: text;
+
+    &:hover {
+      color: var(--tt-text-primary);
+    }
+  }
+
+  &.is-empty {
+    opacity: 0.7;
+  }
+
+  &__input {
+    width: 100%;
+    max-width: 480px;
+    margin-top: 2px;
+  }
+}

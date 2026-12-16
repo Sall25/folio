@@ -1271,6 +1271,8 @@ export interface ChatRoom {
   kind: ChatRoomKind;
   name: string | null;
   icon: string | null;
+  /** One line under the room's name; only owners change it. */
+  topic: string | null;
   workspaceId: string | null;
   teamspaceId: string | null;
   /** Set for page discussions (kind "page"). */

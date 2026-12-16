@@ -136,6 +136,7 @@ import { chatRoomIdFromPath, otherDmMember, roomTitle } from "./chat-utils";
 import { InviteToRoomModal } from "./chat-modals";
 import { MentionPicker, type MentionItem } from "./mention-picker";
 import { CallBar, CallStartButton } from "./call-bar";
+import { RoomTopic } from "./room-topic";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
   subscribePendingBlocks,
@@ -747,6 +748,10 @@ export function RoomContent({
             defaultValue: "Message #{{name}}",
           });
 
+  // A plain room (not a DM, a page's discussion or a showcase) gets the banner.
+  const hasBanner = variant === "full" && room.kind === "room" && !isShowcase;
+  const canEditTopic = myMembership?.role === "owner";
+
   const roomStart = (
     <>
       <span className="chat-room__empty-icon">
@@ -799,7 +804,7 @@ export function RoomContent({
 
   return (
     <div
-      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}`}
+      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}`}
     >
       <div className="chat-room">
         {variant === "full" && (
@@ -826,6 +831,13 @@ export function RoomContent({
             </span>
             <div className="chat-room__heading">
               <h1 className="chat-room__title">{title}</h1>
+              {hasBanner && (
+                <RoomTopic
+                  roomId={room.id}
+                  topic={room.topic}
+                  canEdit={canEditTopic}
+                />
+              )}
               <span className="chat-room__meta">
                 {room.kind === "dm"
                   ? t("chat.directMessage", "Direct message")
