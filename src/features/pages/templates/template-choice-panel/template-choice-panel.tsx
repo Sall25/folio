@@ -1,9 +1,10 @@
+import { useTranslation } from "react-i18next";
 import type { Page } from "src/types";
 import type { Editor } from "@tiptap/react";
 import { useTemplates } from "src/hooks/use-templates";
 import { usePatchPage } from "src/hooks/use-patch-page";
 import { patchPage as patchPageApi } from "src/api/pages";
-import { freshTemplateContent } from "../fresh-template-content";
+import { useFillPageFromTemplate } from "../use-fill-page-from-template";
 import { PageItemIcon } from "../../page-item/page-item-icon";
 import { FileText } from "src/components/icons";
 import "./template-choice-panel.scss";
@@ -21,14 +22,18 @@ export function TemplateChoicePanel({
   editor: Editor | null;
   onDismiss?: () => void;
 }) {
+  const { t } = useTranslation();
   const { data: templates } = useTemplates();
   const patchPage = usePatchPage(({ id, patch }) => patchPageApi(id, patch));
 
+  const fillPage = useFillPageFromTemplate();
+
   const applyTemplate = async (template: Page) => {
-    const cover = structuredClone(template.cover);
-    const settings = { ...template.settings };
-    // The saved body, not the page list's copy (it can be just the title).
-    const body = await freshTemplateContent(template);
+    // Sub-pages and databases are copied under this page; the body, cover and
+    // settings come back to be put on it.
+    const filled = await fillPage(template, page);
+    if (!filled) return;
+    const { content: body, cover, settings } = filled;
 
     if (editor) {
       // Content → live editor doc so the open page updates now; emitUpdate fires
@@ -49,7 +54,9 @@ export function TemplateChoicePanel({
 
   return (
     <div className="template-choice-panel" contentEditable={false}>
-      <div className="template-choice-panel__label">Start with</div>
+      <div className="template-choice-panel__label">
+        {t("templates.startWith")}
+      </div>
 
       <button
         type="button"
@@ -59,7 +66,9 @@ export function TemplateChoicePanel({
         <span className="template-choice-panel__icon">
           <FileText size={16} />
         </span>
-        <span className="template-choice-panel__name">Blank page</span>
+        <span className="template-choice-panel__name">
+          {t("templates.blankPage")}
+        </span>
       </button>
 
       {(templates ?? []).map((template) => (
@@ -73,7 +82,7 @@ export function TemplateChoicePanel({
             <PageItemIcon cover={template.cover} />
           </span>
           <span className="template-choice-panel__name">
-            {template.title || "Untitled"}
+            {template.title || t("page.untitled")}
           </span>
         </button>
       ))}

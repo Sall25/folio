@@ -871,6 +871,9 @@ export type PageSettings = {
   width: "medium" | "full";
   text: "small" | "normal";
   locked: boolean;
+  /** Set while a page is a template: the category "Turn into page" puts it
+   *  back to. */
+  templateFromCategory?: PageCategory;
 };
 
 export type PageCover = {

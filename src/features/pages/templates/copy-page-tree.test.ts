@@ -329,6 +329,39 @@ describe("copying a page tree", () => {
     expect(row.parentId).toBe(db.id);
   });
 
+  it("fills an existing page: sub-pages and databases go under it, the root is not created", () => {
+    const tree = selectTree(
+      [
+        page("root", {
+          content: {
+            type: "doc",
+            content: [{ type: "database", attrs: { sourceId: "s" } }],
+          },
+        }),
+        page("kid", { parentId: "root" }),
+      ],
+      [source("s", { hostPageId: "root" })],
+      "root",
+    );
+    let k = 0;
+    const plan = planTreeCopy({
+      tree,
+      rootId: "root",
+      ownerId: "me",
+      placement,
+      now: 1,
+      makeId: () => `new${++k}`,
+      intoPageId: "blank",
+    })!;
+    expect(plan.rootId).toBe("blank");
+    expect(plan.root.id).toBe("blank");
+    expect(allPages(plan).map((p) => p.title)).toEqual(["KID"]);
+    expect(allPages(plan)[0].parentId).toBe("blank");
+    const [src] = allSources(plan);
+    expect(src.hostPageId).toBe("blank");
+    expect(plan.root.content.content![0].attrs!.sourceId).toBe(src.id);
+  });
+
   it("returns null when the root is not among the pages", () => {
     expect(
       planTreeCopy({

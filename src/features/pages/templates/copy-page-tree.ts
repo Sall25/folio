@@ -60,6 +60,8 @@ export interface TreeCopyStep {
 export interface TreeCopyPlan {
   /** The id of the copy of the root. */
   rootId: ID;
+  /** The copy of the root page (also in `steps`, unless `intoPageId`). */
+  root: Page;
   /** Run in order; within a step the items can be created in parallel. */
   steps: TreeCopyStep[];
   /** Original id → copy id, for pages and databases. */
@@ -74,6 +76,10 @@ export interface TreeCopyInput {
   placement: TreePlacement;
   now: number;
   makeId: () => ID;
+  /** Fill this existing page with the copy of the root instead of creating
+   *  one: the sub-pages and databases go under it, and the copy of the root
+   *  comes back as `root` (not in `steps`) for the caller to apply. */
+  intoPageId?: ID;
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -94,7 +100,7 @@ function remapDeep(value: unknown, swap: (s: string) => string): unknown {
 }
 
 export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
-  const { tree, rootId, ownerId, placement, now, makeId } = input;
+  const { tree, rootId, ownerId, placement, now, makeId, intoPageId } = input;
   const byId = new Map<ID, Page>(tree.pages.map((p) => [p.id, p]));
   const root = byId.get(rootId);
   if (!root) return null;
@@ -129,7 +135,8 @@ export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
 
   // New ids for everything that is copied.
   const idMap = new Map<ID, ID>();
-  for (const p of tree.pages) idMap.set(p.id, makeId());
+  for (const p of tree.pages)
+    idMap.set(p.id, p.id === rootId && intoPageId ? intoPageId : makeId());
   for (const s of tree.sources) idMap.set(s.id, makeId());
   const pattern = idMap.size
     ? new RegExp(
@@ -145,8 +152,13 @@ export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
     const copy = remapDeep(p, swap) as Page;
     const isRoot = p.id === rootId;
     const parent = parentOf(p);
+    // A copy of a template is a page, not a template: it forgets the
+    // category its source went back to.
+    const settings = { ...copy.settings };
+    delete settings.templateFromCategory;
     return {
       ...copy,
+      settings,
       id: idMap.get(p.id)!,
       ownerId,
       parentId: isRoot
@@ -193,12 +205,18 @@ export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
     sources: [],
     pages: [],
   }));
-  for (const p of tree.pages) steps[depthOf(p.id)].pages.push(newPage(p));
+  let rootCopy: Page | undefined;
+  for (const p of tree.pages) {
+    const copy = newPage(p);
+    if (p.id === rootId) rootCopy = copy;
+    if (p.id === rootId && intoPageId) continue;
+    steps[depthOf(p.id)].pages.push(copy);
+  }
   for (const s of tree.sources) {
     const owner = s.pageId ?? s.hostPageId ?? null;
     if (owner == null || !byId.has(owner)) continue;
     steps[depthOf(owner) + 1].sources.push(newSource(s));
   }
 
-  return { rootId: idMap.get(rootId)!, steps, idMap };
+  return { rootId: idMap.get(rootId)!, root: rootCopy!, steps, idMap };
 }
