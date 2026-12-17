@@ -1,12 +1,15 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { JSONContent } from "@tiptap/core";
 import { newId } from "src/lib/id";
 import { queryKeys } from "src/lib/queryKeys";
-import type { ID, Page, DataSource, PageCategory } from "src/types";
-import { createPage, fetchPages } from "src/api/pages";
+import type { ID, Page, PageCategory } from "src/types";
+import { createPage, createPages, fetchPages } from "src/api/pages";
 import { noteCreatedHere } from "src/lib/local-pages";
-import { createDataSource, fetchDataSource } from "src/api/data-sources";
+import { createDataSource, fetchDataSources } from "src/api/data-sources";
+import {
+  planTreeCopy,
+  selectTree,
+} from "src/features/pages/templates/copy-page-tree";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
 
@@ -22,21 +25,6 @@ export interface ClonePlacement {
   navigate?: boolean;
 }
 
-// Point every database node that referenced the old source at the new one.
-function remapSourceIds(node: JSONContent, from: ID, to: ID): JSONContent {
-  const attrs =
-    node.type === "database" && node.attrs?.sourceId === from
-      ? { ...node.attrs, sourceId: to }
-      : node.attrs;
-  return {
-    ...node,
-    ...(attrs ? { attrs } : {}),
-    ...(node.content
-      ? { content: node.content.map((c) => remapSourceIds(c, from, to)) }
-      : {}),
-  };
-}
-
 export function useClonePage() {
   const qc = useQueryClient();
   const { person } = useCurrentPerson();
@@ -48,99 +36,50 @@ export function useClonePage() {
       if (!person) return;
       setCloning(true);
       try {
-        const newPageId = newId();
-        const category = placement.category ?? "Private";
-        const generalAccess = placement.generalAccess ?? "private";
-        const generalAccessRole = placement.generalAccessRole ?? "view";
-
-        // Is this page a database container? (It owns a DataSource whose rows
-        // are pages with sourceId === that source's id.) Cloning a database
-        // means cloning: the container page, the DataSource, and every row-page.
-        const containerSourceId = await findSourceIdForPage(source.id);
-        const newSourceId = containerSourceId ? newId() : null;
-
-        // Base clone of the page itself — new identity, user's ownership,
-        // placed per `placement` (leaves Showcase/Template, becomes editable).
-        const cloned: Page = {
-          ...structuredClone(source),
-          id: newPageId,
+        // The whole tree is copied: the page, its sub-pages, and every
+        // database that belongs to any of them with its rows and row
+        // templates. Read in full (not the list copy, which can lack bodies).
+        const [allPages, allSources] = await Promise.all([
+          fetchPages(),
+          fetchDataSources(),
+        ]);
+        const tree = selectTree(allPages, allSources, source.id);
+        const plan = planTreeCopy({
+          tree,
+          rootId: source.id,
           ownerId: person.id,
-          category,
-          parentId: placement.parentId ?? null,
-          teamspaceId: placement.teamspaceId ?? null,
-          generalAccess,
-          generalAccessRole,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        };
+          placement: {
+            parentId: placement.parentId ?? null,
+            teamspaceId: placement.teamspaceId ?? null,
+            category: placement.category ?? "Private",
+            generalAccess: placement.generalAccess ?? "private",
+            generalAccessRole: placement.generalAccessRole ?? "view",
+          },
+          now: Date.now(),
+          makeId: newId,
+        });
+        if (!plan) return;
 
-        if (containerSourceId && newSourceId) {
-          // The copy's database block must show the NEW source, not the original.
-          cloned.content = remapSourceIds(
-            cloned.content,
-            containerSourceId,
-            newSourceId,
-          );
-
-          const src = await fetchDataSource(containerSourceId);
-
-          // All pages currently in cache → this source's rows (and its row
-          // template pages, which also carry the sourceId).
-          const allPages = await fetchPages();
-          const rows = allPages.filter((p) => p.sourceId === containerSourceId);
-
-          // Remap every row to a fresh id, re-parent under the new container,
-          // re-own, and point at the new source. Template pages STAY
-          // templates — otherwise they'd surface as live rows.
-          const idMap = new Map<ID, ID>();
-          const newRows: Page[] = rows.map((r) => {
-            const rid = newId();
-            idMap.set(r.id, rid);
-            const isTemplate = r.category === "Template";
-            return {
-              ...structuredClone(r),
-              id: rid,
-              sourceId: newSourceId,
-              ownerId: person.id,
-              parentId: newPageId,
-              teamspaceId: placement.teamspaceId ?? null,
-              category: isTemplate ? ("Template" as const) : category,
-              generalAccess,
-              generalAccessRole,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            };
-          });
-
-          // The new DataSource points at the new container page, and its row
-          // templates at the CLONED template pages — editing "your" template
-          // must never edit the original's.
-          const newSource: DataSource = {
-            ...structuredClone(src),
-            id: newSourceId,
-            pageId: newPageId,
-            rowTemplates: (src.rowTemplates ?? []).map((t) => ({
-              ...t,
-              pageId: t.pageId ? (idMap.get(t.pageId) ?? t.pageId) : t.pageId,
-            })),
-          };
-
-          await createPage(cloned);
-          await createDataSource(newSource);
-          for (const r of newRows) await createPage(r);
+        // A step's databases first (their page was made one step earlier),
+        // then its pages, so a row never lands before its database.
+        let cloned: Page | undefined;
+        for (const step of plan.steps) {
+          for (const src of step.sources) await createDataSource(src);
+          const rest = step.pages.filter((p) => p.id !== plan.rootId);
+          const root = step.pages.find((p) => p.id === plan.rootId);
+          if (root) {
+            await createPage(root);
+            cloned = root;
+          }
+          if (rest.length) await createPages(rest);
           // Made here, so the copy opens against an empty document while
-          // the collab server wakes, instead of "can't reach this page" —
-          // and so does any row opened straight after it.
-          noteCreatedHere(newPageId);
-          newRows.forEach((r) => noteCreatedHere(r.id));
-        } else {
-          await createPage(cloned);
-          noteCreatedHere(newPageId);
+          // the collab server wakes, instead of "can't reach this page".
+          step.pages.forEach((p) => noteCreatedHere(p.id));
         }
 
         await qc.invalidateQueries({ queryKey: queryKeys.pages.all });
         await qc.invalidateQueries({ queryKey: queryKeys.dataSources.all });
-        if (placement.navigate ?? true) setActivePageId(newPageId);
+        if (placement.navigate ?? true) setActivePageId(plan.rootId);
         return cloned;
       } finally {
         setCloning(false);
@@ -150,12 +89,4 @@ export function useClonePage() {
   );
 
   return { clone, cloning };
-}
-
-// A page is a database container if some DataSource has pageId === page.id.
-// (DataSource.pageId is the container link, per your DataSource type.)
-async function findSourceIdForPage(pageId: ID): Promise<ID | null> {
-  const { fetchDataSources } = await import("src/api/data-sources");
-  const sources = await fetchDataSources();
-  return sources.find((s) => s.pageId === pageId)?.id ?? null;
 }
