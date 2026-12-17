@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DataSource, Page } from "src/types";
-import { planTreeCopy, selectTree, type TreePlacement } from "./copy-page-tree";
+import {
+  describeTree,
+  planTreeCopy,
+  selectTree,
+  type TreePlacement,
+} from "./copy-page-tree";
 
 const page = (id: string, over: Partial<Page> = {}): Page =>
   ({
@@ -360,6 +365,22 @@ describe("copying a page tree", () => {
     const [src] = allSources(plan);
     expect(src.hostPageId).toBe("blank");
     expect(plan.root.content.content![0].attrs!.sourceId).toBe(src.id);
+  });
+
+  it("counts sub-pages and databases, rows not included", () => {
+    expect(
+      describeTree(
+        [
+          page("root"),
+          page("a", { parentId: "root" }),
+          page("b", { parentId: "a" }),
+          page("r", { parentId: "a", sourceId: "s" }),
+          page("trash", { parentId: "root", deletedAt: 3 }),
+        ],
+        [source("s", { pageId: "a" })],
+        "root",
+      ),
+    ).toEqual({ subPages: 2, databases: 1 });
   });
 
   it("returns null when the root is not among the pages", () => {

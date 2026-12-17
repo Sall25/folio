@@ -874,6 +874,8 @@ export type PageSettings = {
   /** Set while a page is a template: the category "Turn into page" puts it
    *  back to. */
   templateFromCategory?: PageCategory;
+  /** A line saying what a template is for, shown in the templates gallery. */
+  templateDescription?: string;
 };
 
 export type PageCover = {

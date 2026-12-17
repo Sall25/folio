@@ -156,6 +156,7 @@ export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
     // category its source went back to.
     const settings = { ...copy.settings };
     delete settings.templateFromCategory;
+    delete settings.templateDescription;
     return {
       ...copy,
       settings,
@@ -219,4 +220,19 @@ export function planTreeCopy(input: TreeCopyInput): TreeCopyPlan | null {
   }
 
   return { rootId: idMap.get(rootId)!, root: rootCopy!, steps, idMap };
+}
+
+/** What a copy of the page would bring along, for the words around it. */
+export function describeTree(
+  pages: Page[],
+  sources: DataSource[],
+  rootId: ID,
+): { subPages: number; databases: number } {
+  const tree = selectTree(pages, sources, rootId);
+  return {
+    // Rows are pages too, but they belong to their database.
+    subPages: tree.pages.filter((p) => p.id !== rootId && p.sourceId == null)
+      .length,
+    databases: tree.sources.length,
+  };
 }

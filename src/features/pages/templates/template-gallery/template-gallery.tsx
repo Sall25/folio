@@ -1,21 +1,46 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Page, PageCover, ID } from "src/types";
-import { FileText, Plus, X } from "src/components/icons";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Page, ID } from "src/types";
+import {
+  Database,
+  Ellipsis,
+  FileText,
+  Plus,
+  Star,
+  X,
+} from "src/components/icons";
+import { Badge } from "src/components/tiptap-ui-primitive/badge";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Input } from "src/components/tiptap-ui-primitive/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "src/components/tiptap-ui-primitive/popover";
+import { Card, CardItemGroup } from "src/components/tiptap-ui-primitive/card";
+import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
 import { PageItemIcon } from "../../page-item/page-item-icon";
 import { useActivePageActions } from "../../context/active-page-context";
 import { makePage } from "src/utils/make-page";
 import { useCreatePage } from "src/hooks/use-create-page";
-import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
-import { useTranslation } from "react-i18next";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { useIsMobile } from "src/hooks/use-breakpoint";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { usePagesBase } from "src/hooks/use-pages";
+import { usePatchPage } from "src/hooks/use-patch-page";
+import { patchPage } from "src/api/pages";
+import { patchDataSource } from "src/api/data-sources";
+import { queryKeys } from "src/lib/queryKeys";
+import { describeTree } from "../copy-page-tree";
+import { useAllSources } from "../use-all-sources";
+import "./template-gallery.scss";
 
 // ── People metadata (display contract) ──────────────────────────────────────
-// Page carries no author/usage data, so the parent supplies this from the real
-// People domain. Minimal display shape — not a domain type.
+// Page carries no author data, so the parent supplies it from the People
+// domain. Minimal display shape — not a domain type.
 export interface TemplatePerson {
   id?: string;
   name: string;
@@ -23,155 +48,37 @@ export interface TemplatePerson {
 }
 export interface TemplateMeta {
   createdBy?: TemplatePerson;
-  usedBy?: TemplatePerson[];
-  usedCount?: number;
 }
 
 interface TemplatesGalleryProps {
   open: boolean;
   templates: Page[];
   onClose: () => void;
-  /** Supply creator + usage data per template from your People domain. */
+  /** Who made each template, from your People domain. */
   getTemplateMeta?: (template: Page) => TemplateMeta | undefined;
 }
 
-// Resolve a cover to a CSS background, honoring image > gradient > color.
-function coverBackground(cover: PageCover | undefined): string {
-  if (cover?.coverImage)
-    return `center / cover no-repeat url(${cover.coverImage})`;
-  if (cover?.gradient) return cover.gradient;
-  if (cover?.color) return cover.color;
-  return "var(--tt-hover-bg-color, rgba(0,0,0,0.04))";
-}
+const allPages = (pages: Page[]) => pages;
 
-function initials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .map((w) => w[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
+type Tab = "page" | "row";
+type Filter = "all" | "yours" | "others";
 
-function Avatar({
-  person,
-  size = 28,
-}: {
-  person: TemplatePerson;
-  size?: number;
-}) {
-  const common = {
-    width: size,
-    height: size,
-    borderRadius: "50%",
-    flexShrink: 0,
-    border: "1.5px solid var(--tt-card-bg-color)",
-    boxSizing: "border-box" as const,
-  };
-  if (person.avatarUrl) {
-    return (
-      <img
-        src={person.avatarUrl}
-        alt={person.name}
-        loading="lazy"
-        decoding="async"
-        style={{ ...common, objectFit: "cover" }}
-      />
-    );
-  }
-  return (
-    <span
-      title={person.name}
-      style={{
-        ...common,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "var(--tt-hover-bg-color, rgba(0,0,0,0.06))",
-        color: "var(--tt-text-color)",
-        fontSize: size * 0.4,
-        fontWeight: 600,
-      }}
-    >
-      {initials(person.name)}
-    </span>
-  );
-}
-
-function AvatarStack({
-  people,
-  count,
-  max = 4,
-}: {
-  people: TemplatePerson[];
-  count: number;
-  max?: number;
-}) {
-  const { t } = useTranslation();
-
-  if (count <= 0) {
-    return (
-      <span style={{ fontSize: 12, color: "var(--tt-text-color)" }}>
-        {t("templates.notUsedYet")}
-      </span>
-    );
-  }
-  const shown = people.slice(0, max);
-  const extra = count - shown.length;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ display: "flex" }}>
-        {shown.map((p, i) => (
-          <span key={p.id ?? i} style={{ marginLeft: i === 0 ? 0 : -8 }}>
-            <Avatar person={p} size={26} />
-          </span>
-        ))}
-        {extra > 0 && (
-          <span
-            style={{
-              marginLeft: -8,
-              width: 26,
-              height: 26,
-              borderRadius: "50%",
-              border: "1.5px solid var(--tt-card-bg-color)",
-              background: "var(--tt-hover-bg-color, rgba(0,0,0,0.06))",
-              color: "var(--tt-text-color)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 10,
-              fontWeight: 600,
-              boxSizing: "border-box",
-            }}
-          >
-            +{extra}
-          </span>
-        )}
-      </div>
-      <span style={{ fontSize: 12, color: "var(--tt-text-color)" }}>
-        {t("templates.uses", { count })}
-      </span>
-    </div>
-  );
-}
-
-// Standalone launchable surface. Same portal/backdrop pattern as the delete
-// dialog so the sidebar's overflow can't clip it.
+// The templates hub: page templates (what "Start with" and Home offer) and,
+// under the other tab, the row templates of every database.
 export function TemplatesGallery({
   open,
   templates,
   onClose,
   getTemplateMeta,
 }: TemplatesGalleryProps) {
-  const createPage = useCreatePage();
-  const { setActivePageId } = useActivePageActions();
-  const [query, setQuery] = useState("");
-  const [hoveredId, setHoveredId] = useState<ID | null>(null);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const [tab, setTab] = useState<Tab>("page");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const { data: pagesList = [] } = usePagesBase(allPages);
+  const { data: sources = [] } = useAllSources();
+  const { person } = useCurrentPerson();
 
   useEffect(() => {
     if (!open) return;
@@ -182,26 +89,145 @@ export function TemplatesGallery({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const { person } = useCurrentPerson();
-  const { workspaceId } = useCurrentWorkspace();
-  const space = useCurrentSpace();
+  const q = query.trim().toLowerCase();
+
+  const pageTemplates = useMemo(
+    () =>
+      templates.filter((tpl) => {
+        const mine = tpl.ownerId === person?.id;
+        if (filter === "yours" && !mine) return false;
+        if (filter === "others" && mine) return false;
+        return !q || (tpl.title || "").toLowerCase().includes(q);
+      }),
+    [templates, filter, q, person?.id],
+  );
 
   if (!open) return null;
 
-  const q = query.trim().toLowerCase();
-  const filtered = q
-    ? templates.filter((tpl) => (tpl.title || "").toLowerCase().includes(q))
-    : templates;
+  return createPortal(
+    <div
+      role="presentation"
+      className="tpl-hub__backdrop"
+      onClick={onClose}
+      style={isMobile ? { paddingTop: 0 } : undefined}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("templates.title")}
+        className="tpl-hub__dialog"
+        data-mobile={isMobile}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="tpl-hub__head">
+          <h2 className="tpl-hub__title">{t("templates.title")}</h2>
+          <Button
+            variant="ghost"
+            aria-label={t("actions.close")}
+            onClick={onClose}
+          >
+            <X className="tiptap-button-icon" />
+          </Button>
+        </div>
+        <p className="tpl-hub__hint">{t("templates.hubHint")}</p>
 
-  // Detail panel reflects the hovered card, falling back to the first result.
-  const preview =
-    filtered.find((tpl) => tpl.id === hoveredId) ?? filtered[0] ?? null;
-  const meta =
-    preview && getTemplateMeta ? getTemplateMeta(preview) : undefined;
-  const usedBy = meta?.usedBy ?? [];
-  const usedCount = meta?.usedCount ?? usedBy.length;
+        <div className="tpl-hub__tabs">
+          <TabList>
+            <TabItem
+              label={t("templates.pageTemplates")}
+              active={tab === "page"}
+              onSelect={() => setTab("page")}
+            />
+            <TabItem
+              label={t("templates.rowTemplates")}
+              active={tab === "row"}
+              onSelect={() => setTab("row")}
+            />
+          </TabList>
+        </div>
 
-  const openTemplate = (id: ID) => {
+        <div className="tpl-hub__bar">
+          <Input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("search.templatePlaceholder")}
+            aria-label={t("search.templatePlaceholder")}
+          />
+          {tab === "page" && (
+            <TabList>
+              {(["all", "yours", "others"] as const).map((f) => (
+                <TabItem
+                  key={f}
+                  label={t(
+                    f === "all"
+                      ? "templates.filterAll"
+                      : f === "yours"
+                        ? "templates.filterYours"
+                        : "templates.filterOthers",
+                  )}
+                  active={filter === f}
+                  onSelect={() => setFilter(f)}
+                />
+              ))}
+            </TabList>
+          )}
+          {tab === "page" && (
+            <span className="tpl-hub__count">
+              {t("templates.count", { count: pageTemplates.length })}
+            </span>
+          )}
+        </div>
+
+        <div className="tpl-hub__body">
+          {tab === "page" ? (
+            <PageTemplates
+              templates={pageTemplates}
+              pages={pagesList}
+              sources={sources}
+              searching={!!q || filter !== "all"}
+              getTemplateMeta={getTemplateMeta}
+              onClose={onClose}
+            />
+          ) : (
+            <RowTemplates
+              sources={sources}
+              pages={pagesList}
+              query={q}
+              onClose={onClose}
+            />
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function PageTemplates({
+  templates,
+  pages,
+  sources,
+  searching,
+  getTemplateMeta,
+  onClose,
+}: {
+  templates: Page[];
+  pages: Page[];
+  sources: ReturnType<typeof useAllSources>["data"];
+  searching: boolean;
+  getTemplateMeta?: (template: Page) => TemplateMeta | undefined;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const createPage = useCreatePage();
+  const { setActivePageId } = useActivePageActions();
+  const { person } = useCurrentPerson();
+  const { workspaceId } = useCurrentWorkspace();
+  const space = useCurrentSpace();
+  const patch = usePatchPage(({ id, patch: p }) => patchPage(id, p));
+
+  const open = (id: ID) => {
     setActivePageId(id);
     onClose();
   };
@@ -229,412 +255,232 @@ export function TemplatesGallery({
             workspaceId,
           });
     createPage.mutate(template);
-    setActivePageId(template.id);
-    onClose();
+    open(template.id);
   };
 
-  return createPortal(
-    <div
-      role="presentation"
-      onClick={onClose}
-      className="sp-backdrop"
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(15, 15, 15, 0.4)",
-        display: "flex",
-        alignItems: isMobile ? "stretch" : "flex-start",
-        justifyContent: "center",
-        paddingTop: isMobile ? 0 : "16vh",
-        zIndex: 10000,
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("templates.title")}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: isMobile ? "100vw" : 900,
-          maxWidth: isMobile ? "100vw" : "94vw",
-          height: isMobile ? "100dvh" : "70vh",
-          maxHeight: isMobile ? "100dvh" : "82vh",
-          display: "flex",
-          flexDirection: "column",
-          background: "var(--tt-card-bg-color)",
-          border: isMobile ? "none" : "0.5px solid var(--tt-border-color)",
-          borderRadius: isMobile ? 0 : "var(--tt-radius-lg)",
-          boxShadow: isMobile ? "none" : "0 12px 40px rgba(0, 0, 0, 0.18)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "14px 18px",
-            borderBottom: "0.5px solid var(--tt-border-color)",
-            flexShrink: 0,
-          }}
-        >
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 15,
-              fontWeight: 600,
-              color: "var(--tt-text-color)",
-            }}
-          >
-            {t("templates.title")}
-          </h2>
-          <Spacer orientation="horizontal" />
+  const turnIntoPage = (tpl: Page) => {
+    const { templateFromCategory, ...settings } = tpl.settings;
+    patch.mutate({
+      id: tpl.id,
+      patch: { category: templateFromCategory ?? "Private", settings },
+    });
+  };
+
+  return (
+    <>
+      <div className="tpl-hub__grid">
+        {!searching && (
           <button
             type="button"
-            aria-label={t("actions.close", "Close")}
-            onClick={onClose}
-            style={{
-              display: "flex",
-              border: "none",
-              background: "transparent",
-              color: "var(--tt-text-color)",
-              cursor: "pointer",
-              padding: 4,
-              borderRadius: "var(--tt-radius-sm)",
-            }}
+            className="tpl-hub__card tpl-hub__new"
+            onClick={createBlankTemplate}
           >
-            <X size={18} />
+            <Plus size={20} />
+            <span>{t("templates.blankTemplate")}</span>
           </button>
-        </div>
-
-        <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-          {/* ── Left: search + grid ───────────────────────────────────────── */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
+        )}
+        {templates.map((tpl) => {
+          const includes = describeTree(pages, sources ?? [], tpl.id);
+          const author = getTemplateMeta?.(tpl)?.createdBy;
+          const mine = tpl.ownerId === person?.id;
+          return (
             <div
-              className="sp-search"
-              style={{ margin: 16, marginBottom: 12, flexShrink: 0 }}
-            >
-              <span className="sp-search__icon">
-                <svg
-                  width={18}
-                  height={18}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              </span>
-              <input
-                className="sp-search__input"
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("search.templatePlaceholder")}
-              />
-            </div>
-
-            <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
-              {filtered.length === 0 && q ? (
-                <div
-                  style={{
-                    padding: "32px 16px",
-                    textAlign: "center",
-                    color: "var(--tt-text-color)",
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {t("templates.noMatch", { query })}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(auto-fill, minmax(170px, 1fr))",
-                    gap: 12,
-                  }}
-                >
-                  {/* Blank tile — first cell, matches card dimensions */}
-                  {!q && (
-                    <button
-                      type="button"
-                      onClick={createBlankTemplate}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        overflow: "hidden",
-                        border: "1px dashed var(--tt-border-color)",
-                        borderRadius: "var(--tt-radius-md)",
-                        background: "transparent",
-                        cursor: "pointer",
-                        padding: 0,
-                        transition: "border-color 0.12s",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.borderColor =
-                          "var(--tt-brand-color-500)")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.borderColor =
-                          "var(--tt-border-color)")
-                      }
-                    >
-                      <div
-                        style={{
-                          height: 80,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "var(--tt-text-color)",
-                        }}
-                      >
-                        <Plus size={22} />
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          padding: "10px 12px",
-                        }}
-                      >
-                        <FileText
-                          size={16}
-                          style={{ color: "var(--tt-text-color)" }}
-                        />
-                        <span
-                          style={{
-                            fontSize: 14,
-                            fontWeight: 500,
-                            color: "var(--tt-text-color)",
-                          }}
-                        >
-                          {t("templates.blankTemplate")}
-                        </span>
-                      </div>
-                    </button>
-                  )}
-
-                  {filtered.map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onMouseEnter={() => setHoveredId(template.id)}
-                      onClick={() => openTemplate(template.id)}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        overflow: "hidden",
-                        border:
-                          preview?.id === template.id
-                            ? "1px solid var(--tt-brand-color-500)"
-                            : "1px solid var(--tt-border-color)",
-                        borderRadius: "var(--tt-radius-md)",
-                        background: "var(--tt-card-bg-color)",
-                        cursor: "pointer",
-                        padding: 0,
-                        transition: "border-color 0.12s",
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: 80,
-                          background: coverBackground(template.cover),
-                          borderBottom: "0.5px solid var(--tt-border-color)",
-                        }}
-                      />
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          padding: "10px 12px",
-                        }}
-                      >
-                        <PageItemIcon cover={template.cover} />
-                        <span
-                          style={{
-                            fontSize: 14,
-                            color: "var(--tt-text-color)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {template.title || t("page.untitled")}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {filtered.length === 0 && !q && (
-                <div
-                  style={{
-                    padding: "16px 4px 0",
-                    color: "var(--tt-text-color)",
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {t("templates.emptyHint")}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ── Right: hover detail panel (desktop only) ──────────────────── */}
-          {!isMobile && (
-            <div
-              style={{
-                width: 300,
-                flexShrink: 0,
-                borderLeft: "0.5px solid var(--tt-border-color)",
-                background: "var(--tt-hover-bg-color, rgba(0,0,0,0.015))",
-                overflowY: "auto",
+              key={tpl.id}
+              role="button"
+              tabIndex={0}
+              className="tpl-hub__card"
+              onClick={() => open(tpl.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") open(tpl.id);
               }}
             >
-              {preview ? (
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  <div
-                    style={{
-                      height: 120,
-                      background: coverBackground(preview.cover),
-                      borderBottom: "0.5px solid var(--tt-border-color)",
-                    }}
-                  />
-                  <div
-                    style={{
-                      padding: 18,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 16,
+              <div className="tpl-hub__card-head">
+                <PageItemIcon cover={tpl.cover} />
+                <span className="tpl-hub__card-title">
+                  {tpl.title || t("page.untitled")}
+                </span>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      aria-label={t("templates.more")}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Ellipsis className="tiptap-button-icon" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end">
+                    <Card className="tpl-hub__menu">
+                      <CardItemGroup>
+                        <Button
+                          variant="ghost"
+                          style={{ justifyContent: "flex-start" }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open(tpl.id);
+                          }}
+                        >
+                          <FileText className="tiptap-button-icon" />
+                          <span className="tiptap-button-text">
+                            {t("templates.openTemplate")}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          style={{ justifyContent: "flex-start" }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            turnIntoPage(tpl);
+                          }}
+                        >
+                          <FileText className="tiptap-button-icon" />
+                          <span className="tiptap-button-text">
+                            {t("templates.turnIntoPage")}
+                          </span>
+                        </Button>
+                      </CardItemGroup>
+                    </Card>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div className="tpl-hub__card-text">
+                {tpl.settings.templateDescription ?? ""}
+              </div>
+              <div className="tpl-hub__badges">
+                <Badge>
+                  {mine ? t("templates.filterYours") : t("templates.shared")}
+                </Badge>
+                {includes.subPages > 0 && (
+                  <Badge>
+                    {t("templates.subPages", { count: includes.subPages })}
+                  </Badge>
+                )}
+                {includes.databases > 0 && (
+                  <Badge>
+                    {t("templates.databases", { count: includes.databases })}
+                  </Badge>
+                )}
+              </div>
+              <div className="tpl-hub__card-foot">
+                {author
+                  ? t("templates.by", { name: author.name })
+                  : t("templates.unknown")}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {templates.length === 0 && !searching && (
+        <div className="tpl-hub__empty">{t("templates.emptyHint")}</div>
+      )}
+      {templates.length === 0 && searching && (
+        <div className="tpl-hub__empty">{t("templates.noMatchHere")}</div>
+      )}
+    </>
+  );
+}
+
+function RowTemplates({
+  sources,
+  pages,
+  query,
+  onClose,
+}: {
+  sources: ReturnType<typeof useAllSources>["data"];
+  pages: Page[];
+  query: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { setActivePageId } = useActivePageActions();
+
+  const titleOf = useMemo(() => {
+    const m = new Map<ID, string>();
+    for (const p of pages) m.set(p.id, p.title);
+    return m;
+  }, [pages]);
+
+  const groups = (sources ?? [])
+    .filter((s) => (s.rowTemplates ?? []).length > 0)
+    .map((s) => ({
+      source: s,
+      rows: (s.rowTemplates ?? [])
+        .map((r) => ({
+          ...r,
+          label:
+            (r.pageId ? titleOf.get(r.pageId) : "") ||
+            r.name ||
+            t("database.toolbar.untitledTemplate"),
+        }))
+        .filter((r) => !query || r.label.toLowerCase().includes(query)),
+    }))
+    .filter((g) => g.rows.length > 0);
+
+  const setDefault = async (sourceId: ID, templateId: ID | null) => {
+    await patchDataSource(sourceId, { defaultTemplateId: templateId });
+    await qc.invalidateQueries({ queryKey: queryKeys.dataSources.all });
+  };
+
+  if (groups.length === 0)
+    return (
+      <div className="tpl-hub__empty">{t("templates.noRowTemplates")}</div>
+    );
+
+  return (
+    <>
+      {groups.map(({ source, rows }) => (
+        <div key={source.id} className="tpl-hub__db">
+          <div className="tpl-hub__db-head">
+            <Database size={16} />
+            <span className="tpl-hub__db-name">
+              {source.name ||
+                (source.pageId ? titleOf.get(source.pageId) : "") ||
+                t("page.untitled")}
+            </span>
+          </div>
+          {rows.map((r) => {
+            const isDefault = source.defaultTemplateId === r.id;
+            return (
+              <div key={r.id} className="tpl-hub__row">
+                <FileText size={16} />
+                <span className="tpl-hub__row-name">{r.label}</span>
+                {isDefault ? (
+                  <Badge>
+                    <Star size={12} />
+                    {t("templates.default")}
+                  </Badge>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    void setDefault(source.id, isDefault ? null : r.id)
+                  }
+                >
+                  <span className="tiptap-button-text">
+                    {isDefault
+                      ? t("templates.removeDefault")
+                      : t("templates.makeDefault")}
+                  </span>
+                </Button>
+                {r.pageId && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setActivePageId(r.pageId!);
+                      onClose();
                     }}
                   >
-                    <div
-                      style={{ display: "flex", alignItems: "center", gap: 8 }}
-                    >
-                      <PageItemIcon cover={preview.cover} />
-                      <span
-                        style={{
-                          fontSize: 16,
-                          fontWeight: 600,
-                          color: "var(--tt-text-color)",
-                        }}
-                      >
-                        {preview.title || t("page.untitled")}
-                      </span>
-                    </div>
-
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          letterSpacing: "0.05em",
-                          textTransform: "uppercase",
-                          color: "var(--tt-text-color)",
-                          marginBottom: 8,
-                        }}
-                      >
-                        {t("templates.createdBy")}
-                      </div>
-                      {meta?.createdBy ? (
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                          }}
-                        >
-                          <Avatar person={meta.createdBy} size={26} />
-                          <span
-                            style={{
-                              fontSize: 13,
-                              color: "var(--tt-text-color)",
-                            }}
-                          >
-                            {meta.createdBy.name}
-                          </span>
-                        </div>
-                      ) : (
-                        <span
-                          style={{
-                            fontSize: 13,
-                            color: "var(--tt-text-color)",
-                          }}
-                        >
-                          {t("templates.unknown")}
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          letterSpacing: "0.05em",
-                          textTransform: "uppercase",
-                          color: "var(--tt-text-color)",
-                          marginBottom: 8,
-                        }}
-                      >
-                        {t("templates.usedBy")}
-                      </div>
-                      <AvatarStack people={usedBy} count={usedCount} />
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => openTemplate(preview.id)}
-                      style={{
-                        marginTop: 4,
-                        padding: "8px 12px",
-                        borderRadius: "var(--tt-radius-md)",
-                        border: "none",
-                        background: "var(--tt-brand-color-500)",
-                        color: "#fff",
-                        fontSize: 13,
-                        fontWeight: 500,
-                        cursor: "pointer",
-                      }}
-                    >
+                    <span className="tiptap-button-text">
                       {t("templates.openTemplate")}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    padding: 24,
-                    fontSize: 13,
-                    color: "var(--tt-text-color)",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {t("templates.hoverHint")}
-                </div>
-              )}
-            </div>
-          )}
+                    </span>
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </div>
-    </div>,
-    document.body,
+      ))}
+    </>
   );
 }
