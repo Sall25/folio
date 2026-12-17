@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-location";
 import {
   SbChatsIcon,
+  SbComposeIcon,
   SbHomeIcon,
   SbTeamsIcon,
 } from "src/components/tiptap-icons/sidebar-icons";
-import { TbEdit } from "src/components/tiptap-icons/tabler-icons";
 import { useCreatePageInSpace } from "src/api/use-create-page-in-space";
 import { useActivePageActions } from "../../pages/context/active-page-context";
 import { useUnreadCounts } from "src/hooks/use-chat";
@@ -103,7 +103,7 @@ export const SidebarNav = memo(() => {
 
       <div className="sb-nav__quick">
         <SidebarNavRow
-          icon={<TbEdit {...SB_ICON} />}
+          icon={<SbComposeIcon {...SB_ICON} />}
           label={t("page.newPage")}
           disabled={isPending}
           onClick={() => {

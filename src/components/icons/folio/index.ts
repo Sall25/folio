@@ -11,6 +11,7 @@
 
 export { House } from "./house";
 export { SquarePen } from "./square-pen";
+export { FilePlus } from "./file-plus";
 export { Inbox } from "./inbox";
 export { UsersRound } from "./users-round";
 export { MessageSquare } from "./message-square";

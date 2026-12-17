@@ -8,9 +8,7 @@ import {
   CaretRight,
   ChatCircleText,
   FileText,
-  House,
   MagnifyingGlass,
-  NotePencil,
   Plus,
   SidebarSimple,
   Tray,
@@ -20,6 +18,7 @@ import { forwardRef } from "react";
 import type { Icon as PhosphorIcon, IconProps } from "@phosphor-icons/react";
 import { sized } from "src/components/icons/sized";
 import { fromPhosphor } from "src/components/icons/phosphor-adapter";
+import { FilePlus, House as FolioHouse } from "src/components/icons/folio";
 
 const at = (Icon: Parameters<typeof sized>[0]) => sized(Icon, 16);
 // The same panel with its divider on the right: the sidebar, open.
@@ -32,7 +31,8 @@ const SidebarSimpleRight: PhosphorIcon = forwardRef<SVGSVGElement, IconProps>(
 const ph = (Glyph: Parameters<typeof fromPhosphor>[0]) =>
   at(fromPhosphor(Glyph));
 
-export const SbHomeIcon = ph(House);
+// Folio's own, filled: the filled home mark and the outlined new-page mark (icons/folio/svg).
+export const SbHomeIcon = at(FolioHouse);
 export const SbInboxIcon = ph(Tray);
 export const SbChatsIcon = ph(ChatCircleText);
 export const SbSearchIcon = ph(MagnifyingGlass);
@@ -41,6 +41,6 @@ export const SbPageIcon = ph(FileText);
 export const SbChevronDownIcon = ph(CaretDown);
 export const SbCollapseIcon = ph(SidebarSimple);
 export const SbExpandIcon = ph(SidebarSimpleRight);
-export const SbComposeIcon = ph(NotePencil);
+export const SbComposeIcon = at(FilePlus);
 export const SbPlusIcon = ph(Plus);
 export const SbChevronRightIcon = ph(CaretRight);
