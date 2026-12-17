@@ -8,6 +8,7 @@
     "dev": "concurrently \"vite\" \"node server.js\" \"node server/upload-server.js\"",
     "build": "vite build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest run",
     "prepare": "git config core.hooksPath .githooks || true",
     "preview": "vite preview",

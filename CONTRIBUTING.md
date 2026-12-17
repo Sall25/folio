@@ -97,7 +97,7 @@ These rules come from real bugs:
 
 ## Before you open a pull request
 
-1. **Type check:** `npx tsc -p tsconfig.app.json --noEmit` with no errors.
+1. **Type check:** `npm run typecheck` with no errors.
 2. **Translations:** `node scripts/check-i18n.mjs` passes.
 3. **Lint your files:** `npx eslint <your files>` with no new errors. (`npm run lint` on the whole repo still reports older errors; fixing those is welcome in its own pull request.)
 4. **Format only what you changed:** `npx prettier --write <your files>`. Don't run it on the whole repo.
