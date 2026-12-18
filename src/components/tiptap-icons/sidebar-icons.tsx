@@ -4,8 +4,6 @@
 //   <SbPageIcon size={15} />
 
 import {
-  CaretDown,
-  CaretRight,
   ChatCircleText,
   FileText,
   MagnifyingGlass,
@@ -18,6 +16,7 @@ import { forwardRef } from "react";
 import type { Icon as PhosphorIcon, IconProps } from "@phosphor-icons/react";
 import { sized } from "src/components/icons/sized";
 import { fromPhosphor } from "src/components/icons/phosphor-adapter";
+import { CaretDown, CaretRight } from "src/components/icons/caret-right-icon";
 import { FilePlus, House as FolioHouse } from "src/components/icons/folio";
 
 const at = (Icon: Parameters<typeof sized>[0]) => sized(Icon, 16);
@@ -38,9 +37,9 @@ export const SbChatsIcon = ph(ChatCircleText);
 export const SbSearchIcon = ph(MagnifyingGlass);
 export const SbTeamsIcon = ph(Users);
 export const SbPageIcon = ph(FileText);
-export const SbChevronDownIcon = ph(CaretDown);
+export const SbChevronDownIcon = at(CaretDown);
 export const SbCollapseIcon = ph(SidebarSimple);
 export const SbExpandIcon = ph(SidebarSimpleRight);
 export const SbComposeIcon = at(FilePlus);
 export const SbPlusIcon = ph(Plus);
-export const SbChevronRightIcon = ph(CaretRight);
+export const SbChevronRightIcon = at(CaretRight);

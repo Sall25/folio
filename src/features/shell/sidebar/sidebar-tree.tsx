@@ -66,6 +66,8 @@ import {
 } from "../hooks/use-sidebar-order";
 import { PageRowSkeleton } from "../skeletons";
 import { useCurrentPerson } from "src/hooks/use-session";
+import { useIsMobile } from "src/hooks/use-breakpoint";
+import { useTouchOnly } from "src/hooks/use-touch-only";
 import { useActivePageState } from "../../pages/context/active-page-context";
 import { useEditablePageIds } from "src/hooks/use-editable-pages";
 import { useChatRooms } from "src/hooks/use-chat";
@@ -554,6 +556,12 @@ export const SidebarTree = memo(function SidebarTree({
   const { person } = useCurrentPerson();
   const personId = person?.id;
 
+  // No dragging on a phone or any touch-only screen: a finger moving over
+  // the list is a scroll, and it picked rows and sections up by mistake.
+  const isMobile = useIsMobile();
+  const touchOnly = useTouchOnly();
+  const noDrag = isMobile || touchOnly;
+
   // Rooms you've joined in the current space (the hook scopes to the space).
   const { rooms } = useChatRooms();
   const joinedRooms = useMemo(
@@ -571,8 +579,8 @@ export const SidebarTree = memo(function SidebarTree({
 
   // What can be picked up: never a teamspace's own page.
   const draggable = useCallback(
-    (page: Page) => !isTeamspaceRoot(page) && reorganize(page),
-    [reorganize],
+    (page: Page) => !noDrag && !isTeamspaceRoot(page) && reorganize(page),
+    [reorganize, noDrag],
   );
 
   const flatSet = useMemo(
@@ -652,9 +660,10 @@ export const SidebarTree = memo(function SidebarTree({
     [personId, editableIds],
   );
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-  );
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: 4 },
+  });
+  const sensors = useSensors(...(noDrag ? [] : [pointerSensor]));
 
   // Refused drops: dragging a teamspace's own page, or putting a page at the
   // top of "Teamspaces" beside the teamspaces (a fake teamspace). Dropping a
@@ -1046,7 +1055,7 @@ export const SidebarTree = memo(function SidebarTree({
           strategy={verticalListSortingStrategy}
         >
           {visibleSections.map((key) =>
-            fixedSections ? (
+            fixedSections || noDrag ? (
               <div key={key} style={{ width: "100%" }}>
                 {renderSection(key)}
               </div>

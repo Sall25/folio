@@ -1,4 +1,12 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { useTranslation } from "react-i18next";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
@@ -30,6 +38,7 @@ import { useCreatePage } from "src/hooks/use-create-page";
 import { makeChildPage } from "src/utils/make-page";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import { useIsMobile } from "src/hooks/use-breakpoint";
+import { useTouchOnly } from "src/hooks/use-touch-only";
 import { useEditorLayoutActions } from "../../shell/context/editor-layout-context";
 import { usePinControl } from "../../workspace/context/teamspace-pin-context";
 import { getActiveEditor } from "../../editor/context/active-editor-store";
@@ -40,6 +49,7 @@ import { SbChevronRightIcon } from "src/components/tiptap-icons/sidebar-icons";
 import { teamspaceTint } from "src/lib/teamspace-color";
 import { useTeamspaceAccentColor } from "src/hooks/use-teamspaces";
 import { TeamspaceFaces } from "./teamspace-faces";
+import { TeamspaceActionsSheet } from "./teamspace-actions-sheet";
 
 function initialOf(title: string): string {
   return Array.from(title.trim())[0]?.toUpperCase() ?? "T";
@@ -106,6 +116,8 @@ function PageItemView({
   // pointer moves and could stay "on" when mouseleave was missed. State is
   // kept only for the options menu, so the buttons stay while it's open.
   const [menuOpen, setMenuOpen] = useState(false);
+  // Phone: the sheet that opens when you tap a teamspace (see below).
+  const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const { activePageId, setActivePageId } = useActivePage();
@@ -196,6 +208,65 @@ function PageItemView({
     if (isMobile) onCollapsedChange(true);
   };
 
+  // On a phone a tap on a teamspace closes the sidebar and asks what to do
+  // with it, instead of picking for you; its + and → buttons are for a mouse.
+  const askAboutTeamspace = isMobile && isTeamspaceRoot;
+
+  // Touch screens have no hover, so the row's menu opens with a long press.
+  // (Pointer events, so it also works with a held mouse button when the
+  // window is only narrowed.)
+  const touchOnly = useTouchOnly();
+  const longPressMenu =
+    (isMobile || touchOnly) && canEditContent && !askAboutTeamspace;
+  const [menuSignal, setMenuSignal] = useState(0);
+  const press = useRef<{
+    timer: number | undefined;
+    fired: boolean;
+    x: number;
+    y: number;
+  }>({ timer: undefined, fired: false, x: 0, y: 0 });
+  const cancelPress = () => window.clearTimeout(press.current.timer);
+  const pressHandlers = longPressMenu
+    ? {
+        onPointerDown: (e: ReactPointerEvent) => {
+          if (
+            editing ||
+            (e.target as HTMLElement).closest("button, textarea")
+          ) {
+            return;
+          }
+          press.current.fired = false;
+          press.current.x = e.clientX;
+          press.current.y = e.clientY;
+          cancelPress();
+          press.current.timer = window.setTimeout(() => {
+            press.current.fired = true;
+            setMenuOpen(true);
+            setMenuSignal((n) => n + 1);
+          }, 500);
+        },
+        onPointerMove: (e: ReactPointerEvent) => {
+          if (
+            Math.abs(e.clientX - press.current.x) > 10 ||
+            Math.abs(e.clientY - press.current.y) > 10
+          ) {
+            cancelPress();
+          }
+        },
+        onPointerUp: cancelPress,
+        onPointerCancel: cancelPress,
+        onPointerLeave: cancelPress,
+        // The browser's own long-press menu would cover ours.
+        onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+      }
+    : {};
+
+  const newPageInside = () => {
+    const child = makeChildPage(page, "New Page");
+    createPage.mutate(child);
+    setActivePageId(child.id);
+  };
+
   const smallButtonStyle = {
     minWidth: 20,
     width: 20,
@@ -219,7 +290,20 @@ function PageItemView({
         style={{ paddingLeft: `${6 + depth * 14}px` }}
         data-menu-open={menuOpen || undefined}
         data-touch-actions={touchActions || undefined}
-        onClick={() => onSelect(page.id)}
+        {...pressHandlers}
+        onClick={() => {
+          // The click that ends a long press is not a tap.
+          if (press.current.fired) {
+            press.current.fired = false;
+            return;
+          }
+          if (askAboutTeamspace) {
+            setSheetOpen(true);
+            onCollapsedChange(true);
+          } else {
+            onSelect(page.id);
+          }
+        }}
       >
         {/* Leading slot: the chevron replaces the icon on hover. */}
         <span className="page-item-leading">
@@ -341,83 +425,102 @@ function PageItemView({
           <TeamspaceFaces teamspaceId={page.id} />
         )}
 
-        {(canEditContent || pinnable || isTeamspaceRoot) && (
-          <CardItemGroup orientation="horizontal" className="page-item-actions">
-            {pinnable && (
-              <Button
-                style={smallButtonStyle}
-                variant="ghost"
-                tooltip={
-                  pinned
-                    ? t("sidebar.unpin", "Unpin")
-                    : t("sidebar.pin", "Pin to teamspace")
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  pin.setPinned(page.id, !pinned);
-                }}
-              >
-                {pinned ? (
-                  <TbPinnedOff {...SB_ICON_SM} className="tiptap-button-icon" />
-                ) : (
-                  <TbPin {...SB_ICON_SM} className="tiptap-button-icon" />
-                )}
-              </Button>
-            )}
-            {/* A teamspace's menu also has "Show in", which needs no edit
+        {(canEditContent || pinnable || isTeamspaceRoot) &&
+          !askAboutTeamspace && (
+            <CardItemGroup
+              orientation="horizontal"
+              className="page-item-actions"
+            >
+              {pinnable && (
+                <Button
+                  style={smallButtonStyle}
+                  variant="ghost"
+                  tooltip={
+                    pinned
+                      ? t("sidebar.unpin", "Unpin")
+                      : t("sidebar.pin", "Pin to teamspace")
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    pin.setPinned(page.id, !pinned);
+                  }}
+                >
+                  {pinned ? (
+                    <TbPinnedOff
+                      {...SB_ICON_SM}
+                      className="tiptap-button-icon"
+                    />
+                  ) : (
+                    <TbPin {...SB_ICON_SM} className="tiptap-button-icon" />
+                  )}
+                </Button>
+              )}
+              {/* A teamspace's menu also has "Show in", which needs no edit
                 rights: shown on its row for every member. */}
-            {!canEditContent && isTeamspaceRoot && (
-              <PageItemOptions
-                onOpenChange={setMenuOpen}
-                page={page}
-                onRenameAsync={async () => setEditing(true)}
-                canEdit={false}
-              />
-            )}
-            {canEditContent && (
-              <>
+              {!canEditContent && isTeamspaceRoot && (
                 <PageItemOptions
                   onOpenChange={setMenuOpen}
                   page={page}
                   onRenameAsync={async () => setEditing(true)}
+                  canEdit={false}
                 />
+              )}
+              {canEditContent && (
+                <>
+                  <PageItemOptions
+                    onOpenChange={setMenuOpen}
+                    page={page}
+                    onRenameAsync={async () => setEditing(true)}
+                    openSignal={menuSignal}
+                  />
+                  <Button
+                    style={smallButtonStyle}
+                    variant="ghost"
+                    tooltip="New page"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      newPageInside();
+                    }}
+                  >
+                    <TbPlus {...SB_ICON_SM} className="tiptap-button-icon" />
+                  </Button>
+                </>
+              )}
+              {isTeamspaceRoot && (
                 <Button
-                  style={smallButtonStyle}
                   variant="ghost"
-                  tooltip="New page"
-                  onClick={async (e) => {
+                  tooltip={t("chat.enterTeamspace")}
+                  aria-label={t("chat.enterTeamspace")}
+                  style={{
+                    ...smallButtonStyle,
+                    border: "0.5px solid var(--tt-border-color)",
+                    background:
+                      "color-mix(in srgb, var(--tt-text-primary) 8%, transparent)",
+                  }}
+                  onClick={(e) => {
                     e.stopPropagation();
-                    const child = makeChildPage(page, "New Page");
-                    createPage.mutate(child);
-                    setActivePageId(child.id);
+                    enterTeamspace();
                   }}
                 >
-                  <TbPlus {...SB_ICON_SM} className="tiptap-button-icon" />
+                  <TbArrowRight
+                    {...SB_ICON_SM}
+                    className="tiptap-button-icon"
+                  />
                 </Button>
-              </>
-            )}
-            {isTeamspaceRoot && (
-              <Button
-                variant="ghost"
-                tooltip={t("chat.enterTeamspace")}
-                aria-label={t("chat.enterTeamspace")}
-                style={{
-                  ...smallButtonStyle,
-                  border: "0.5px solid var(--tt-border-color)",
-                  background:
-                    "color-mix(in srgb, var(--tt-text-primary) 8%, transparent)",
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  enterTeamspace();
-                }}
-              >
-                <TbArrowRight {...SB_ICON_SM} className="tiptap-button-icon" />
-              </Button>
-            )}
-          </CardItemGroup>
-        )}
+              )}
+            </CardItemGroup>
+          )}
       </CardItemGroup>
+      {sheetOpen && (
+        <TeamspaceActionsSheet
+          title={title}
+          canCreate={canEditContent}
+          onClose={() => setSheetOpen(false)}
+          onOpenPage={() => setActivePageId(page.id)}
+          onOpenSpace={() => goToSpace(page.id)}
+          onNewPage={newPageInside}
+        />
+      )}
     </div>
   );
 }

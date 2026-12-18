@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
+import { useLocation } from "@tanstack/react-location";
 import { Card } from "src/components/tiptap-ui-primitive/card";
 import { useEditorLayout } from "../context/editor-layout-context";
 import { useLayoutMode } from "../hooks/use-layout-mode";
@@ -43,6 +44,17 @@ export const Sidebar = memo(() => {
   const [hidden, toggleHidden] = useHiddenSections();
 
   const accent = useSpaceAccent();
+
+  // On a phone the open sidebar covers the page, so going anywhere (Library,
+  // a page, a room, Trash…) means it should get out of the way. Closing on
+  // every route change covers the triggers that don't close it themselves.
+  const pathname = useLocation().current.pathname;
+  const lastPathname = useRef(pathname);
+  useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    if (isMobile && !collapsed) onCollapsedChange(true);
+  }, [pathname, isMobile, collapsed, onCollapsedChange]);
 
   const sidebarCard = (
     <Card

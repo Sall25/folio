@@ -2402,3 +2402,18 @@ html:root[data-theme="wallpaper"] {
   .sidebar--accent::after {
   display: none;
 }
+
+// Phones: the top bar is the bar along the bottom of the screen, and the
+// page scrolls under it. These themes make it see-through (the bar sits on
+// the page's glass on a desktop), which on a phone shows the text sliding
+// behind the icons. Give it the theme's solid page colour.
+@media (max-width: 768px) {
+  :root[data-theme="aurora"],
+  :root[data-theme="midnight"],
+  :root[data-theme="retro"],
+  :root[data-theme="notebook"] {
+    .tiptap-toolbar[data-variant="fixed"] {
+      background: var(--tt-bg-color);
+    }
+  }
+}

@@ -127,3 +127,15 @@
     
   }
 }
+
+// The shortcut badge takes a Button's active fill (button-colors.scss), not
+// the Badge's own white / black, which clashes with the sidebar in a theme.
+.sb-search .tiptap-badge {
+  border-color: transparent;
+  background-color: var(--tt-gray-light-a-200);
+  color: var(--tt-text-secondary);
+
+  .dark & {
+    background-color: var(--tt-gray-dark-a-200);
+  }
+}

@@ -35,160 +35,48 @@
     }
   }
 
-  // One card holds the spaces and, beside them, the list of all of them.
-  &__panel {
-    container-type: inline-size;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    border: 1px solid var(--tt-border-color-tint);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
-    overflow: hidden;
-
-    @container (max-width: 720px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  &__aside {
-    min-width: 0;
-    padding: 16px 10px 12px;
-    border-left: 1px solid var(--tt-border-color-tint);
-    background: color-mix(in srgb, var(--tt-text-primary) 2.5%, transparent);
-
-    @container (max-width: 720px) {
-      border-left: 0;
-      border-top: 1px solid var(--tt-border-color-tint);
-    }
-  }
-
-  &__aside-title {
-    padding: 0 8px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--tt-text-secondary);
-  }
-
-  &__rows {
-    margin: 4px 0 0 19px;
-    padding: 0 0 0 9px;
-    list-style: none;
-    border-left: 1px solid var(--tt-border-color-tint);
-
-    li {
-      min-width: 0;
-    }
-  }
-
-  &__row {
-    all: unset;
-    box-sizing: border-box;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 8px;
-    border-radius: 8px;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--tt-brand-color-500);
-      outline-offset: 1px;
-    }
-
-    &:disabled {
-      cursor: default;
-    }
-
-    &.is-current {
-      background: color-mix(
-        in srgb,
-        var(--tt-brand-color-500) 14%,
-        transparent
-      );
-
-      .home-spaces__row-name {
-        font-weight: 600;
-        color: var(--tt-text-primary);
-      }
-    }
-
-    &--workspace .home-spaces__row-name {
-      font-weight: 600;
-      color: var(--tt-text-primary);
-    }
-  }
-
-  &__row-tile {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
-    overflow: hidden;
-
-    // The tiles are drawn for the cards (20px glyphs): scale them down.
-    > * {
-      transform: scale(0.7);
-    }
-  }
-
-  &__row-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--tt-text-secondary);
-  }
-
-  &__row-kind {
-    flex: none;
-    font-size: 12px;
-    color: var(--tt-text-secondary);
-  }
-
-  &__grid {
-    margin: 0;
-    padding: 16px;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    align-content: start;
-    gap: 10px;
-
-    li {
-      min-width: 0;
-    }
-  }
-
+  // A space card: a big tile, the name on two lines, and under it the member
+  // count (or "You are here"). Taller and squarer than a recent page's card,
+  // with a soft wash of the space's accent in its corner. The row itself is
+  // home-recent's scrolling track.
   &__card {
     all: unset;
     box-sizing: border-box;
-    width: 100%;
+    flex: none;
+    width: 220px;
+    min-height: 140px;
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 14px;
     border: 1px solid var(--tt-border-color-tint);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--tt-text-primary) 3%, transparent);
+    border-radius: 14px;
+    background:
+      radial-gradient(
+        120% 90% at 0% 0%,
+        color-mix(
+            in srgb,
+            var(--space-accent, var(--tt-brand-color-500)) 14%,
+            transparent
+          )
+          0%,
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--tt-text-primary) 4%, transparent);
     cursor: pointer;
-    transition: background 0.15s ease;
+    scroll-snap-align: start;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
 
     &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--tt-text-primary) 6%,
+        transparent
+      );
+      border-color: color-mix(in srgb, var(--tt-text-primary) 18%, transparent);
     }
 
     &:focus-visible {
@@ -215,12 +103,19 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    box-shadow: 0 0 0 1px var(--tt-border-color-tint);
     color: var(--tt-text-secondary);
     overflow: hidden;
+
+    // Tiles are drawn with 20px glyphs: give them room to breathe.
+    > * {
+      transform: scale(1.15);
+    }
   }
 
   &__emoji {
@@ -234,38 +129,39 @@
     color: var(--tt-text-primary);
   }
 
-  &__text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
   &__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 100%;
     font-size: 14px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--tt-theme-text, var(--tt-text-primary));
   }
 
   &__meta {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 6px;
     font-size: 12px;
     color: var(--tt-text-secondary);
   }
 
-  &__here {
+  &__dot {
     flex: none;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--tt-text-secondary);
-    background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--space-accent, var(--tt-brand-color-500));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-spaces__card {
+    transition: none;
   }
 }

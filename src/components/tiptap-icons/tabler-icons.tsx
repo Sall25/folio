@@ -9,8 +9,6 @@ import {
   Books,
   CaretDoubleLeft,
   CaretDoubleRight,
-  CaretDown,
-  CaretRight,
   CaretUpDown,
   ChatsCircle,
   DotsThree,
@@ -27,11 +25,12 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { fromPhosphor } from "src/components/icons/phosphor-adapter";
+import { CaretDown, CaretRight } from "src/components/icons/caret-right-icon";
 
 export const TbArrowRight = fromPhosphor(ArrowRight);
 export const TbBooks = fromPhosphor(Books);
-export const TbChevronDown = fromPhosphor(CaretDown);
-export const TbChevronRight = fromPhosphor(CaretRight);
+export const TbChevronDown = CaretDown;
+export const TbChevronRight = CaretRight;
 export const TbChevronsLeft = fromPhosphor(CaretDoubleLeft);
 export const TbChevronsRight = fromPhosphor(CaretDoubleRight);
 export const TbDots = fromPhosphor(DotsThree);

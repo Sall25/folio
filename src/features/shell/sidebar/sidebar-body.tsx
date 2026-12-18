@@ -417,7 +417,10 @@ export const SidebarBody = memo(() => {
                   teamspaces={teamspaces as Teamspace[]}
                   groups={groups as Group[]}
                   onMovePage={handleMovePage}
-                  onAddPageToSection={handleAddPageToSection}
+                  onAddPageToSection={(category) => {
+                    handleAddPageToSection(category);
+                    closeDrawerOnMobile();
+                  }}
                   onAddRoom={openNewRoom}
                   isLoading={isPending || isLoading}
                   sections={teamspaceId ? TEAMSPACE_SECTIONS : undefined}

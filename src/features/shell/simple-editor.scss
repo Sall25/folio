@@ -367,6 +367,22 @@ body,
     line-height: 1.5 !important;
   }
 
+  // Some nodes zero their own padding (.node-columnBlock, .node-pageLink:
+  // `padding: 0 !important`, one class each, so which won depended on the
+  // order the stylesheets load). A column block lost the gutter, and
+  // everything inside it (headings, videos, dividers) ran to the screen's
+  // edge. One class more here, so the gutter wins.
+  .top-level-block.node-columnBlock,
+  .top-level-block.node-pageLink {
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+  }
+
+  // A table sits 20px left of the text column on a desktop (room for its row
+  // handles). On a phone that put its left edge off the screen.
+  .tiptap.ProseMirror .tableWrapper.top-level-block {
+    margin-left: 0 !important;
+  }
 }
 
 .simple-editor-center{

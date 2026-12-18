@@ -256,13 +256,26 @@
     opacity: 0.5;
   }
 
-  &:hover,
-  &:focus-within,
+  // The row's buttons (options, new page) and the teamspace badge show under
+  // the pointer, or while the menu is open. Only where there is a pointer to
+  // hover with: on a touch screen a tap leaves :hover and :focus-within
+  // behind, and the next tap landed on them by mistake. A long press on the
+  // row opens the menu there (page-item.tsx).
   &[data-menu-open],
   &[data-touch-actions] {
     .page-item-actions ,
     .teamspace-badge{
       display: flex;
+    }
+  }
+
+  @media (hover: hover) and (min-width: 768px) {
+    &:hover,
+    &:focus-within {
+      .page-item-actions ,
+      .teamspace-badge{
+        display: flex;
+      }
     }
   }
 
