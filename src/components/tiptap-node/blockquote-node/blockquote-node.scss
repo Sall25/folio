@@ -41,6 +41,9 @@
   .tiptap.ProseMirror {
     blockquote {
       margin-left: 15px !important;
+      // The 15px it moves in must come off its width, or its right side
+      // runs 15px past the screen.
+      width: calc(100% - 15px) !important;
     }
   }
 }
