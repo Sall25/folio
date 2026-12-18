@@ -35,9 +35,16 @@
     }
   }
 
+  // The container the panel's narrow-width rules ask about. A @container rule
+  // never matches the element that is itself the container, so the panel
+  // cannot be its own: on a phone it stayed two columns and the cards ran
+  // over the list.
+  &__frame {
+    container-type: inline-size;
+  }
+
   // One card holds the spaces and, beside them, the list of all of them.
   &__panel {
-    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 280px;
     border: 1px solid var(--tt-border-color-tint);
@@ -53,6 +60,11 @@
   &__aside {
     min-width: 0;
     padding: 16px 10px 12px;
+
+    @container (max-width: 480px) {
+      padding: 14px 8px 10px;
+    }
+
     border-left: 1px solid var(--tt-border-color-tint);
     background: color-mix(in srgb, var(--tt-text-primary) 2.5%, transparent);
 
@@ -92,6 +104,11 @@
     padding: 6px 8px;
     border-radius: 8px;
     cursor: pointer;
+
+    // Touch: a taller row to tap.
+    @container (max-width: 480px) {
+      padding: 10px 8px;
+    }
 
     &:hover:not(:disabled) {
       background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
@@ -162,6 +179,11 @@
   &__grid {
     margin: 0;
     padding: 16px;
+
+    @container (max-width: 480px) {
+      padding: 12px;
+    }
+
     list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

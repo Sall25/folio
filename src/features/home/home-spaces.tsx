@@ -157,72 +157,79 @@ export const HomeSpaces = memo(function HomeSpaces() {
         </button>
       </div>
 
-      <div className="home-spaces__panel">
-        <ul className="home-spaces__grid">
-          {cards.map((card) => (
-            <li key={card.key}>
-              <button
-                type="button"
-                className={`home-spaces__card${card.isCurrent ? " is-current" : ""}`}
-                aria-current={card.isCurrent ? "page" : undefined}
-                disabled={!card.to}
-                onClick={() => open(card)}
-              >
-                <span className="home-spaces__tile" aria-hidden>
-                  {card.tile}
-                </span>
-                <span className="home-spaces__text">
-                  <span className="home-spaces__name">{card.name}</span>
-                  <span className="home-spaces__meta">{card.meta}</span>
-                </span>
-                {card.isCurrent && (
-                  <span className="home-spaces__here">
-                    {t("home.spaces.here", "You are here")}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <aside className="home-spaces__aside" aria-label={t("home.spaces.all")}>
-          <div className="home-spaces__aside-title">{t("home.spaces.all")}</div>
-          {host && (
-            <button
-              type="button"
-              className={`home-spaces__row home-spaces__row--workspace${inWorkspaceHome ? " is-current" : ""}`}
-              aria-current={inWorkspaceHome ? "page" : undefined}
-              disabled={!hostIsCurrent}
-              onClick={() => navigate({ to: spaceHomePath(null) })}
-            >
-              <span className="home-spaces__row-tile" aria-hidden>
-                {workspaceTile(host)}
-              </span>
-              <span className="home-spaces__row-name">{host.name}</span>
-              <span className="home-spaces__row-kind">
-                {t("home.spaces.workspace")}
-              </span>
-            </button>
-          )}
-          <ul className="home-spaces__rows">
-            {teamspaceCards.map((card) => (
+      <div className="home-spaces__frame">
+        <div className="home-spaces__panel">
+          <ul className="home-spaces__grid">
+            {cards.map((card) => (
               <li key={card.key}>
                 <button
                   type="button"
-                  className={`home-spaces__row${card.isCurrent ? " is-current" : ""}`}
+                  className={`home-spaces__card${card.isCurrent ? " is-current" : ""}`}
                   aria-current={card.isCurrent ? "page" : undefined}
                   disabled={!card.to}
                   onClick={() => open(card)}
                 >
-                  <span className="home-spaces__row-tile" aria-hidden>
+                  <span className="home-spaces__tile" aria-hidden>
                     {card.tile}
                   </span>
-                  <span className="home-spaces__row-name">{card.name}</span>
+                  <span className="home-spaces__text">
+                    <span className="home-spaces__name">{card.name}</span>
+                    <span className="home-spaces__meta">{card.meta}</span>
+                  </span>
+                  {card.isCurrent && (
+                    <span className="home-spaces__here">
+                      {t("home.spaces.here", "You are here")}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
           </ul>
-        </aside>
+
+          <aside
+            className="home-spaces__aside"
+            aria-label={t("home.spaces.all")}
+          >
+            <div className="home-spaces__aside-title">
+              {t("home.spaces.all")}
+            </div>
+            {host && (
+              <button
+                type="button"
+                className={`home-spaces__row home-spaces__row--workspace${inWorkspaceHome ? " is-current" : ""}`}
+                aria-current={inWorkspaceHome ? "page" : undefined}
+                disabled={!hostIsCurrent}
+                onClick={() => navigate({ to: spaceHomePath(null) })}
+              >
+                <span className="home-spaces__row-tile" aria-hidden>
+                  {workspaceTile(host)}
+                </span>
+                <span className="home-spaces__row-name">{host.name}</span>
+                <span className="home-spaces__row-kind">
+                  {t("home.spaces.workspace")}
+                </span>
+              </button>
+            )}
+            <ul className="home-spaces__rows">
+              {teamspaceCards.map((card) => (
+                <li key={card.key}>
+                  <button
+                    type="button"
+                    className={`home-spaces__row${card.isCurrent ? " is-current" : ""}`}
+                    aria-current={card.isCurrent ? "page" : undefined}
+                    disabled={!card.to}
+                    onClick={() => open(card)}
+                  >
+                    <span className="home-spaces__row-tile" aria-hidden>
+                      {card.tile}
+                    </span>
+                    <span className="home-spaces__row-name">{card.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
       </div>
 
       {createOpen && (
