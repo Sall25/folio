@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-location";
 import type { Workspace } from "src/types";
 import { Layers, Plus } from "src/components/icons";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
+import { useScrollFogMask } from "src/components/tiptap-ui-primitive/scroll-frog";
 import { DynamicIcon } from "src/features/pages/cover/dynamic-icon";
 import { PageItemIcon } from "../pages/page-item/page-item-icon";
 import { useCurrentSpace, spaceHomePath } from "src/hooks/use-current-space";
@@ -66,6 +67,7 @@ export const HomeSpaces = memo(function HomeSpaces() {
   const workspaces = workspaceList as Workspace[];
   const teamspaces = useEnterableTeamspaces();
 
+  const fogRef = useScrollFogMask();
   const [createOpen, setCreateOpen] = useState(false);
 
   const currentTeamspaceId = space.kind === "teamspace" ? space.id : null;
@@ -85,23 +87,21 @@ export const HomeSpaces = memo(function HomeSpaces() {
   const cards = useMemo<SpaceCard[]>(() => {
     const list: SpaceCard[] = [];
 
-    // Inside a teamspace: the parent workspace comes first.
-    if (currentTeamspaceId && hostId) {
-      const parent =
-        workspaces.find((w) => w.id === hostId) ??
-        (currentWorkspace?.id === hostId ? currentWorkspace : null);
-      if (parent) {
-        list.push({
-          key: `workspace:${parent.id}`,
-          name: parent.name,
-          meta: t("home.spaces.parent", "Parent workspace"),
-          tile: workspaceTile(parent),
-          // Only your current workspace can be opened from here.
-          to: parent.id === currentWorkspace?.id ? spaceHomePath(null) : null,
-          teamspaceId: null,
-          isCurrent: false,
-        });
-      }
+    // The workspace comes first: from a teamspace it's the way back up, from
+    // the workspace itself it's the card marked "You are here".
+    if (host) {
+      list.push({
+        key: `workspace:${host.id}`,
+        name: host.name,
+        meta: currentTeamspaceId
+          ? t("home.spaces.parent", "Parent workspace")
+          : t("home.spaces.workspace"),
+        tile: workspaceTile(host),
+        // Only your current workspace can be opened from here.
+        to: host.id === currentWorkspace?.id ? spaceHomePath(null) : null,
+        teamspaceId: null,
+        isCurrent: !currentTeamspaceId,
+      });
     }
 
     for (const { page, record } of teamspaces) {
@@ -125,10 +125,10 @@ export const HomeSpaces = memo(function HomeSpaces() {
       });
     }
     return list;
-  }, [hostId, currentTeamspaceId, currentWorkspace, workspaces, teamspaces, t]);
+  }, [host, hostId, currentTeamspaceId, currentWorkspace, teamspaces, t]);
 
   // Your workspace with no teamspaces yet: nothing to show.
-  if (cards.length === 0) return null;
+  if (!cards.some((c) => c.teamspaceId !== null)) return null;
 
   // The space you're in opens its Home; the others open where you were last.
   const open = (card: SpaceCard) => {
@@ -136,9 +136,6 @@ export const HomeSpaces = memo(function HomeSpaces() {
     if (card.isCurrent) navigate({ to: card.to });
     else goToSpace(card.teamspaceId);
   };
-  const teamspaceCards = cards.filter((c) => c.teamspaceId !== null);
-  const hostIsCurrent = !!host && host.id === currentWorkspace?.id;
-  const inWorkspaceHome = space.kind !== "teamspace";
 
   return (
     <section className="home-recent" aria-labelledby="home-spaces-title">
@@ -157,79 +154,32 @@ export const HomeSpaces = memo(function HomeSpaces() {
         </button>
       </div>
 
-      <div className="home-spaces__frame">
-        <div className="home-spaces__panel">
-          <ul className="home-spaces__grid">
-            {cards.map((card) => (
-              <li key={card.key}>
-                <button
-                  type="button"
-                  className={`home-spaces__card${card.isCurrent ? " is-current" : ""}`}
-                  aria-current={card.isCurrent ? "page" : undefined}
-                  disabled={!card.to}
-                  onClick={() => open(card)}
-                >
-                  <span className="home-spaces__tile" aria-hidden>
-                    {card.tile}
-                  </span>
-                  <span className="home-spaces__text">
-                    <span className="home-spaces__name">{card.name}</span>
-                    <span className="home-spaces__meta">{card.meta}</span>
-                  </span>
-                  {card.isCurrent && (
-                    <span className="home-spaces__here">
-                      {t("home.spaces.here", "You are here")}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <aside
-            className="home-spaces__aside"
-            aria-label={t("home.spaces.all")}
+      <div ref={fogRef} className="home-recent__track scroll-fog-mask">
+        {cards.map((card) => (
+          <button
+            key={card.key}
+            type="button"
+            className={`home-spaces__card${card.isCurrent ? " is-current" : ""}${card.teamspaceId === null ? " is-workspace" : ""}`}
+            aria-current={card.isCurrent ? "page" : undefined}
+            disabled={!card.to}
+            onClick={() => open(card)}
           >
-            <div className="home-spaces__aside-title">
-              {t("home.spaces.all")}
-            </div>
-            {host && (
-              <button
-                type="button"
-                className={`home-spaces__row home-spaces__row--workspace${inWorkspaceHome ? " is-current" : ""}`}
-                aria-current={inWorkspaceHome ? "page" : undefined}
-                disabled={!hostIsCurrent}
-                onClick={() => navigate({ to: spaceHomePath(null) })}
-              >
-                <span className="home-spaces__row-tile" aria-hidden>
-                  {workspaceTile(host)}
-                </span>
-                <span className="home-spaces__row-name">{host.name}</span>
-                <span className="home-spaces__row-kind">
-                  {t("home.spaces.workspace")}
-                </span>
-              </button>
-            )}
-            <ul className="home-spaces__rows">
-              {teamspaceCards.map((card) => (
-                <li key={card.key}>
-                  <button
-                    type="button"
-                    className={`home-spaces__row${card.isCurrent ? " is-current" : ""}`}
-                    aria-current={card.isCurrent ? "page" : undefined}
-                    disabled={!card.to}
-                    onClick={() => open(card)}
-                  >
-                    <span className="home-spaces__row-tile" aria-hidden>
-                      {card.tile}
-                    </span>
-                    <span className="home-spaces__row-name">{card.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </div>
+            <span className="home-spaces__tile" aria-hidden>
+              {card.tile}
+            </span>
+            <span className="home-spaces__name">{card.name}</span>
+            <span className="home-spaces__meta">
+              {card.isCurrent ? (
+                <>
+                  <span className="home-spaces__dot" aria-hidden />
+                  {t("home.spaces.here", "You are here")}
+                </>
+              ) : (
+                card.meta
+              )}
+            </span>
+          </button>
+        ))}
       </div>
 
       {createOpen && (
