@@ -1,4 +1,12 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { UploadedIcon } from "src/components/uploaded-icon/uploaded-icon";
 import { useTranslation } from "react-i18next";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
@@ -30,6 +38,7 @@ import { useCreatePage } from "src/hooks/use-create-page";
 import { makeChildPage } from "src/utils/make-page";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import { useIsMobile } from "src/hooks/use-breakpoint";
+import { useTouchOnly } from "src/hooks/use-touch-only";
 import { useEditorLayoutActions } from "../../shell/context/editor-layout-context";
 import { usePinControl } from "../../workspace/context/teamspace-pin-context";
 import { getActiveEditor } from "../../editor/context/active-editor-store";
@@ -203,6 +212,55 @@ function PageItemView({
   // with it, instead of picking for you; its + and → buttons are for a mouse.
   const askAboutTeamspace = isMobile && isTeamspaceRoot;
 
+  // Touch screens have no hover, so the row's menu opens with a long press.
+  // (Pointer events, so it also works with a held mouse button when the
+  // window is only narrowed.)
+  const touchOnly = useTouchOnly();
+  const longPressMenu =
+    (isMobile || touchOnly) && canEditContent && !askAboutTeamspace;
+  const [menuSignal, setMenuSignal] = useState(0);
+  const press = useRef<{
+    timer: number | undefined;
+    fired: boolean;
+    x: number;
+    y: number;
+  }>({ timer: undefined, fired: false, x: 0, y: 0 });
+  const cancelPress = () => window.clearTimeout(press.current.timer);
+  const pressHandlers = longPressMenu
+    ? {
+        onPointerDown: (e: ReactPointerEvent) => {
+          if (
+            editing ||
+            (e.target as HTMLElement).closest("button, textarea")
+          ) {
+            return;
+          }
+          press.current.fired = false;
+          press.current.x = e.clientX;
+          press.current.y = e.clientY;
+          cancelPress();
+          press.current.timer = window.setTimeout(() => {
+            press.current.fired = true;
+            setMenuOpen(true);
+            setMenuSignal((n) => n + 1);
+          }, 500);
+        },
+        onPointerMove: (e: ReactPointerEvent) => {
+          if (
+            Math.abs(e.clientX - press.current.x) > 10 ||
+            Math.abs(e.clientY - press.current.y) > 10
+          ) {
+            cancelPress();
+          }
+        },
+        onPointerUp: cancelPress,
+        onPointerCancel: cancelPress,
+        onPointerLeave: cancelPress,
+        // The browser's own long-press menu would cover ours.
+        onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+      }
+    : {};
+
   const newPageInside = () => {
     const child = makeChildPage(page, "New Page");
     createPage.mutate(child);
@@ -232,7 +290,13 @@ function PageItemView({
         style={{ paddingLeft: `${6 + depth * 14}px` }}
         data-menu-open={menuOpen || undefined}
         data-touch-actions={touchActions || undefined}
+        {...pressHandlers}
         onClick={() => {
+          // The click that ends a long press is not a tap.
+          if (press.current.fired) {
+            press.current.fired = false;
+            return;
+          }
           if (askAboutTeamspace) {
             setSheetOpen(true);
             onCollapsedChange(true);
@@ -407,6 +471,7 @@ function PageItemView({
                     onOpenChange={setMenuOpen}
                     page={page}
                     onRenameAsync={async () => setEditing(true)}
+                    openSignal={menuSignal}
                   />
                   <Button
                     style={smallButtonStyle}

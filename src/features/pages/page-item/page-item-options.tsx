@@ -34,6 +34,9 @@ interface PageItemOptionsProps {
   /** Rename, add a page, banner and trash need edit rights; a teamspace's
    *  "Show in" doesn't (it's your own sidebar). Defaults to true. */
   canEdit?: boolean;
+  /** Raise it to open the menu from outside (a long press on a touch
+   *  screen, where the row's own button never shows). */
+  openSignal?: number;
 }
 
 export function PageItemOptions({
@@ -41,9 +44,16 @@ export function PageItemOptions({
   onRenameAsync,
   onOpenChange,
   canEdit = true,
+  openSignal = 0,
 }: PageItemOptionsProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Opened from outside (the row tells itself too, so its buttons show).
+  const [seenSignal, setSeenSignal] = useState(openSignal);
+  if (openSignal !== seenSignal) {
+    setSeenSignal(openSignal);
+    setMenuOpen(true);
+  }
   const { setActivePageId, activePageId } = useActivePage();
   const createPage = useCreatePage();
 
