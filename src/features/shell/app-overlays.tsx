@@ -6,6 +6,7 @@ import { useChatRealtimeSync } from "src/hooks/use-chat";
 import { useDatabaseDateReminders } from "../database/hooks/use-database-date-reminders";
 import SearchPalette from "./search/search-palette";
 import { TemplatesGallery } from "../pages/templates/template-gallery";
+import { SaveTemplateDialog } from "../pages/templates/save-template-dialog";
 import { DiscussBlockHost } from "../chat/discuss-block-dialog";
 import { PinnedPanels } from "../panels/pinned-panels";
 import { useSearch } from "./search/search-context";
@@ -84,6 +85,7 @@ function AppOverlaysImpl() {
           follows the person and not the page it was made on. */}
       <PinnedPanels />
       {open && <SearchPalette />}
+      <SaveTemplateDialog />
       {templatesGalleryOpen && (
         <TemplatesGallery
           templates={scopedTemplates}
@@ -104,8 +106,6 @@ function AppOverlaysImpl() {
                     avatarUrl: owner.avatarUrl ?? null,
                   }
                 : undefined,
-              usedBy: [{ name: "Jule" }, { name: "Amadou" }],
-              usedCount: 12,
             };
           }}
         />
