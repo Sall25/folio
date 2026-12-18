@@ -1,4 +1,2 @@
-// Tiptap's icons, from Lucide (src/components/icons says why).
-export {
-  Play as TriangleChevronIcon,
-} from "lucide-react";
+// Tiptap's disclosure triangle: Folio's filled chevron (src/components/icons).
+export { CaretRight as TriangleChevronIcon } from "src/components/icons";

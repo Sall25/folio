@@ -14,7 +14,16 @@ export type {
 } from "lucide-react";
 export { IconByName } from "./icon-by-name";
 export * from "./icon-style";
-export { CaretRight } from "./caret-right-icon";
+export {
+  CaretDown,
+  CaretLeft,
+  CaretRight,
+  CaretUp,
+  CaretDown as ChevronDown,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  CaretUp as ChevronUp,
+} from "./caret-right-icon";
 
 // Drawn by Phosphor (see phosphor.tsx).
 export {
@@ -33,9 +42,6 @@ export {
   Check,
   CheckCircle2,
   CheckIcon,
-  ChevronDown,
-  ChevronLeft,
-  ChevronUp,
   Circle,
   CircleAlert,
   CircleCheck,
@@ -141,7 +147,6 @@ export {
   PanelTop,
   PinOff,
   SkipForward,
-  ChevronRight,
   MessageSquare as MessageSquareText,
   ArrowDownLeft,
   Sigma,

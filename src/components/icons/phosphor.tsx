@@ -15,9 +15,6 @@ import {
   BookmarkSimple as PhBookmarkSimple,
   Buildings as PhBuildings,
   CalendarBlank as PhCalendarBlank,
-  CaretDown as PhCaretDown,
-  CaretLeft as PhCaretLeft,
-  CaretUp as PhCaretUp,
   Check as PhCheck,
   CheckCircle as PhCheckCircle,
   Circle as PhCircle,
@@ -111,9 +108,6 @@ const BookOpen = fromPhosphor(PhBookOpen);
 const BookmarkSimple = fromPhosphor(PhBookmarkSimple);
 const Buildings = fromPhosphor(PhBuildings);
 const CalendarBlank = fromPhosphor(PhCalendarBlank);
-const CaretDown = fromPhosphor(PhCaretDown);
-const CaretLeft = fromPhosphor(PhCaretLeft);
-const CaretUp = fromPhosphor(PhCaretUp);
 const Check = fromPhosphor(PhCheck);
 const CheckCircle = fromPhosphor(PhCheckCircle);
 const Circle = fromPhosphor(PhCircle);
@@ -197,9 +191,6 @@ export {
   Check as Check,
   CheckCircle as CheckCircle2,
   Check as CheckIcon,
-  CaretDown as ChevronDown,
-  CaretLeft as ChevronLeft,
-  CaretUp as ChevronUp,
   Circle as Circle,
   WarningCircle as CircleAlert,
   CheckCircle as CircleCheck,
