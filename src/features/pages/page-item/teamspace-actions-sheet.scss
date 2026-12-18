@@ -1,0 +1,154 @@
+// The sheet a phone opens when you tap a teamspace in the sidebar
+// (teamspace-actions-sheet.tsx). z-index 10000, like the other modals: above
+// the mobile sidebar drawer (950).
+.ts-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  animation: ts-sheet-fade 140ms ease;
+}
+
+.ts-sheet {
+  width: 100%;
+  max-width: 520px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--tt-card-bg-color);
+  border: 0.5px solid var(--tt-border-color);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.25);
+  animation: ts-sheet-up 220ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  &__grab {
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 2px 0 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--tt-text-primary) 22%, transparent);
+  }
+
+  &__title {
+    padding: 0 8px 10px;
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.2px;
+    color: var(--tt-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__action {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      background: color-mix(in srgb, var(--tt-text-primary) 8%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tt-brand-color-500);
+      outline-offset: -2px;
+    }
+  }
+
+  &__action-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    color: var(--tt-text-primary);
+  }
+
+  &__action-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__action-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+  }
+
+  &__action-hint {
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__action-chevron {
+    flex: none;
+    color: var(--tt-text-secondary);
+  }
+
+  &__cancel {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    margin-top: 8px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 7%, transparent);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+    cursor: pointer;
+
+    &:active {
+      background: color-mix(in srgb, var(--tt-text-primary) 12%, transparent);
+    }
+  }
+}
+
+@keyframes ts-sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ts-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-sheet-backdrop,
+  .ts-sheet {
+    animation: none;
+  }
+}
