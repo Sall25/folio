@@ -167,7 +167,7 @@ export function HelpHome({
         <CardBody className="help-stuck__body">
           <div className="help-stuck__text">
             <h2 className="help-h3">{c.stuck.title}</h2>
-            <p>{c.stuck.body}</p>
+            <p>{DISCORD_URL ? c.stuck.body : c.stuck.bodyNoDiscord}</p>
           </div>
           <div className="help-stuck__actions">
             {DISCORD_URL && (

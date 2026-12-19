@@ -24,6 +24,6 @@ Folio parle anglais et français aujourd'hui. Les textes de l'application sont d
 
 Chaque article ici est un fichier Markdown dans `src/features/help/articles`, en anglais et en français. Cliquez sur **Modifier cette page** sur un article pour le changer, ou ajoutez un fichier pour en écrire un nouveau.
 
-## Échanger avec nous
+## Poser une question
 
-Rejoignez la communauté sur Discord pour poser vos questions et montrer ce que vous avez construit.
+Ouvrez une issue sur GitHub pour poser une question ou montrer ce que vous avez construit avec Folio.

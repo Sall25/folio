@@ -21,7 +21,14 @@ export interface HelpCopy {
   allGuides: string;
   whatsNew: string;
   newBadge: string;
-  stuck: { title: string; body: string; discord: string; issue: string };
+  stuck: {
+    title: string;
+    body: string;
+    /** The body when there's no Discord link. */
+    bodyNoDiscord: string;
+    discord: string;
+    issue: string;
+  };
   sidebar: {
     label: string;
     helpCenter: string;
@@ -61,7 +68,7 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
     hero: "Hi, how can we help you?",
     searchLabel: "Search the help center",
     searchPlaceholder: "Search for anything…",
-    searchNone: "No article matches. Try other words, or ask on Discord.",
+    searchNone: "No article matches. Try other words.",
     popular: "Popular topics",
     browse: "Browse by feature",
     guides: "Learn by doing",
@@ -71,6 +78,8 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
     stuck: {
       title: "Still stuck?",
       body: "Ask the community on Discord, or open an issue on GitHub if something looks broken.",
+      bodyNoDiscord:
+        "Open an issue on GitHub to ask a question, or if something looks broken.",
       discord: "Ask on Discord",
       issue: "Open an issue",
     },
@@ -111,8 +120,7 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
     hero: "Bonjour, comment pouvons-nous vous aider ?",
     searchLabel: "Chercher dans le centre d'aide",
     searchPlaceholder: "Cherchez n'importe quoi…",
-    searchNone:
-      "Aucun article ne correspond. Essayez d'autres mots, ou demandez sur Discord.",
+    searchNone: "Aucun article ne correspond. Essayez d'autres mots.",
     popular: "Sujets populaires",
     browse: "Parcourir par fonctionnalité",
     guides: "Apprendre en pratiquant",
@@ -122,6 +130,8 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
     stuck: {
       title: "Toujours bloqué ?",
       body: "Demandez à la communauté sur Discord, ou ouvrez une issue sur GitHub si quelque chose semble cassé.",
+      bodyNoDiscord:
+        "Ouvrez une issue sur GitHub pour poser une question, ou si quelque chose semble cassé.",
       discord: "Demander sur Discord",
       issue: "Ouvrir une issue",
     },

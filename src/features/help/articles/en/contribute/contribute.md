@@ -24,6 +24,6 @@ Folio speaks English and French today. The app's words are in `src/i18n/locales`
 
 Every article here is a Markdown file in `src/features/help/articles`, in English and French. Click **Edit this page** on any article to change it, or add a new file to write a new one.
 
-## Talk with us
+## Ask a question
 
-Join the community on Discord to ask questions and share what you've built.
+Open an issue on GitHub to ask a question or share what you've built with Folio.
