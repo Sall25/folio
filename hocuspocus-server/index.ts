@@ -740,8 +740,25 @@ const server = new Server<AuthContext>({
         return { personId, access: access as CollabAccess };
       }
       if (access === "edit") {
-        connectionConfig.readOnly = true;
-        return { personId, access: access as CollabAccess };
+        // Only a copy sent for review: a draft is its owner's alone.
+        let status: string | null = null;
+        try {
+          const rows = await sbStrict<{ status: string }[]>(
+            `/page_copies?page_id=eq.${encodeURIComponent(
+              target.pageId,
+            )}&person_id=eq.${encodeURIComponent(
+              target.ownerId,
+            )}&select=status`,
+          );
+          status = rows[0]?.status ?? null;
+        } catch (err) {
+          console.error("[onAuthenticate] copy status check failed:", err);
+          throw new Error("Backend unavailable.");
+        }
+        if (status === "sent") {
+          connectionConfig.readOnly = true;
+          return { personId, access: access as CollabAccess };
+        }
       }
       console.warn(
         `[onAuthenticate] denied ${personId} on ${documentName} (access=${String(access)})`,

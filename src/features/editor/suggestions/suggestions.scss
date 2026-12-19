@@ -184,6 +184,173 @@
   }
 }
 
+// The toolbar's quiet pill: someone sent a version of the page.
+.suggested-badge.tiptap-button {
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tt-text-secondary);
+}
+
+.suggested-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tt-brand-color-500, #2f6fd6);
+  flex: none;
+}
+
+.suggested-popover.tiptap-popover {
+  width: 320px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.suggested-popover__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+}
+
+// One row per person who sent a version (popover and Suggestions tab).
+.suggested-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+}
+
+.suggested-versions__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--tt-radius-md, 8px);
+
+  &:hover {
+    background: var(--tt-gray-light-a-50, rgba(55, 53, 47, 0.04));
+  }
+}
+
+.suggested-versions__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.suggested-versions__name {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--tt-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggested-versions__meta {
+  font-size: 12.5px;
+  color: var(--tt-text-secondary);
+}
+
+// Reviewing someone's version: full screen, the page with their changes on
+// the left, the list of changes on the right.
+.copy-review {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  background: var(--tt-bg-color);
+  color: var(--tt-text-primary);
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--tt-border-color);
+    flex: none;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__count {
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+    white-space: nowrap;
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+
+  &__note {
+    margin: 16px auto 0;
+    max-width: 720px;
+    padding: 0 24px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  &__page {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+  }
+
+  &__editor {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+  }
+
+  &__side {
+    width: 340px;
+    flex: none;
+    overflow: auto;
+    border-left: 1px solid var(--tt-border-color);
+  }
+
+  &__hint {
+    margin: 12px 14px 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--tt-text-secondary);
+  }
+
+  @media (max-width: 860px) {
+    &__main {
+      flex-direction: column;
+    }
+
+    &__side {
+      width: auto;
+      max-height: 40vh;
+      border-left: 0;
+      border-top: 1px solid var(--tt-border-color);
+    }
+  }
+}
+
 // The card under a clicked suggestion.
 .suggestion-card.tiptap-card {
   position: fixed;

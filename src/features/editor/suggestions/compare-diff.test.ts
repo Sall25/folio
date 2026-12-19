@@ -54,9 +54,7 @@ describe("compareDocs", () => {
       { text: "big ", change: "added" },
       { text: "world" },
     ]);
-    expect(rows[2].left?.parts).toEqual([
-      { text: "Gone", change: "removed" },
-    ]);
+    expect(rows[2].left?.parts).toEqual([{ text: "Gone", change: "removed" }]);
     expect(rows[2].right?.parts).toEqual([{ text: "New", change: "added" }]);
   });
 

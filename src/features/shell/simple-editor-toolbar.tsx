@@ -30,6 +30,7 @@ import {
 import { useIsMobile, useIsTablet } from "src/hooks/use-breakpoint";
 import { ShareButton } from "../pages/share/share-button";
 import { CopyControls } from "../editor/suggestions/copy-controls";
+import { SuggestedVersionsBadge } from "../editor/suggestions/suggested-versions";
 import { useEffect, useRef, useState } from "react";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import { SyncStatus } from "./offline/sync-status";
@@ -284,6 +285,7 @@ export const DesktopToolbarContent = ({ view }: ContentProps) => {
         {view === "page" && activePage && (
           <>
             <CopyControls pageId={activePage.id} />
+            <SuggestedVersionsBadge pageId={activePage.id} />
             <Spacer orientation="horizontal" size={2} />
           </>
         )}

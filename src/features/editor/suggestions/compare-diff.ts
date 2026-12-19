@@ -12,12 +12,7 @@ type Json = {
 };
 
 export type BlockKind =
-  | "title"
-  | "heading"
-  | "paragraph"
-  | "item"
-  | "code"
-  | "other";
+  "title" | "heading" | "paragraph" | "item" | "code" | "other";
 
 export interface Block {
   kind: BlockKind;

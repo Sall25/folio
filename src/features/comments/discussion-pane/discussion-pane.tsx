@@ -2,13 +2,19 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import { useTranslation } from "react-i18next";
-import { MessageSquareText, ListFilter, X } from "src/components/icons";
+import {
+  GitBranch,
+  MessageSquareText,
+  ListFilter,
+  X,
+} from "src/components/icons";
 import type { Thread } from "src/types";
 import { useThreadsByPage } from "src/hooks/use-threads";
 import { flash, scrollToAnchor } from "../scroll-to-thread";
 import { DiscussionThreadItem } from "./discussion-thread-item";
-import { SuggestionsList } from "./suggestions-list";
-import { useSuggestions } from "./use-suggestions";
+import { SuggestedVersionsList } from "src/features/editor/suggestions/suggested-versions";
+import { useSentCopies } from "src/features/editor/suggestions/use-sent-copies";
+import { usePageCapabilities } from "src/hooks/use-page-role";
 import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
 import "./discussion-pane.scss";
 
@@ -62,11 +68,13 @@ export function DiscussionPane({
     id: string;
   } | null>(null);
   const expandedId = expanded?.pageId === pageId ? expanded.id : null;
-  // Comments or suggestions; suggestions first while the page has some
-  // and nobody picked a tab.
-  const suggestionCount = useSuggestions(editor).length;
+  // Comments, or the versions people sent of the page (for the people who
+  // can edit it). Comments first: suggestions wait until they're asked for.
+  const { canEditContent } = usePageCapabilities(pageId);
+  const { data: copies = [] } = useSentCopies(pageId, canEditContent);
+  const suggestionCount = copies.length;
   const [picked, setPicked] = useState<"comments" | "suggestions" | null>(null);
-  const tab = picked ?? (suggestionCount > 0 ? "suggestions" : "comments");
+  const tab = picked ?? "comments";
 
   // Stable order: inline threads by document position, then page-level.
   const ordered = useMemo(() => {
@@ -140,7 +148,14 @@ export function DiscussionPane({
 
       <div className="discussion-pane__body" style={BODY_STYLE}>
         {tab === "suggestions" ? (
-          <SuggestionsList editor={editor} pageId={pageId} />
+          pageId && copies.length > 0 ? (
+            <SuggestedVersionsList pageId={pageId} copies={copies} />
+          ) : (
+            <div className="discussion-pane__empty">
+              <GitBranch size={28} strokeWidth={1.5} />
+              <p>{t("suggestions.versions.empty", "No suggested versions")}</p>
+            </div>
+          )
         ) : ordered.length === 0 ? (
           <div className="discussion-pane__empty">
             <MessageSquareText size={28} strokeWidth={1.5} />

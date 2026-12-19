@@ -3103,6 +3103,28 @@
       "next": "Next change",
       "backToEditing": "Back to editing",
       "loading": "Loading…"
+    },
+    "versions": {
+      "count_one": "{{count}} suggested version",
+      "count_other": "{{count}} suggested versions",
+      "title": "Suggested versions",
+      "meta": "{{changes}} · sent {{when}}",
+      "view": "View",
+      "empty": "No suggested versions"
+    },
+    "review": {
+      "title": "{{name}}'s version",
+      "left_one": "{{count}} change to review",
+      "left_other": "{{count}} changes to review",
+      "merge": "Merge into the page",
+      "dropAll": "Drop all",
+      "close": "Close",
+      "merged": "Merged {{name}}'s version",
+      "mergeFailed": "Couldn't merge. Try again.",
+      "refreshed": "The page changed while you were reviewing, so the review started over.",
+      "failed": "Couldn't open this version. It may have been merged or withdrawn.",
+      "nothing": "Nothing to review: this version matches the page.",
+      "hint": "Accept keeps a change, Reject drops it. What's still shown when you merge is kept."
     }
   }
 }

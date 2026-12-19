@@ -6,7 +6,7 @@ import { supabase } from "./supabase-client";
 // server makes and saves copies; the app reads their rows (never the binary
 // columns) and sends them for review.
 
-export type PageCopyStatus = "draft" | "sent";
+export type PageCopyStatus = "draft" | "sent" | "merged";
 
 export interface PageCopy {
   pageId: ID;
@@ -15,8 +15,10 @@ export interface PageCopy {
   sentAt: string | null;
   createdAt: string;
   updatedAt: string;
-  /** The page when the copy was made (Tiptap JSON). */
+  /** The page when the copy was made, or last merged (Tiptap JSON). */
   baseContent: unknown;
+  /** The copy as last saved (Tiptap JSON); only fetched for review. */
+  content: unknown;
 }
 
 interface PageCopyRow {
@@ -27,6 +29,7 @@ interface PageCopyRow {
   created_at: string;
   updated_at: string;
   base_content?: unknown;
+  content?: unknown;
 }
 
 const COLUMNS = "page_id,person_id,status,sent_at,created_at,updated_at";
@@ -39,6 +42,7 @@ const fromRow = (row: PageCopyRow): PageCopy => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   baseContent: row.base_content ?? null,
+  content: row.content ?? null,
 });
 
 /** The collaboration document of someone's copy of a page. */
@@ -65,6 +69,33 @@ export async function fetchMyPageCopy(pageId: ID): Promise<PageCopy | null> {
 export async function sendPageCopy(pageId: ID): Promise<boolean> {
   const { data, error } = await supabase.rpc("send_page_copy", {
     p_page_id: pageId,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+/** The copies of a page sent for review, oldest first (people who can edit
+ *  the page see them; RLS hides the rest). */
+export async function fetchSentPageCopies(pageId: ID): Promise<PageCopy[]> {
+  const { data, error } = await supabase
+    .from("page_copies")
+    .select(`${COLUMNS},base_content,content`)
+    .eq("page_id", pageId)
+    .eq("status", "sent")
+    .order("sent_at", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as PageCopyRow[]).map(fromRow);
+}
+
+/** Marks a sent copy merged, once its changes were taken into the page
+ *  (kept or dropped). */
+export async function resolvePageCopy(
+  pageId: ID,
+  personId: ID,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("resolve_page_copy", {
+    p_page_id: pageId,
+    p_person_id: personId,
   });
   if (error) throw error;
   return data === true;
