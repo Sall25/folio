@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import * as Y from "yjs";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { Transform } from "@tiptap/pm/transform";
 import { yDocToProsemirrorJSON } from "@tiptap/y-tiptap";
 import {
-  applySuggestions,
+  revertSuggestions,
   suggestChangesKey,
   transformToSuggestionTransaction,
 } from "@handlewithcare/prosemirror-suggest-changes";
-import { GitMerge, X } from "src/components/icons";
+import { Check, X } from "src/components/icons";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import { makeSuggestionId } from "src/components/tiptap-extension/suggest-changes/suggest-changes";
+import {
+  listSuggestions,
+  makeSuggestionId,
+} from "src/components/tiptap-extension/suggest-changes/suggest-changes";
 import { SuggestionsList } from "src/features/comments/discussion-pane/suggestions-list";
 import { useSuggestions } from "src/features/comments/discussion-pane/use-suggestions";
 import { useToast } from "src/features/shell/toast";
@@ -29,12 +34,18 @@ import { useCopyDoc } from "./use-copy-doc";
 import { useResolveCopy } from "./use-sent-copies";
 import "./suggestions.scss";
 
+/** The first change of the review, setting the suggestions up: not a
+ *  decision. */
+const SETUP_META = "copyReviewSetup";
+
 /**
  * Someone's version of the page, opened for review by a person who can
  * edit it: the page as it is now, with that person's changes shown as
- * suggestions to keep or drop, one by one or all at once. Merge takes the
- * whole copy into the page's shared document, then undoes what was dropped,
- * so none of its changes are offered again.
+ * suggestions. Accepting one adds it to the page right away; rejecting one
+ * sets it aside. Once something was decided, closing the review (or
+ * deciding the last change) takes the copy into the page's shared document
+ * for good, so none of its changes are offered again: what wasn't accepted
+ * is set aside.
  */
 export function ReviewOverlay({
   editor,
@@ -54,8 +65,6 @@ export function ReviewOverlay({
     target?.pageId ?? null,
     target?.personId ?? null,
   );
-  // Bumped to start the review over (the page changed meanwhile).
-  const [round, setRound] = useState(0);
 
   // Leaving the page ends its review.
   useEffect(() => {
@@ -72,13 +81,11 @@ export function ReviewOverlay({
         <ReviewNote kind="loading" />
       ) : (
         <ReviewBody
-          key={round}
           pageId={target.pageId}
           personId={target.personId}
           live={editor}
           liveDoc={provider.document}
           copyDoc={copyDoc}
-          onRestart={() => setRound((n) => n + 1)}
         />
       )}
     </ReviewFrame>,
@@ -162,14 +169,15 @@ function withoutSuggestionAttrs<T>(node: T): T {
   return out as T;
 }
 
-interface Setup {
-  /** The page when the review opened, as its editor holds it. */
-  livePm: Editor["state"]["doc"];
-  liveJson: object;
-  /** The page with the whole copy merged in (Yjs), as JSON. */
-  mergedJson: object;
-  /** The copy as reviewed: what Merge takes into the page. */
-  copyUpdate: Uint8Array;
+/** The preview as the page should now be: what was accepted is in, what
+ *  wasn't decided yet is not (run through the preview's plugins, so a block
+ *  loses the copy of its marks too). */
+function decidedJson(state: EditorState): object {
+  let doc = state.doc;
+  revertSuggestions(state, (tr: Transaction) => {
+    doc = state.apply(tr).doc;
+  });
+  return withoutSuggestionAttrs(doc.toJSON());
 }
 
 function ReviewBody({
@@ -178,37 +186,31 @@ function ReviewBody({
   live,
   liveDoc,
   copyDoc,
-  onRestart,
 }: {
   pageId: ID;
   personId: ID;
   live: Editor;
   liveDoc: Y.Doc;
   copyDoc: Y.Doc;
-  onRestart: () => void;
 }) {
   const { t } = useTranslation();
   const { show } = useToast();
   const { data: person } = usePerson(personId);
   const name = person?.name ?? t("suggestions.someone", "Someone");
   const resolve = useResolveCopy(pageId);
-  const [busy, setBusy] = useState(false);
 
   // Read once: the review works on the page and the copy as they are now.
-  const [setup] = useState<Setup>(() => {
+  const setup = useMemo(() => {
     const copyUpdate = Y.encodeStateAsUpdate(copyDoc);
     const merged = new Y.Doc();
     Y.applyUpdate(merged, Y.encodeStateAsUpdate(liveDoc));
     Y.applyUpdate(merged, copyUpdate);
     const mergedJson = yDocToProsemirrorJSON(merged, "default") as object;
     merged.destroy();
-    return {
-      livePm: live.state.doc,
-      liveJson: live.getJSON(),
-      mergedJson,
-      copyUpdate,
-    };
-  });
+    return { liveJson: live.getJSON() as object, mergedJson, copyUpdate };
+    // Once per review.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The page's own blocks, without its live connection: a preview.
   const refsRef = useRef<EditorExtensionRefs>({
@@ -232,6 +234,7 @@ function ReviewBody({
         );
         tracked.setMeta(suggestChangesKey, { skip: true });
         tracked.setMeta("addToHistory", false);
+        tracked.setMeta(SETUP_META, true);
         editor.view.dispatch(tracked);
       } catch (error) {
         console.error("Showing the suggested version failed:", error);
@@ -240,67 +243,107 @@ function ReviewBody({
   });
   const left = useSuggestions(preview).length;
 
-  const merge = async () => {
-    if (!preview || busy) return;
-    // Others edited the page meanwhile: what was shown no longer lines up.
-    if (!live.state.doc.eq(setup.livePm)) {
-      show(
-        t(
-          "suggestions.review.refreshed",
-          "The page changed while you were reviewing, so the review started over.",
-        ),
-        "info",
-      );
-      onRestart();
-      return;
-    }
-    setBusy(true);
-    try {
-      // The page as decided: every change still shown is kept.
-      // (Applied through the preview's plugins, so a kept block loses the
-      // copy of its marks too.)
-      const state = preview.state;
-      let decided = state.doc;
-      applySuggestions(state, (tr) => {
-        decided = state.apply(tr).doc;
-      });
-      const decidedJson = withoutSuggestionAttrs(decided.toJSON());
-      // The whole copy into the shared document (Yjs merges it with the
-      // page), so its changes are never offered again...
-      Y.applyUpdate(liveDoc, setup.copyUpdate);
-      // ...then what was dropped is undone.
-      const target = live.schema.nodeFromJSON(decidedJson);
-      const tr = live.state.tr;
-      diffInto(tr, live.state.doc, target);
-      if (tr.steps.length > 0) live.view.dispatch(tr);
-      await resolve.mutateAsync(personId);
-      show(
-        t("suggestions.review.merged", {
-          name,
-          defaultValue: "Merged {{name}}'s version",
-        }),
-        "success",
-      );
-      closeReview();
-    } catch (error) {
-      console.error("Merging the suggested version failed:", error);
-      show(
-        t("suggestions.review.mergeFailed", "Couldn't merge. Try again."),
-        "error",
-      );
-      setBusy(false);
-    }
-  };
+  // The review's progress, outside React: what the page holds of it (the
+  // page as it was, plus what's been accepted), whether anything was
+  // decided, and whether the copy was taken in.
+  const progress = useRef({
+    applied: setup.liveJson,
+    decided: false,
+    finished: false,
+  });
 
-  const dropAll = () => {
-    preview?.commands.rejectAllSuggestions();
-    void merge();
-  };
+  // Takes the copy into the page's shared document for good, keeping the
+  // page as it is (the copy's changes that weren't accepted come back
+  // out), and marks it merged.
+  const finishRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    finishRef.current = () => {
+      const p = progress.current;
+      if (p.finished) return;
+      p.finished = true;
+      try {
+        const before = live.state.doc;
+        Y.applyUpdate(liveDoc, setup.copyUpdate);
+        const tr = live.state.tr;
+        diffInto(tr, live.state.doc, before);
+        if (tr.steps.length > 0) live.view.dispatch(tr);
+        void resolve.mutateAsync(personId).catch((error: unknown) => {
+          console.error("Marking the version merged failed:", error);
+        });
+        show(
+          t("suggestions.review.done", {
+            name,
+            defaultValue: "{{name}}'s version reviewed",
+          }),
+          "success",
+        );
+      } catch (error) {
+        console.error("Finishing the review failed:", error);
+        show(
+          t("suggestions.review.mergeFailed", "Couldn't merge. Try again."),
+          "error",
+        );
+      }
+    };
+  });
 
-  const nothing = useMemo(
-    () => JSON.stringify(setup.liveJson) === JSON.stringify(setup.mergedJson),
-    [setup],
-  );
+  // Each decision in the preview (Accept or Reject, one or all) brings the
+  // page in line: only the change between what it held and what it should
+  // hold now, moved past any edits others made meanwhile.
+  useEffect(() => {
+    if (!preview) return;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      const p = progress.current;
+      if (!transaction.docChanged || transaction.getMeta(SETUP_META)) return;
+      if (p.finished) return;
+      p.decided = true;
+      try {
+        const schema = live.schema;
+        const nextJson = decidedJson(preview.state);
+        const prev = schema.nodeFromJSON(p.applied);
+        const next = schema.nodeFromJSON(nextJson);
+        if (!prev.eq(next)) {
+          // The change, step by step, last first: each step's positions
+          // are those of `prev`...
+          const change = new Transform(prev);
+          diffInto(change, prev, next);
+          // ...and `prev` to the page as it is now, to move each step.
+          const drift = new Transform(prev);
+          diffInto(drift, prev, live.state.doc);
+          const tr = live.state.tr;
+          for (const step of change.steps) {
+            const moved = step.map(drift.mapping);
+            if (moved) tr.maybeStep(moved);
+          }
+          if (tr.steps.length > 0) live.view.dispatch(tr);
+          p.applied = nextJson;
+        }
+        if (listSuggestions(preview.state.doc, preview.schema).length === 0) {
+          // Every change decided: done.
+          queueMicrotask(closeReview);
+        }
+      } catch (error) {
+        console.error("Bringing the page in line failed:", error);
+      }
+    };
+    preview.on("transaction", onTransaction);
+    return () => {
+      preview.off("transaction", onTransaction);
+    };
+  }, [preview, live]);
+
+  // Closing (the button, Escape, leaving the page): once anything was
+  // decided, the review is over for good.
+  useEffect(() => {
+    const p = progress.current;
+    const finish = finishRef;
+    return () => {
+      if (p.decided) finish.current();
+    };
+  }, []);
+
+  const nothing =
+    JSON.stringify(setup.liveJson) === JSON.stringify(setup.mergedJson);
 
   return (
     <>
@@ -316,20 +359,26 @@ function ReviewBody({
           {t("suggestions.review.left", { count: left })}
         </span>
         <span className="copy-review__spacer" />
-        <Button type="button" variant="ghost" disabled={busy} onClick={dropAll}>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={left === 0}
+          onClick={() => preview?.commands.rejectAllSuggestions()}
+        >
+          <X className="tiptap-button-icon" />
           <span className="tiptap-button-text">
-            {t("suggestions.review.dropAll", "Drop all")}
+            {t("suggestions.rejectAll", "Reject all")}
           </span>
         </Button>
         <Button
           type="button"
           variant="primary"
-          disabled={busy}
-          onClick={() => void merge()}
+          disabled={left === 0}
+          onClick={() => preview?.commands.acceptAllSuggestions()}
         >
-          <GitMerge className="tiptap-button-icon" />
+          <Check className="tiptap-button-icon" />
           <span className="tiptap-button-text">
-            {t("suggestions.review.merge", "Merge into the page")}
+            {t("suggestions.acceptAll", "Accept all")}
           </span>
         </Button>
         <CloseButton />
@@ -351,7 +400,7 @@ function ReviewBody({
           <p className="copy-review__hint">
             {t(
               "suggestions.review.hint",
-              "Accept keeps a change, Reject drops it. What's still shown when you merge is kept.",
+              "Accept adds a change to the page, Reject sets it aside. Once you've decided on one, closing sets aside the changes you haven't accepted.",
             )}
           </p>
           <SuggestionsList editor={preview} pageId={pageId} />

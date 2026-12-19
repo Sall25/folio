@@ -3119,15 +3119,12 @@
       "title": "Version de {{name}}",
       "left_one": "{{count}} modification à relire",
       "left_other": "{{count}} modifications à relire",
-      "merge": "Fusionner dans la page",
-      "dropAll": "Tout écarter",
       "close": "Fermer",
-      "merged": "Version de {{name}} fusionnée",
       "mergeFailed": "Impossible de fusionner. Réessayez.",
-      "refreshed": "La page a changé pendant votre relecture : la relecture a recommencé.",
       "failed": "Impossible d'ouvrir cette version. Elle a peut-être été fusionnée ou retirée.",
       "nothing": "Rien à relire : cette version est identique à la page.",
-      "hint": "Accepter garde une modification, Refuser l'écarte. Ce qui reste affiché au moment de fusionner est gardé."
+      "hint": "Accepter ajoute une modification à la page, Refuser la met de côté. Dès que vous avez décidé d'une modification, fermer met de côté celles que vous n'avez pas acceptées.",
+      "done": "Version de {{name}} relue"
     }
   }
 }

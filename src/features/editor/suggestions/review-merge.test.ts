@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import { getSchema } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
 import { EditorState } from "@tiptap/pm/state";
+import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import {
   prosemirrorJSONToYDoc,
@@ -10,8 +11,10 @@ import {
   yDocToProsemirrorJSON,
 } from "@tiptap/y-tiptap";
 import {
+  applySuggestion,
   applySuggestions,
   revertSuggestion,
+  revertSuggestions,
   transformToSuggestionTransaction,
 } from "@handlewithcare/prosemirror-suggest-changes";
 import {
@@ -130,5 +133,80 @@ describe("reviewing a copy", () => {
     const next = listSuggestions(review(page, copy).doc, schema);
     expect(next.length).toBe(1);
     expect(next[0].inserted).toBe("!");
+  });
+});
+
+describe("accepting a change adds it to the page at once", () => {
+  /** The preview with what's undecided taken out: what the page holds. */
+  const decided = (state: EditorState) => {
+    let doc = state.doc;
+    revertSuggestions(state, (tr) => (doc = state.apply(tr).doc));
+    return doc;
+  };
+
+  it("even past an edit made meanwhile, and closing sets the rest aside", () => {
+    const page = prosemirrorJSONToYDoc(
+      schema,
+      docJson("Hello world", "Fast enough", "Last line"),
+      "default",
+    );
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(page));
+    write(
+      copy,
+      schema.nodeFromJSON(
+        docJson("Hello big world", "Efficient enough", "Last line"),
+      ),
+    );
+
+    let state = review(page, copy);
+    const copyUpdate = Y.encodeStateAsUpdate(copy);
+    let applied = decided(state); // the page as it was
+
+    // Someone edits the last line while the review is open.
+    write(
+      page,
+      schema.nodeFromJSON(
+        docJson("Hello world", "Fast enough", "Last line, edited"),
+      ),
+    );
+
+    // Accept "big": only that change goes in, moved past the edit.
+    const big = listSuggestions(state.doc, schema).find((s) =>
+      s.inserted.includes("big"),
+    )!;
+    applySuggestion(big.id)(state, (tr) => (state = state.apply(tr)));
+    const next = decided(state);
+    const change = new Transform(applied);
+    diffInto(change, applied, next);
+    const now = pm(page);
+    const drift = new Transform(applied);
+    diffInto(drift, applied, now);
+    const tr = new Transform(now);
+    for (const step of change.steps) {
+      const moved = step.map(drift.mapping);
+      if (moved) tr.maybeStep(moved);
+    }
+    write(page, tr.doc);
+    applied = next;
+    expect(texts(pm(page))).toEqual([
+      "Hello big world",
+      "Fast enough",
+      "Last line, edited",
+    ]);
+
+    // Closing with "Efficient" undecided: the copy is taken in, the page
+    // stays as it is.
+    const before = pm(page);
+    Y.applyUpdate(page, copyUpdate);
+    const back = new Transform(pm(page));
+    diffInto(back, pm(page), before);
+    write(page, back.doc);
+    expect(texts(pm(page))).toEqual([
+      "Hello big world",
+      "Fast enough",
+      "Last line, edited",
+    ]);
+    expect(listSuggestions(review(page, copy).doc, schema)).toEqual([]);
   });
 });
