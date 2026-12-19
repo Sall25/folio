@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { useSession } from "src/hooks/use-session";
-import type { Page } from "src/types";
+import type { ID, Page } from "src/types";
+import { copyDocName } from "src/api/page-copies";
 import {
   loadDocCache,
   markDocClean,
@@ -109,7 +110,18 @@ interface UseCollabDocResult {
 // into it when it arrives. Until then it may lack someone else's latest
 // edits; they appear as the sync lands. Copies without that mark wait for
 // the server, as on the web.
-export function useCollabDoc(page: Page | null): UseCollabDocResult {
+export interface UseCollabDocOptions {
+  /** Open this person's copy of the page instead of the page (suggestions,
+   *  see src/api/page-copies.ts). A copy isn't kept on the device: it opens
+   *  only online. */
+  copyOf?: ID | null;
+}
+
+export function useCollabDoc(
+  page: Page | null,
+  options: UseCollabDocOptions = {},
+): UseCollabDocResult {
+  const copyOf = options.copyOf ?? null;
   const { session } = useSession();
   const pageId = page?.id ?? null;
   const token = session?.access_token ?? null;
@@ -167,16 +179,19 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
     }
 
     const ydoc = new Y.Doc();
+    // A copy has no local copy of its own: the device cache, the offline
+    // markers and the background sync all belong to the page.
+    const isCopy = copyOf !== null;
     const provider = new HocuspocusProvider({
       url: HOCUSPOCUS_URL,
-      name: `page:${pageId}`,
+      name: isCopy ? copyDocName(pageId, copyOf) : `page:${pageId}`,
       document: ydoc,
       // A fresh token on every connect and reconnect.
       token: () => collabToken(tokenRef.current ?? ""),
     });
     // While open here, this provider delivers the page's edits; the
     // background sync leaves it alone.
-    const closeDoc = noteDocOpened(pageId);
+    const closeDoc = isCopy ? () => {} : noteDocOpened(pageId);
     // The sync status pill follows this connection.
     const untrack = trackProvider(provider);
 
@@ -222,7 +237,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
         return;
       }
       applyCache();
-      if (!cacheApplied && isCreatedHere(pageId)) {
+      if (!cacheApplied && !isCopy && isCreatedHere(pageId)) {
         // Created on this device (sent or not): this doc IS the page's first
         // version, nothing to overwrite. Open it empty; the server's copy
         // merges in when it answers.
@@ -242,7 +257,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
 
     const save = () => {
       saveTimer = null;
-      if (disposed || !hasLineage) return;
+      if (disposed || !hasLineage || isCopy) return;
       saveDocCache(personId, pageId, Y.encodeStateAsUpdate(ydoc), {
         fromServer: serverLineage,
       });
@@ -252,8 +267,9 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       saveTimer = window.setTimeout(save, SAVE_DELAY_MS);
     };
 
+    if (isCopy) cacheLoaded = true;
     void loadDocCache(personId, pageId).then((copy) => {
-      if (disposed) return;
+      if (disposed || isCopy) return;
       const { update, dirty } = copy;
       cachedUpdate = update;
       cacheLoaded = true;
@@ -319,6 +335,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       if (!hasLineage) return;
       // A local edit while not connected: remember it must be delivered.
       if (
+        !isCopy &&
         !liveSynced &&
         origin !== provider &&
         origin !== CACHE_ORIGIN &&
@@ -388,7 +405,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       // Flush a pending save before the doc goes away (offline edits!).
       if (saveTimer !== null) {
         window.clearTimeout(saveTimer);
-        if (hasLineage) {
+        if (hasLineage && !isCopy) {
           saveDocCache(personId, pageId, Y.encodeStateAsUpdate(ydoc), {
             fromServer: serverLineage,
           });
@@ -403,7 +420,7 @@ export function useCollabDoc(page: Page | null): UseCollabDocResult {
       setStalledFor((prev) => (prev === provider ? null : prev));
       setIssueFor((prev) => (prev?.provider === provider ? null : prev));
     };
-  }, [pageId, signedIn, personId, attempt]);
+  }, [pageId, signedIn, personId, attempt, copyOf]);
 
   const isSynced = ready !== null && ready.provider === doc.provider;
   const unavailableOffline =

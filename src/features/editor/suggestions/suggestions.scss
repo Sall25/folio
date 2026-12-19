@@ -1,57 +1,187 @@
-// The toolbar's Editing / Suggesting switch and the card that opens on a
-// suggestion in the page (suggest-mode-button.tsx, suggestion-popover.tsx).
+// Suggestions: the toolbar's part for someone editing their own copy of a
+// page, the Compare view (copy-controls.tsx, compare-dialog.tsx), and the
+// card that opens on a suggestion in the page (suggestion-popover.tsx).
 
-.suggest-mode.tiptap-button {
-  gap: 6px;
+// "Your copy": a quiet tag, so it's clear whose version this is.
+.copy-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  color: var(--tt-text-secondary);
+  background: var(--tt-gray-light-a-100, rgba(55, 53, 47, 0.06));
 
-  // Suggesting: the button takes the suggestion green, so it's clear at a
-  // glance that what you type won't apply.
-  &.is-on {
-    color: var(--suggest-ins-text);
-    background: var(--suggest-ins-bg);
+  .dark & {
+    background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.06));
   }
 }
 
-.suggest-mode-menu.tiptap-card {
-  width: 260px;
-  align-items: stretch;
-
-  .tiptap-button-group {
-    width: 100%;
-  }
-}
-
-.suggest-mode-menu__item.tiptap-button {
-  justify-content: flex-start;
-  align-items: flex-start;
-  width: 100%;
-  height: auto;
-  padding: 6px 8px;
-  gap: 8px;
-}
-
-.suggest-mode-menu__check {
-  flex: none;
-  width: 16px;
-  padding-top: 2px;
-}
-
-.suggest-mode-menu__text {
+// Compare: full screen, the two versions in two columns.
+.copy-compare {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  text-align: left;
-  white-space: normal;
-}
-
-.suggest-mode-menu__title {
-  font-weight: 550;
+  background: var(--tt-bg-color);
   color: var(--tt-text-primary);
-}
 
-.suggest-mode-menu__hint {
-  font-size: 12.5px;
-  color: var(--tt-text-secondary);
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--tt-border-color);
+    flex: none;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &__count {
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+
+  &__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+    white-space: nowrap;
+  }
+
+  &__heads,
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  &__heads {
+    flex: none;
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  &__head {
+    padding: 10px 28px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tt-text-secondary);
+
+    & + & {
+      border-left: 1px solid var(--tt-border-color);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 0 64px;
+  }
+
+  &__note {
+    margin: 24px 28px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__row[data-changed] {
+    background: var(--tt-gray-light-a-50, rgba(55, 53, 47, 0.03));
+
+    .dark & {
+      background: var(--tt-gray-dark-a-50, rgba(255, 255, 255, 0.03));
+    }
+  }
+
+  &__cell {
+    position: relative;
+    min-width: 0;
+    padding: 4px 28px;
+    font-size: 15px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    & + & {
+      border-left: 1px solid var(--tt-border-color);
+    }
+
+    &[data-empty] {
+      background: repeating-linear-gradient(
+        135deg,
+        transparent 0 6px,
+        var(--tt-gray-light-a-100, rgba(55, 53, 47, 0.05)) 6px 12px
+      );
+    }
+
+    &[data-kind="title"] {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.25;
+      padding-block: 8px 12px;
+    }
+
+    &[data-kind="heading"] {
+      font-size: 19px;
+      font-weight: 650;
+      padding-top: 14px;
+    }
+
+    &[data-kind="code"] {
+      font-family: var(--tt-font-mono, ui-monospace, monospace);
+      font-size: 13.5px;
+    }
+
+    ins {
+      text-decoration: none;
+      color: var(--suggest-ins-text);
+      background: var(--suggest-ins-bg);
+      border-radius: 2px;
+    }
+
+    del {
+      color: var(--suggest-del-text);
+      background: var(--suggest-del-bg);
+      text-decoration: line-through;
+      border-radius: 2px;
+    }
+  }
+
+  &__bullet {
+    position: absolute;
+    margin-inline-start: -16px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__block {
+    font-size: 13px;
+    color: var(--tt-text-secondary);
+  }
+
+  @media (max-width: 720px) {
+    &__head,
+    &__cell {
+      padding-inline: 12px;
+    }
+
+    &__nav span {
+      display: none;
+    }
+  }
 }
 
 // The card under a clicked suggestion.

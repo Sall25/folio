@@ -9,12 +9,7 @@ import { randomUUID } from "node:crypto";
 import { seedExtensions } from "./seed-schema";
 import { dedupeOwnDatabases, restoreOwnDatabases } from "./dedupe-databases";
 import { findUserMentions } from "./page-mentions";
-import { changesOnlySuggestions } from "./suggestion-guard";
-
-// Connections whose current message was refused by the suggestion check:
-// read-only for that one message (Hocuspocus then ignores it), writable
-// again right after.
-const refusedOnce = new WeakSet<object>();
+import { docTarget, pageDocName, type CopyRecord } from "./page-copies";
 
 // Guarantee the doc has a title as its first child. The client used to insert
 // this; now the server owns it, so every page is seeded with a title present.
@@ -275,11 +270,122 @@ async function storeYdocState(
   }
 }
 
-type CollabAccess = "edit" | "view";
+type CollabAccess = "edit" | "suggest" | "view";
 
 interface AuthContext {
   personId: string;
   access: CollabAccess;
+}
+
+// ── Copies (suggestions) ─────────────────────────────────────────────────────
+// See page-copies.ts and migration 073. A copy's binary state and JSON live
+// in public.page_copies; the row is made when the copy is, with the page as
+// it was then (base_state / base_content).
+
+async function loadCopyRecord(
+  pageId: string,
+  ownerId: string,
+): Promise<CopyRecord | null> {
+  const rows = await sbOrTransient<CopyRecord[]>(
+    `/page_copies?page_id=eq.${encodeURIComponent(
+      pageId,
+    )}&person_id=eq.${encodeURIComponent(ownerId)}&select=state,base_state`,
+  );
+  return rows?.[0] ?? null;
+}
+
+async function writeCopyRow(
+  method: "POST" | "PATCH",
+  pageId: string,
+  ownerId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const where = `page_id=eq.${encodeURIComponent(
+    pageId,
+  )}&person_id=eq.${encodeURIComponent(ownerId)}`;
+  const res = await fetch(
+    method === "POST"
+      ? `${REST}/page_copies?on_conflict=page_id,person_id`
+      : `${REST}/page_copies?${where}`,
+    {
+      method,
+      headers: {
+        apikey: SERVICE_ROLE!,
+        Authorization: `Bearer ${SERVICE_ROLE!}`,
+        "Content-Type": "application/json",
+        // POST makes the row once: a second fork never replaces the base.
+        Prefer:
+          method === "POST"
+            ? "resolution=ignore-duplicates,return=minimal"
+            : "return=minimal",
+      },
+      body: JSON.stringify(
+        method === "POST"
+          ? { page_id: pageId, person_id: ownerId, ...body }
+          : body,
+      ),
+      signal: AbortSignal.timeout(15000),
+    },
+  );
+  if (!res.ok) {
+    throw new Error(`page_copies ${method} ${res.status}: ${await res.text()}`);
+  }
+}
+
+/** The page's current Yjs state, as the server holds it: through a direct
+ *  connection, so it comes from memory or SQLite when either has it (newer
+ *  than page_ydocs), loaded and seeded the usual way otherwise. */
+async function currentPageState(pageId: string): Promise<Uint8Array> {
+  const direct = await server.hocuspocus.openDirectConnection(
+    pageDocName(pageId),
+    // Not a person: the server itself, reading the page.
+    { personId: "server", access: "view" },
+  );
+  try {
+    if (!direct.document) throw new Error(`page ${pageId} didn't load`);
+    return Y.encodeStateAsUpdate(direct.document);
+  } finally {
+    await direct.disconnect();
+  }
+}
+
+/** Fills an empty copy: from its saved state, or, the first time, from the
+ *  page (and records that as its base). */
+async function loadCopyDocument(
+  pageId: string,
+  ownerId: string,
+  document: Y.Doc,
+  openedBy: string | null,
+): Promise<void> {
+  if (document.getXmlFragment("default").length > 0) return; // SQLite had it
+  const record = await loadCopyRecord(pageId, ownerId);
+  const saved =
+    bytesFromBytea(record?.state) ?? bytesFromBytea(record?.base_state);
+  if (saved) {
+    Y.applyUpdate(document, saved);
+    return;
+  }
+  // Only its owner makes a copy: a reviewer opening one that doesn't exist
+  // gets nothing.
+  if (openedBy !== ownerId) throw new Error("No such copy.");
+  const base = await currentPageState(pageId);
+  Y.applyUpdate(document, base);
+  await writeCopyRow("POST", pageId, ownerId, {
+    base_state: byteaFromBytes(base),
+    base_content: TiptapTransformer.fromYdoc(document, "default"),
+  });
+}
+
+async function storeCopyDocument(
+  pageId: string,
+  ownerId: string,
+  document: Y.Doc,
+): Promise<void> {
+  await writeCopyRow("PATCH", pageId, ownerId, {
+    state: byteaFromBytes(Y.encodeStateAsUpdate(document)),
+    content: TiptapTransformer.fromYdoc(document, "default"),
+    updated_at: new Date().toISOString(),
+  });
 }
 
 // ── Mention notifications ────────────────────────────────────────────────────
@@ -392,7 +498,27 @@ const server = new Server<AuthContext>({
   //      clients hold, so reconnecting tabs / offline edits merge cleanly.
   //   3. Neither (a page never opened since this shipped) → seed from JSON
   //      once; onStoreDocument then saves its Yjs state for next time.
-  async onLoadDocument({ documentName, document }) {
+  async onLoadDocument({ documentName, document, context }) {
+    const target = docTarget(documentName);
+    if (target.kind === "copy") {
+      try {
+        await loadCopyDocument(
+          target.pageId,
+          target.ownerId,
+          document,
+          context?.personId ?? null,
+        );
+      } catch (err) {
+        console.error(
+          `[onLoadDocument] copy load failed for ${documentName}:`,
+          err,
+        );
+        // An empty copy must not be handed out: it would be saved as theirs.
+        throw err;
+      }
+      return;
+    }
+
     // Only hydrate when SQLite doesn't already have the document.
     if (document.isEmpty("default")) {
       const pageId = documentName.startsWith("page:")
@@ -464,6 +590,9 @@ const server = new Server<AuthContext>({
   // version replaced (dedupe-databases.ts). Runs after every load, whichever
   // way the doc came in; both changes sync to clients as ordinary edits.
   async afterLoadDocument({ documentName, document }) {
+    // A copy is someone's draft of the page: none of the page's upkeep
+    // (refill, mention notifications, database blocks) applies to it.
+    if (docTarget(documentName).kind === "copy") return;
     const pageId = documentName.startsWith("page:")
       ? documentName.slice("page:".length)
       : documentName;
@@ -575,9 +704,8 @@ const server = new Server<AuthContext>({
       throw new Error("Not authenticated.");
     }
 
-    const pageId = documentName.startsWith("page:")
-      ? documentName.slice("page:".length)
-      : documentName;
+    const target = docTarget(documentName);
+    const pageId = target.pageId;
 
     // The DB decides the access LEVEL with the same rules as page RLS:
     // owner / teamspace member / edit role → 'edit'; suggest role →
@@ -604,37 +732,33 @@ const server = new Server<AuthContext>({
       throw new Error("Not authorized for this page.");
     }
 
+    if (target.kind === "copy") {
+      // A copy: its owner writes it (they can suggest, or edit); the people
+      // who can edit the page read it, to review it; nobody else opens it.
+      const owner = personId === target.ownerId;
+      if (owner && (access === "suggest" || access === "edit")) {
+        return { personId, access: access as CollabAccess };
+      }
+      if (access === "edit") {
+        connectionConfig.readOnly = true;
+        return { personId, access: access as CollabAccess };
+      }
+      console.warn(
+        `[onAuthenticate] denied ${personId} on ${documentName} (access=${String(access)})`,
+      );
+      throw new Error("Not authorized for this page.");
+    }
+
     // Below edit: the connection still receives live updates and awareness
-    // (cursors), but the server ignores document changes it sends.
-    // 'suggest' writes: the app turns that person's every change into a
-    // suggestion (marks) before sending it, and beforeSync checks it did.
-    if (access === "view") {
+    // (cursors), but the server ignores document changes it sends. Someone
+    // who can suggest writes in their own copy (see page-copies.ts), never
+    // in the page.
+    if (access === "view" || access === "suggest") {
       connectionConfig.readOnly = true;
     }
 
     // Available in later hooks via context.
-    return { personId, access };
-  },
-
-  // Someone who can only suggest: each change they send must leave the page
-  // as it is once every suggestion is rejected (suggestion-guard.ts). One
-  // that doesn't is ignored, and the connection stays open.
-  async beforeSync({ connection, document, context, type, payload }) {
-    if (context?.access !== "suggest") return;
-    // 1: sync step 2, 2: an update. Step 1 only asks for what's missing.
-    if (type !== 1 && type !== 2) return;
-    if (changesOnlySuggestions(document, payload)) return;
-    console.warn(
-      `[suggest] refused a change that isn't a suggestion from ${String(
-        context.personId,
-      )} on ${document.name}`,
-    );
-    refusedOnce.add(connection);
-    connection.readOnly = true;
-  },
-
-  async afterHandleMessage({ connection }) {
-    if (refusedOnce.delete(connection)) connection.readOnly = false;
+    return { personId, access: access as CollabAccess };
   },
 
   // Persist the live document content back to Supabase. This is the DURABLE
@@ -648,9 +772,19 @@ const server = new Server<AuthContext>({
   },
 
   async onStoreDocument({ documentName, document, lastContext }) {
-    const pageId = documentName.startsWith("page:")
-      ? documentName.slice("page:".length)
-      : documentName;
+    const target = docTarget(documentName);
+    if (target.kind === "copy") {
+      try {
+        await storeCopyDocument(target.pageId, target.ownerId, document);
+      } catch (err) {
+        console.error(
+          `[onStoreDocument] copy store failed for ${documentName}:`,
+          err,
+        );
+      }
+      return;
+    }
+    const pageId = target.pageId;
 
     // Convert the live Yjs doc → JSON, using the SAME schema the seed uses.
     let content: unknown;
@@ -690,9 +824,7 @@ const server = new Server<AuthContext>({
       pageId,
       document,
       lastContext?.personId ?? null,
-    ).catch((err) =>
-      console.error(`[mentions] ${documentName}:`, err),
-    );
+    ).catch((err) => console.error(`[mentions] ${documentName}:`, err));
 
     try {
       const res = await fetch(

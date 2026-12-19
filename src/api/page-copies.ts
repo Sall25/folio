@@ -1,0 +1,71 @@
+import type { ID } from "src/types";
+import { supabase } from "./supabase-client";
+
+// Suggestions as copies (supabase/migrations/073_page_copies.sql): someone
+// who can only suggest edits their own copy of a page. The collaboration
+// server makes and saves copies; the app reads their rows (never the binary
+// columns) and sends them for review.
+
+export type PageCopyStatus = "draft" | "sent";
+
+export interface PageCopy {
+  pageId: ID;
+  personId: ID;
+  status: PageCopyStatus;
+  sentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** The page when the copy was made (Tiptap JSON). */
+  baseContent: unknown;
+}
+
+interface PageCopyRow {
+  page_id: string;
+  person_id: string;
+  status: PageCopyStatus;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+  base_content?: unknown;
+}
+
+const COLUMNS = "page_id,person_id,status,sent_at,created_at,updated_at";
+
+const fromRow = (row: PageCopyRow): PageCopy => ({
+  pageId: row.page_id,
+  personId: row.person_id,
+  status: row.status,
+  sentAt: row.sent_at,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+  baseContent: row.base_content ?? null,
+});
+
+/** The collaboration document of someone's copy of a page. */
+export const copyDocName = (pageId: ID, personId: ID) =>
+  `copy:${pageId}:${personId}`;
+
+/** Your copy of a page, with the page as it was when you made it; null
+ *  until the copy exists (it's made the first time you open the page). */
+export async function fetchMyPageCopy(pageId: ID): Promise<PageCopy | null> {
+  const { data: auth } = await supabase.auth.getSession();
+  const me = auth.session?.user.id;
+  if (!me) return null;
+  const { data, error } = await supabase
+    .from("page_copies")
+    .select(`${COLUMNS},base_content`)
+    .eq("page_id", pageId)
+    .eq("person_id", me)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? fromRow(data as PageCopyRow) : null;
+}
+
+/** Sends your copy of a page for review (again, after more changes). */
+export async function sendPageCopy(pageId: ID): Promise<boolean> {
+  const { data, error } = await supabase.rpc("send_page_copy", {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  return data === true;
+}

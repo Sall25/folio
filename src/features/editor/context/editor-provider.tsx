@@ -26,6 +26,7 @@ import { useCreatePage } from "src/hooks/use-create-page";
 import { makePage } from "src/utils/make-page";
 import { useScrollToPendingTarget } from "../../inbox/inbox-panel";
 import { useRoleEditing } from "../hooks/use-role-editing";
+import { useCopyOf } from "../hooks/use-copy-of";
 import { CollabProviderContext } from "./collab-provider-context";
 import { colorForPersonId } from "src/lib/person-color";
 import { useSyncDocTitle } from "../utils/doc-title";
@@ -115,12 +116,16 @@ interface EditorInstanceProps {
   provider: HocuspocusProvider;
   baseExtensions: EditorExtensions;
   refsRef: React.RefObject<EditorExtensionRefs>;
+  /** Open on your own copy of the page (you can only suggest), not the
+   *  page: nothing here writes to the page itself. */
+  isCopy: boolean;
   children: ReactNode;
 }
 
 function EditorInstance({
   page,
   isDbPage,
+  isCopy,
   ydoc,
   provider,
   baseExtensions,
@@ -334,6 +339,8 @@ function EditorInstance({
       editor: Editor;
       transaction: Transaction;
     }) => {
+      // A copy's title is theirs to suggest, not the page's name.
+      if (isCopy) return;
       const { changed, text } = getTitleChange(editor, transaction);
       if (changed) {
         latestTitleRef.current = text;
@@ -379,6 +386,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     [dataSources],
   );
 
+  // Someone who can only suggest edits their own copy of the page.
+  const copyOf = useCopyOf(activePage?.id);
   const {
     ydoc,
     provider,
@@ -387,7 +396,9 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     stalled,
     issue,
     retry,
-  } = useCollabDoc(activePage ?? null);
+  } = useCollabDoc(copyOf === undefined ? null : (activePage ?? null), {
+    copyOf,
+  });
 
   useWhyDidYouRender("editor-provider", {
     extensions,
@@ -412,9 +423,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         <CollabProviderContext.Provider value={provider ?? null}>
           {ready ? (
             <EditorInstance
-              key={activePage.id}
+              key={`${activePage.id}:${copyOf ?? "page"}`}
               page={activePage}
               isDbPage={isDbPage}
+              isCopy={!!copyOf}
               ydoc={ydoc}
               provider={provider}
               baseExtensions={extensions}

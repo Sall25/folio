@@ -215,7 +215,7 @@ function PeekFrame({
 
 // ── Page (known): cover at once, body once the live document is ready ────────
 function PagePeekCollab({ page }: { page: Page }) {
-  const { extensions, ready } = usePeekCollab(page);
+  const { extensions, ready, docKey } = usePeekCollab(page);
   return (
     <>
       <CoverHeader
@@ -228,7 +228,7 @@ function PagePeekCollab({ page }: { page: Page }) {
         marginLeft={0}
       />
       {ready && extensions ? (
-        <PagePeekEditor page={page} extensions={extensions} />
+        <PagePeekEditor key={docKey} page={page} extensions={extensions} />
       ) : (
         <div>
           <PageBodySkeleton page={page} contentClassName="page-peek-content" />
@@ -265,8 +265,8 @@ function PagePeekEditor({
   // What the @ menu offers, ready before its first open.
   useMentionData(editor);
 
-  // Read-only for people who can only view or comment; suggesting for
-  // people who can suggest.
+  // Read-only for people who can only view or comment; editing their own
+  // copy for people who can suggest.
   const { canEditContent, isLoading: roleLoading } = useRoleEditing(
     editor,
     page.id,
@@ -329,6 +329,13 @@ function PagePeekEditor({
     saveRef.current = saveActivePage;
   }, [saveActivePage]);
 
+  // On your own copy (you can only suggest) the title is a suggestion, not
+  // the page's name: nothing to save.
+  const canSaveTitleRef = useRef(canEditContent);
+  useEffect(() => {
+    canSaveTitleRef.current = canEditContent;
+  }, [canEditContent]);
+
   useEffect(() => {
     if (!editor) return;
     const update = ({
@@ -339,6 +346,7 @@ function PagePeekEditor({
       transaction: Transaction;
     }) => {
       if (!pageRef.current || !transaction.docChanged) return;
+      if (!canSaveTitleRef.current) return;
       const { changed, text } = getTitleChange(editor, transaction);
       if (!changed) return;
       latestTitleRef.current = text;

@@ -10,6 +10,7 @@ import { colorForPersonId } from "src/lib/person-color";
 import type { EditorExtensionRefs } from "../context/editor-extension-refs";
 import { useEditorExtensions } from "./use-editor-extensions";
 import { useCollabDoc } from "./use-collab-doc";
+import { useCopyOf } from "./use-copy-of";
 
 // The peek and center views open the page's LIVE document — the same Yjs doc
 // the full page and everyone else edits — instead of a separate editor that
@@ -36,7 +37,12 @@ export function usePeekCollab(page: Page) {
   }, [setActivePageId, setTocContent]);
 
   const { extensions: base } = useEditorExtensions(refsRef);
-  const { ydoc, provider, isSynced, unavailableOffline } = useCollabDoc(page);
+  // Someone who can only suggest edits their own copy of the page.
+  const copyOf = useCopyOf(page.id);
+  const { ydoc, provider, isSynced, unavailableOffline } = useCollabDoc(
+    copyOf === undefined ? null : page,
+    { copyOf },
+  );
 
   const extensions = useMemo<Extensions | null>(() => {
     if (!ydoc || !provider) return null;
@@ -67,5 +73,8 @@ export function usePeekCollab(page: Page) {
     /** Synced (or opened from the offline copy) and ready to edit. */
     ready: isSynced && extensions != null,
     unavailableOffline,
+    /** Changes when the editor must start over on another document (the
+     *  page, or your copy of it). */
+    docKey: copyOf ? `copy:${copyOf}` : "page",
   };
 }

@@ -196,7 +196,7 @@ function PageCenterCollab({
   page: Page;
   onCreated?: (page: Page) => void;
 }) {
-  const { extensions, ready } = usePeekCollab(page);
+  const { extensions, ready, docKey } = usePeekCollab(page);
   return (
     <>
       <CoverHeader
@@ -210,6 +210,7 @@ function PageCenterCollab({
       />
       {ready && extensions ? (
         <PageCenterEditor
+          key={docKey}
           page={page}
           extensions={extensions}
           onCreated={onCreated}
@@ -258,8 +259,8 @@ function PageCenterEditor({
   // What the @ menu offers, ready before its first open.
   useMentionData(editor);
 
-  // Read-only for people who can only view or comment; suggesting for
-  // people who can suggest.
+  // Read-only for people who can only view or comment; editing their own
+  // copy for people who can suggest.
   const { canEditContent, isLoading: roleLoading } = useRoleEditing(
     editor,
     page.id,
@@ -305,6 +306,13 @@ function PageCenterEditor({
     saveRef.current = saveActivePage;
   }, [saveActivePage]);
 
+  // On your own copy (you can only suggest) the title is a suggestion, not
+  // the page's name: nothing to save.
+  const canSaveTitleRef = useRef(canEditContent);
+  useEffect(() => {
+    canSaveTitleRef.current = canEditContent;
+  }, [canEditContent]);
+
   useEffect(() => {
     if (!editor) return;
 
@@ -317,6 +325,7 @@ function PageCenterEditor({
     }) => {
       if (!pageRef.current) return;
       if (!transaction.docChanged) return;
+      if (!canSaveTitleRef.current) return;
 
       const { changed, text } = getTitleChange(editor, transaction);
       if (!changed) return;

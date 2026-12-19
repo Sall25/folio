@@ -2051,7 +2051,7 @@
       "change": "Modifier",
       "addHelp": "Ajouter une description",
       "selectType": "Choisir un type",
-        "addQuestion": "Ajouter une question",
+      "addQuestion": "Ajouter une question",
       "always": "Toujours",
       "answerCount_one": "réponse",
       "answerCount_other": "réponses",
@@ -2857,9 +2857,9 @@
   "notif.reminder.remind.1_day_before": "Rappel 1 jour avant le {{dateShort}}",
   "notif.reminder.remind.2_days_before": "Rappel 2 jours avant le {{dateShort}}",
   "notif.reminder.remind.1_week_before": "Rappel 1 semaine avant le {{dateShort}}",
-    "notif.form.response": "{{who}} a répondu à « {{page}} »",
+  "notif.form.response": "{{who}} a répondu à « {{page}} »",
   "notif.form.responseAnon": "Quelqu'un a répondu à « {{page}} »",
-"notif.chat.you.dm": "{{who}} vous a mentionné dans un message privé",
+  "notif.chat.you.dm": "{{who}} vous a mentionné dans un message privé",
   "notif.chat.you.page": "{{who}} vous a mentionné dans la discussion de « {{page}} »",
   "notif.chat.you.room": "{{who}} vous a mentionné dans #{{room}}",
   "notif.chat.all.dm": "{{who}} a mentionné tout le monde dans un message privé",
@@ -3076,19 +3076,33 @@
     "accept": "Accepter",
     "reject": "Refuser",
     "withdraw": "Retirer",
-    "mode": {
-      "label": "Mode d'édition",
-      "editing": "Modification",
-      "suggesting": "Suggestion",
-      "editingHint": "Modifier la page directement",
-      "suggestingHint": "Vos modifications deviennent des suggestions à accepter",
-      "only": "Vous pouvez suggérer sur cette page : vos modifications attendent qu'on les accepte"
-    },
     "kind": {
       "replaced": "Remplacé",
       "added": "Ajouté",
       "deleted": "Supprimé",
       "changed": "Modifié"
+    },
+    "copy": {
+      "label": "Votre copie",
+      "hint": "Vous modifiez votre propre copie de cette page. La page ne change pas tant qu'une personne qui peut la modifier n'a pas fusionné votre version.",
+      "compare": "Comparer",
+      "send": "Envoyer pour relecture",
+      "sendAgain": "Renvoyer",
+      "sent": "Envoyée pour relecture",
+      "sentToast": "Envoyée pour relecture",
+      "notReady": "Votre copie est en cours d'enregistrement. Réessayez dans un instant.",
+      "sendFailed": "Impossible d'envoyer votre copie. Réessayez.",
+      "compareTitle": "Comparer",
+      "original": "La page quand vous avez commencé",
+      "yours": "Votre copie",
+      "changes_one": "{{count}} modification",
+      "changes_other": "{{count}} modifications",
+      "noChanges": "Aucune modification pour l'instant",
+      "change": "Modification {{index}} sur {{count}}",
+      "previous": "Modification précédente",
+      "next": "Modification suivante",
+      "backToEditing": "Revenir à l'édition",
+      "loading": "Chargement…"
     }
   }
 }

@@ -2051,7 +2051,7 @@
       "change": "Change",
       "addHelp": "Add a description",
       "selectType": "Select type",
-        "addQuestion": "Add a question",
+      "addQuestion": "Add a question",
       "always": "Always",
       "answerCount_one": "answer",
       "answerCount_other": "answers",
@@ -2857,9 +2857,9 @@
   "notif.reminder.remind.1_day_before": "1 day before reminder for {{dateShort}}",
   "notif.reminder.remind.2_days_before": "2 days before reminder for {{dateShort}}",
   "notif.reminder.remind.1_week_before": "1 week before reminder for {{dateShort}}",
-    "notif.form.response": "{{who}} answered “{{page}}”",
+  "notif.form.response": "{{who}} answered “{{page}}”",
   "notif.form.responseAnon": "Someone answered “{{page}}”",
-"notif.chat.you.dm": "{{who}} mentioned you in a direct message",
+  "notif.chat.you.dm": "{{who}} mentioned you in a direct message",
   "notif.chat.you.page": "{{who}} mentioned you in the discussion on “{{page}}”",
   "notif.chat.you.room": "{{who}} mentioned you in #{{room}}",
   "notif.chat.all.dm": "{{who}} mentioned everyone in a direct message",
@@ -3076,19 +3076,33 @@
     "accept": "Accept",
     "reject": "Reject",
     "withdraw": "Take back",
-    "mode": {
-      "label": "Editing mode",
-      "editing": "Editing",
-      "suggesting": "Suggesting",
-      "editingHint": "Edit the page directly",
-      "suggestingHint": "Your edits become suggestions others accept",
-      "only": "You can suggest on this page: your edits wait for someone to accept them"
-    },
     "kind": {
       "replaced": "Replaced",
       "added": "Added",
       "deleted": "Deleted",
       "changed": "Changed"
+    },
+    "copy": {
+      "label": "Your copy",
+      "hint": "You're editing your own copy of this page. The page doesn't change until someone who can edit merges your version.",
+      "compare": "Compare",
+      "send": "Send for review",
+      "sendAgain": "Send again",
+      "sent": "Sent for review",
+      "sentToast": "Sent for review",
+      "notReady": "Your copy is still being saved. Try again in a moment.",
+      "sendFailed": "Couldn't send your copy. Try again.",
+      "compareTitle": "Compare",
+      "original": "The page when you started",
+      "yours": "Your copy",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "noChanges": "No changes yet",
+      "change": "Change {{index}} of {{count}}",
+      "previous": "Previous change",
+      "next": "Next change",
+      "backToEditing": "Back to editing",
+      "loading": "Loading…"
     }
   }
 }

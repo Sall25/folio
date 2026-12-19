@@ -29,7 +29,7 @@ import {
 } from "./context/editor-layout-context";
 import { useIsMobile, useIsTablet } from "src/hooks/use-breakpoint";
 import { ShareButton } from "../pages/share/share-button";
-import { SuggestModeButton } from "../editor/suggestions/suggest-mode-button";
+import { CopyControls } from "../editor/suggestions/copy-controls";
 import { useEffect, useRef, useState } from "react";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import { SyncStatus } from "./offline/sync-status";
@@ -283,7 +283,7 @@ export const DesktopToolbarContent = ({ view }: ContentProps) => {
 
         {view === "page" && activePage && (
           <>
-            <SuggestModeButton pageId={activePage.id} />
+            <CopyControls pageId={activePage.id} />
             <Spacer orientation="horizontal" size={2} />
           </>
         )}

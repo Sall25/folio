@@ -259,4 +259,7 @@ export {
   AArrowDown,
   CloudUpload as UploadCloud,
   CircleCheckBig as OfflinePin,
+  GitBranch,
+  GitCompare,
+  GitMerge,
 } from "lucide-react";

@@ -2,32 +2,28 @@ import { useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import type { ID } from "src/types";
 import { usePageCapabilities } from "src/hooks/use-page-role";
-import { useCurrentPerson } from "src/hooks/use-session";
-import { useSuggestModeChosen } from "../suggest-mode";
+import { registerCopyEditor } from "../suggestions/copy-editors";
 
 /**
  * Makes an editor follow the person's role on its page: editable with Can
- * edit or Full access; editable but suggesting with Can suggest (every
- * change becomes a suggestion, see suggest-changes.ts), or when an editor
- * switched the toolbar to Suggesting; read-only below. Returns the page's
- * capabilities.
+ * edit or Full access, and with Can suggest too, as such an editor is open
+ * on their own copy of the page (see src/api/page-copies.ts); read-only
+ * below. Returns the page's capabilities.
  */
 export function useRoleEditing(editor: Editor | null, pageId: ID) {
   const caps = usePageCapabilities(pageId);
-  const { person } = useCurrentPerson();
-  const personId = person?.id ?? null;
   const { canEditContent, canSuggest, isLoading } = caps;
-  const suggestOnly = canSuggest && !canEditContent;
-  const chosen = useSuggestModeChosen(pageId);
-  const suggesting = suggestOnly || (canEditContent && chosen);
+  const onCopy = canSuggest && !canEditContent;
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
-    editor.setEditable((canEditContent || suggestOnly) && !isLoading);
-    if (editor.storage.suggestChanges) {
-      editor.commands.setSuggesting(suggesting, personId);
-    }
-  }, [editor, personId, canEditContent, suggestOnly, suggesting, isLoading]);
+    editor.setEditable((canEditContent || onCopy) && !isLoading);
+  }, [editor, canEditContent, onCopy, isLoading]);
+
+  useEffect(() => {
+    if (!editor || !onCopy) return;
+    return registerCopyEditor(pageId, editor);
+  }, [editor, onCopy, pageId]);
 
   return caps;
 }
