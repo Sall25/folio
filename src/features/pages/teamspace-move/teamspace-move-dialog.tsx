@@ -22,7 +22,7 @@ import "./teamspace-move-dialog.scss";
 // dialog. Mounted once (app-overlays.tsx); opened by requestTeamspaceMove.
 
 type Choice = "teamspace" | "private" | "keep";
-const ROLES: PageRole[] = ["view", "comment", "edit", "full"];
+const ROLES: PageRole[] = ["view", "comment", "suggest", "edit", "full"];
 
 export function TeamspaceMoveDialog() {
   const request = useTeamspaceMoveRequest();

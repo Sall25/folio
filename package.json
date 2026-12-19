@@ -33,6 +33,7 @@
     "@emoji-mart/data": "^1.2.1",
     "@floating-ui/dom": "^1.7.4",
     "@floating-ui/react": "^0.27.19",
+    "@handlewithcare/prosemirror-suggest-changes": "^0.1.8",
     "@hocuspocus/provider": "^4.3.0",
     "@hocuspocus/transformer": "^4.3.0",
     "@lezer/highlight": "^1.2.3",

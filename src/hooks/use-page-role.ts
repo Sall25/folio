@@ -29,6 +29,9 @@ export interface PageCapabilities {
   role: PageRole | null;
   canView: boolean;
   canComment: boolean;
+  /** Can make suggestions: Can suggest and above. With Can suggest alone,
+   *  every edit becomes a suggestion. */
+  canSuggest: boolean;
   canEditContent: boolean;
   canManageAccess: boolean; // share, change others' roles
   canDeletePage: boolean;
@@ -38,8 +41,9 @@ export interface PageCapabilities {
 const RANK: Record<PageRole, number> = {
   view: 1,
   comment: 2,
-  edit: 3,
-  full: 4,
+  suggest: 3,
+  edit: 4,
+  full: 5,
 };
 
 export function capabilitiesFromRole(
@@ -51,8 +55,9 @@ export function capabilitiesFromRole(
   return {
     role: r,
     canView: rank >= RANK.view,
-    canComment: rank >= RANK.comment, // comment, edit, full — NOT view
-    canEditContent: rank >= RANK.edit, // edit, full — NOT comment/view
+    canComment: rank >= RANK.comment, // comment, suggest, edit, full — NOT view
+    canSuggest: rank >= RANK.suggest, // suggest, edit, full
+    canEditContent: rank >= RANK.edit, // edit, full — NOT suggest/comment/view
     canManageAccess: rank >= RANK.full,
     canDeletePage: rank >= RANK.full,
     isLoading,

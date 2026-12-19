@@ -25,7 +25,7 @@ import { EditorSyncContext } from "./editor-sync-context";
 import { useCreatePage } from "src/hooks/use-create-page";
 import { makePage } from "src/utils/make-page";
 import { useScrollToPendingTarget } from "../../inbox/inbox-panel";
-import { usePageCapabilities } from "src/hooks/use-page-role";
+import { useRoleEditing } from "../hooks/use-role-editing";
 import { CollabProviderContext } from "./collab-provider-context";
 import { colorForPersonId } from "src/lib/person-color";
 import { useSyncDocTitle } from "../utils/doc-title";
@@ -252,10 +252,8 @@ function EditorInstance({
     };
   }, [editor, provider, page.id, page.title, page.content]);
 
-  const { canEditContent, isLoading } = usePageCapabilities(page.id);
-  useEffect(() => {
-    editor.setEditable(canEditContent && !isLoading);
-  }, [editor, canEditContent, isLoading]);
+  // Editable, suggesting or read-only, by role.
+  const { canEditContent, isLoading } = useRoleEditing(editor, page.id);
 
   // Renamed elsewhere (the sidebar) since it was last open → title block too.
   useSyncDocTitle(editor, page, canEditContent, isLoading);

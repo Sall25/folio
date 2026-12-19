@@ -879,12 +879,14 @@
     "roles": {
       "full": "Full access",
       "edit": "Can edit",
+      "suggest": "Can suggest",
       "comment": "Can comment",
       "view": "Can view"
     },
     "roleDescriptions": {
       "full": "Edit, comment and share",
       "edit": "Edit and comment",
+      "suggest": "Edits become suggestions you review",
       "comment": "View and comment",
       "view": "View only"
     },
@@ -3060,5 +3062,25 @@
     "joinHint": "Opens in your browser. Share your screen from the meeting toolbar.",
     "more": "Call options",
     "copied": "Copied"
+  },
+  "suggestions": {
+    "title": "Suggestions",
+    "empty": "No suggestions on this page",
+    "acceptAll": "Accept all",
+    "rejectAll": "Reject all",
+    "someone": "Someone",
+    "you": "You",
+    "count_one": "{{count}} suggestion",
+    "count_other": "{{count}} suggestions",
+    "acceptFrom": "Accept all from {{name}}",
+    "accept": "Accept",
+    "reject": "Reject",
+    "withdraw": "Take back",
+    "kind": {
+      "replaced": "Replaced",
+      "added": "Added",
+      "deleted": "Deleted",
+      "changed": "Changed"
+    }
   }
 }

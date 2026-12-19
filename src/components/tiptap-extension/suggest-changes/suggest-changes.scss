@@ -1,0 +1,60 @@
+// Suggestions in the page (suggest-changes.ts), and in the Suggestions list:
+// added text is green and underlined, deleted text red and struck through.
+// A whole block suggested (a new list item, a removed paragraph) gets the
+// same colours as a band.
+
+:root {
+  --suggest-ins-bg: rgba(46, 160, 67, 0.14);
+  --suggest-ins-line: rgba(31, 136, 61, 0.75);
+  --suggest-ins-text: #1a6b35;
+  --suggest-del-bg: rgba(224, 49, 49, 0.09);
+  --suggest-del-text: #b42318;
+}
+
+.dark {
+  --suggest-ins-bg: rgba(63, 185, 80, 0.18);
+  --suggest-ins-line: rgba(86, 211, 100, 0.7);
+  --suggest-ins-text: #7ee2a8;
+  --suggest-del-bg: rgba(248, 81, 73, 0.14);
+  --suggest-del-text: #ff8f88;
+}
+
+ins.suggestion-insertion {
+  color: var(--suggest-ins-text);
+  background: var(--suggest-ins-bg);
+  text-decoration: underline;
+  text-decoration-color: var(--suggest-ins-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+
+del.suggestion-deletion {
+  color: var(--suggest-del-text);
+  background: var(--suggest-del-bg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  border-radius: 2px;
+}
+
+span.suggestion-modification {
+  outline: 1px dashed var(--suggest-ins-line);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+// A block carrying the mark: the mark wraps the block's own element.
+.ProseMirror {
+  ins.suggestion-insertion:has(
+      > :not(span, a, strong, em, code, mark, s, u, br, img)
+    ),
+  del.suggestion-deletion:has(
+      > :not(span, a, strong, em, code, mark, s, u, br, img)
+    ) {
+    display: block;
+    text-decoration: none;
+    padding: 2px 6px;
+    margin: 2px -6px;
+    border-radius: 6px;
+  }
+}

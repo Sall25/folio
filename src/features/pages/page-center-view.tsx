@@ -2,7 +2,7 @@ import { usePeekCollab } from "../editor/hooks/use-peek-collab";
 import { EditorPageContext } from "../editor/context/editor-page-context";
 import { useSyncDocTitle } from "../editor/utils/doc-title";
 import { usePeekThreadFocus } from "../comments/page-chat/peek-thread-focus";
-import { usePageCapabilities } from "src/hooks/use-page-role";
+import { useRoleEditing } from "src/features/editor/hooks/use-role-editing";
 import type { Page } from "src/types";
 import { Editor, useEditor, type Extensions } from "@tiptap/react";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
@@ -257,13 +257,12 @@ function PageCenterEditor({
   // What the @ menu offers, ready before its first open.
   useMentionData(editor);
 
-  // Read-only for people who can only view or comment.
-  const { canEditContent, isLoading: roleLoading } = usePageCapabilities(
+  // Read-only for people who can only view or comment; suggesting for
+  // people who can suggest.
+  const { canEditContent, isLoading: roleLoading } = useRoleEditing(
+    editor,
     page.id,
   );
-  useEffect(() => {
-    editor?.setEditable(canEditContent && !roleLoading);
-  }, [editor, canEditContent, roleLoading]);
 
   // Renamed elsewhere (the sidebar) since it was last open → title block too.
   useSyncDocTitle(editor, page, canEditContent, roleLoading);

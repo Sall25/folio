@@ -17,13 +17,14 @@
 //          horizontalRule, image, listItem, mention, pageLink, paragraph,
 //          table, tableCell, tableHeader, tableRow, tableWrapper, taskItem,
 //          taskList, text, title, tocNode
-//   marks: bold, code, highlight, italic, link, strike, textStyle
+//   marks: bold, code, highlight, italic, link, strike, textStyle,
+//          insertion, deletion, modification (suggestions)
 //
 // If a NEW node/mark type is introduced in the app later, it MUST be added
 // here too, or seeding will silently drop it. (Consider re-running the
 // node-type inventory query periodically.)
 
-import { Node, Mark } from "@tiptap/core";
+import { Extension, Node, Mark } from "@tiptap/core";
 
 // Passthrough attrs helper: declares a set of attribute keys with null
 // defaults, so any stored attrs survive the round-trip. We don't validate
@@ -291,8 +292,38 @@ const TextStyle = Mark.create({
   addAttributes: () => attrs(["color", "fontFamily", "fontSize"]),
 });
 
+// Suggestions (src/components/tiptap-extension/suggest-changes): three marks
+// with an id, and on every block the `suggestion` attribute that carries a
+// block's own suggestion marks through the shared document.
+const Insertion = Mark.create({
+  name: "insertion",
+  addAttributes: () => attrs(["id"]),
+});
+const Deletion = Mark.create({
+  name: "deletion",
+  addAttributes: () => attrs(["id"]),
+});
+const Modification = Mark.create({
+  name: "modification",
+  addAttributes: () =>
+    attrs(["id", "type", "attrName", "previousValue", "newValue"]),
+});
+const SuggestionAttribute = Extension.create({
+  name: "suggestionAttribute",
+  addGlobalAttributes() {
+    const blocks = this.extensions
+      .filter((e) => e.type === "node" && e.name !== "text" && e.name !== "doc")
+      .map((e) => e.name);
+    return [{ types: blocks, attributes: { suggestion: { default: null } } }];
+  },
+});
+
 // Bundle everything as a single extension list for toYdoc.
 export const seedExtensions = [
+  Insertion,
+  Deletion,
+  Modification,
+  SuggestionAttribute,
   Doc,
   Text,
   HardBreak,

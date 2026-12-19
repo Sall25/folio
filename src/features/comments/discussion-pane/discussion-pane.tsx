@@ -7,6 +7,9 @@ import type { Thread } from "src/types";
 import { useThreadsByPage } from "src/hooks/use-threads";
 import { flash, scrollToAnchor } from "../scroll-to-thread";
 import { DiscussionThreadItem } from "./discussion-thread-item";
+import { SuggestionsList } from "./suggestions-list";
+import { useSuggestions } from "./use-suggestions";
+import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
 import "./discussion-pane.scss";
 
 const PANE_WIDTH = 320;
@@ -59,6 +62,11 @@ export function DiscussionPane({
     id: string;
   } | null>(null);
   const expandedId = expanded?.pageId === pageId ? expanded.id : null;
+  // Comments or suggestions; suggestions first while the page has some
+  // and nobody picked a tab.
+  const suggestionCount = useSuggestions(editor).length;
+  const [picked, setPicked] = useState<"comments" | "suggestions" | null>(null);
+  const tab = picked ?? (suggestionCount > 0 ? "suggestions" : "comments");
 
   // Stable order: inline threads by document position, then page-level.
   const ordered = useMemo(() => {
@@ -91,9 +99,25 @@ export function DiscussionPane({
   return createPortal(
     <div className="discussion-pane" style={PANE_STYLE}>
       <div className="discussion-pane__header">
-        <span className="discussion-pane__title">
-          {t("comments.title", "Comments")}
-        </span>
+        <TabList
+          className="discussion-pane__tabs"
+          aria-label={t("comments.title", "Comments")}
+        >
+          <TabItem
+            label={t("comments.title", "Comments")}
+            active={tab === "comments"}
+            onSelect={() => setPicked("comments")}
+          />
+          <TabItem
+            label={
+              suggestionCount > 0
+                ? `${t("suggestions.title", "Suggestions")} ${suggestionCount}`
+                : t("suggestions.title", "Suggestions")
+            }
+            active={tab === "suggestions"}
+            onSelect={() => setPicked("suggestions")}
+          />
+        </TabList>
         <div className="discussion-pane__header-actions">
           <button
             type="button"
@@ -115,7 +139,9 @@ export function DiscussionPane({
       </div>
 
       <div className="discussion-pane__body" style={BODY_STYLE}>
-        {ordered.length === 0 ? (
+        {tab === "suggestions" ? (
+          <SuggestionsList editor={editor} pageId={pageId} />
+        ) : ordered.length === 0 ? (
           <div className="discussion-pane__empty">
             <MessageSquareText size={28} strokeWidth={1.5} />
             <p>{t("comments.empty", "No comments yet")}</p>

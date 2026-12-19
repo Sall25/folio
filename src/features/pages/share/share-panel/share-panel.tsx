@@ -46,7 +46,7 @@ import { appUrl } from "src/lib/app-url";
 // center views); its own menus open above it.
 const MENU_Z = 1110;
 
-const ROLES: PageRole[] = ["full", "edit", "comment", "view"];
+const ROLES: PageRole[] = ["full", "edit", "suggest", "comment", "view"];
 
 const GENERAL_ICON: Record<GeneralAccess, ReactNode> = {
   private: <Lock size={16} />,

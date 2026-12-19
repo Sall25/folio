@@ -24,6 +24,7 @@ import { SlashCommand } from "src/components/tiptap-ui/slash-menu";
 import { MentionExtension } from "src/components/tiptap-ui/mention-menu";
 import { EmojiExtension } from "src/components/tiptap-ui/emoji-menu";
 import { CommentThreadExtension } from "src/features/comments/extensions/comment-thread-extension";
+import { SuggestChanges } from "src/components/tiptap-extension/suggest-changes/suggest-changes";
 import DragHandleExtension from "src/components/tiptap-ui/drag-handle/drag-handle-extension";
 import {
   NodeBackground,
@@ -231,6 +232,7 @@ export function useEditorExtensions(
       // --- Collaboration / comments ---
       PageComment,
       CommentThreadExtension,
+      SuggestChanges,
       PageLinkNode.configure({
         onNavigate: (pageId) => refsRef.current?.setActivePageId(pageId),
       }),

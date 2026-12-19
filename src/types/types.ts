@@ -1299,11 +1299,11 @@ export interface NotificationContextValue {
 }
 
 // ── Add to src/types.ts ──────────────────────────────────────────────────────
-// Per-page permissions. Roles are ordered view < comment < edit
-// < full; the effective role is the highest reaching a person across direct
+// Per-page permissions. Roles are ordered view < comment < suggest < edit
+// < full (suggest: edits become suggestions someone with edit accepts); the effective role is the highest reaching a person across direct
 // grants, group grants, inherited ancestor grants, and general access.
 
-export type PageRole = "view" | "comment" | "edit" | "full";
+export type PageRole = "view" | "comment" | "suggest" | "edit" | "full";
 
 // How people WITHOUT an explicit grant reach a page.
 //   private   — only explicitly granted people/groups (and ancestors' grants)
@@ -1327,8 +1327,9 @@ export interface PageAccessGrant {
 export const PAGE_ROLE_ORDER: Record<PageRole, number> = {
   view: 0,
   comment: 1,
-  edit: 2,
-  full: 3,
+  suggest: 2,
+  edit: 3,
+  full: 4,
 };
 
 export const higherRole = (a: PageRole, b: PageRole): PageRole =>

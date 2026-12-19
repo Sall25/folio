@@ -574,8 +574,9 @@ const server = new Server<AuthContext>({
       : documentName;
 
     // The DB decides the access LEVEL with the same rules as page RLS:
-    // owner / teamspace member / edit role → 'edit'; view or comment role,
-    // public view → 'view'; otherwise null (no access).
+    // owner / teamspace member / edit role → 'edit'; suggest role →
+    // 'suggest'; view or comment role, public view → 'view'; otherwise null
+    // (no access).
     let access: string | null;
     try {
       access = await sbStrict<string | null>(
@@ -590,7 +591,7 @@ const server = new Server<AuthContext>({
       throw new Error("Backend unavailable.");
     }
 
-    if (access !== "edit" && access !== "view") {
+    if (access !== "edit" && access !== "suggest" && access !== "view") {
       console.warn(
         `[onAuthenticate] denied ${personId} on ${pageId} (access=${String(access)})`,
       );
@@ -599,6 +600,9 @@ const server = new Server<AuthContext>({
 
     // Below edit: the connection still receives live updates and awareness
     // (cursors), but the server ignores document changes it sends.
+    // 'suggest' writes: the app turns that person's every change into a
+    // suggestion (marks) before sending it. The server doesn't check that
+    // yet, so the role trusts the app.
     if (access === "view") {
       connectionConfig.readOnly = true;
     }

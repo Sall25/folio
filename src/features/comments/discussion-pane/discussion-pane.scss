@@ -112,3 +112,105 @@
     transition: none;
   }
 }
+
+// The header's Comments / Suggestions tabs.
+.discussion-pane__tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+// The Suggestions tab (suggestions-list.tsx).
+.suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__all {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    font-size: 12.5px;
+    color: var(--tt-text-secondary);
+  }
+
+  &__group-action.tiptap-button {
+    align-self: flex-start;
+    color: var(--tt-text-secondary);
+  }
+
+  &__item.tiptap-card {
+    align-items: stretch;
+    box-shadow: none;
+  }
+
+  &__body.tiptap-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    overflow: visible;
+  }
+
+  // The suggestion itself: a button that shows it in the page.
+  &__show.tiptap-button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    height: auto;
+    padding: 4px;
+    text-align: left;
+    white-space: normal;
+  }
+
+  &__kind {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tt-text-primary);
+  }
+
+  &__when {
+    font-weight: 400;
+    color: var(--tt-text-secondary);
+  }
+
+  &__text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--tt-text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 4px;
+  }
+}
+

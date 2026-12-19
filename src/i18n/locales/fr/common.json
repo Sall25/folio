@@ -742,12 +742,14 @@
     "roles": {
       "full": "Accès complet",
       "edit": "Peut modifier",
+      "suggest": "Peut suggérer",
       "comment": "Peut commenter",
       "view": "Peut voir"
     },
     "roleDescriptions": {
       "full": "Modifier, commenter et partager",
       "edit": "Modifier et commenter",
+      "suggest": "Ses modifications deviennent des suggestions à valider",
       "comment": "Voir et commenter",
       "view": "Lecture seule"
     },
@@ -3060,5 +3062,25 @@
     "joinHint": "S’ouvre dans votre navigateur. Partagez votre écran depuis la barre d’outils de la réunion.",
     "more": "Options de l’appel",
     "copied": "Copié"
+  },
+  "suggestions": {
+    "title": "Suggestions",
+    "empty": "Aucune suggestion sur cette page",
+    "acceptAll": "Tout accepter",
+    "rejectAll": "Tout refuser",
+    "someone": "Quelqu'un",
+    "you": "Vous",
+    "count_one": "{{count}} suggestion",
+    "count_other": "{{count}} suggestions",
+    "acceptFrom": "Tout accepter de {{name}}",
+    "accept": "Accepter",
+    "reject": "Refuser",
+    "withdraw": "Retirer",
+    "kind": {
+      "replaced": "Remplacé",
+      "added": "Ajouté",
+      "deleted": "Supprimé",
+      "changed": "Modifié"
+    }
   }
 }
