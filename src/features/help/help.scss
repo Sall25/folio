@@ -162,7 +162,7 @@ $help-font:
   }
 
   &__side {
-    flex: 0 0 272px;
+    flex: 0 0 300px;
     border-right: 1px solid var(--l-border);
   }
 
@@ -208,26 +208,61 @@ $help-font:
 }
 
 // ── Sidebar ─────────────────────────────────────────────────────────────
+// A category is a lead: primary colour, bold. Its articles are the same size,
+// regular weight, secondary colour.
 .help-sidebar {
+  --help-lead: var(--tt-text-primary, var(--l-text));
+  --help-child: var(--tt-text-secondary, var(--l-muted));
+
   position: sticky;
   top: 0;
-  max-height: 100dvh;
+  // The header (56px) stays above the page, so the sidebar fits below it.
+  max-height: calc(100dvh - 56px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 20px 12px 40px;
+  padding: 20px 10px 40px 12px;
   box-sizing: border-box;
+
+  // A scrollbar you can see and grab.
+  scrollbar-width: auto;
+  scrollbar-color: var(--l-border-2) transparent;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--l-border-2);
+    border-radius: 10px;
+    border: 2px solid var(--l-bg);
+
+    &:hover {
+      background: var(--l-muted);
+    }
+  }
 
   .tiptap-card-item-group {
     min-width: 0;
     gap: 1px;
   }
 
-  &__row.tiptap-button {
+  .tiptap-card-group-label {
+    font-size: 13px;
+  }
+
+  &__row.tiptap-button,
+  &__subrow.tiptap-button {
     justify-content: flex-start;
     width: 100%;
-    gap: 10px;
+    height: auto;
+    min-height: 36px;
+    font-size: 16px;
     text-decoration: none;
 
     .tiptap-button-text {
@@ -237,45 +272,52 @@ $help-font:
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+  }
+
+  &__row.tiptap-button {
+    gap: 10px;
+    color: var(--help-lead);
+    font-weight: 600;
 
     > svg:first-child {
-      color: var(--l-muted);
+      color: var(--help-child);
       flex: none;
     }
   }
 
+  // Learn by doing, Discord, GitHub: links, not categories.
   &__row--muted.tiptap-button {
-    color: var(--l-muted);
+    color: var(--help-child);
+    font-weight: 450;
   }
 
-  &__caret {
-    color: var(--l-muted);
+  &__chevron {
     flex: none;
+    color: var(--help-child);
+    transition: transform 0.15s ease;
+
+    &.is-open {
+      transform: rotate(90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &__sub {
     display: flex;
     flex-direction: column;
     gap: 1px;
-    margin: 2px 0 6px 20px;
-    padding-left: 8px;
-    border-left: 1px solid var(--l-border);
+    margin: 2px 0 6px 18px;
   }
 
   &__subrow.tiptap-button {
-    justify-content: flex-start;
-    width: 100%;
-    color: var(--l-muted);
+    color: var(--help-child);
+    font-weight: 450;
 
     &[data-active-state="on"] {
-      color: var(--l-text);
-    }
-
-    .tiptap-button-text {
-      text-align: left;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      color: var(--help-lead);
     }
   }
 }

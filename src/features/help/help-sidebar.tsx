@@ -1,4 +1,3 @@
-import { CaretDown, CaretRight } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import {
   CardGroupLabel,
@@ -15,6 +14,28 @@ import {
 } from "./help-content";
 import type { HelpCopy } from "./help-copy";
 import { DISCORD_URL, GITHUB_URL } from "src/features/landing/landing-links";
+
+/** The sidebar's thin chevron: points right, turns down when the category
+ *  is open. Thinner than Folio's filled carets, to sit quietly at the end of
+ *  a row. */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`help-sidebar__chevron${open ? " is-open" : ""}`}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M6 3.5 10.5 8 6 12.5" />
+    </svg>
+  );
+}
 
 const go = (href: string) => {
   window.location.hash = href;
@@ -56,11 +77,7 @@ export function HelpSidebar({
               >
                 <Icon size={17} />
                 <span className="tiptap-button-text">{cat.title[lang]}</span>
-                {open ? (
-                  <CaretDown size={14} className="help-sidebar__caret" />
-                ) : (
-                  <CaretRight size={14} className="help-sidebar__caret" />
-                )}
+                <Chevron open={open} />
               </Button>
               {list.length > 0 && (
                 <div className="help-sidebar__sub">
@@ -69,7 +86,6 @@ export function HelpSidebar({
                       key={a.key}
                       type="button"
                       variant="ghost"
-                      size="small"
                       className="help-sidebar__subrow"
                       aria-current={a.slug === currentSlug ? "page" : undefined}
                       data-active-state={a.slug === currentSlug ? "on" : "off"}
