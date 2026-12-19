@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Timer, X } from "src/components/icons";
 import "./version-history.scss";
 import { VersionHistoryList } from "./version-history-list";
+import { VersionHistorySuggested } from "./version-history-suggested";
 import { useVersionHistory } from "./use-version-history";
 import { useDiff } from "./use-diff";
 import type { Version } from "src/types";
@@ -177,6 +178,11 @@ function VersionHistorySidebarInner({
             </div>
           </div>
         )}
+
+        <VersionHistorySuggested
+          pageId={activePage?.id ?? null}
+          onView={() => void handleClose()}
+        />
 
         <VersionHistoryList
           versions={filteredVersions ?? []}

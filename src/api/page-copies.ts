@@ -119,3 +119,29 @@ export async function savePageCopyReview(
   if (error) throw error;
   return data === true;
 }
+
+/** The page's content as last saved (Tiptap JSON), for bringing its later
+ *  changes into your copy. */
+export async function fetchPageContent(pageId: ID): Promise<unknown> {
+  const { data, error } = await supabase
+    .from("pages")
+    .select("content")
+    .eq("id", pageId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as { content?: unknown } | null)?.content ?? null;
+}
+
+/** Moves your copy's base to the page as it is now, once the page's later
+ *  changes were brought into the copy. */
+export async function rebasePageCopy(
+  pageId: ID,
+  baseContent: object,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("rebase_page_copy", {
+    p_page_id: pageId,
+    p_base_content: baseContent,
+  });
+  if (error) throw error;
+  return data === true;
+}

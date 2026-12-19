@@ -2,12 +2,10 @@ import { Extension, Mark, mergeAttributes } from "@tiptap/core";
 import {
   applySuggestion,
   applySuggestions,
-  isSuggestChangesEnabled,
   revertSuggestion,
   revertSuggestions,
   suggestChanges,
   suggestChangesKey,
-  transformToSuggestionTransaction,
 } from "@handlewithcare/prosemirror-suggest-changes";
 import "./suggest-changes.scss";
 import type { Mark as PMMark, Node as PMNode, Schema } from "@tiptap/pm/model";
@@ -19,16 +17,18 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 
-// Suggestions: edits that wait for someone to accept them. While a person is
-// "suggesting" (always, with the Can suggest role), every change they make
-// is turned into marks instead of being applied: what they type gets an
-// `insertion` mark, what they delete keeps its place with a `deletion`
-// mark, and a change of a block's attrs or marks gets a `modification`
-// mark. Accepting a suggestion applies it; rejecting it puts the page back.
+// Suggestions: changes shown in a page, waiting to be accepted or rejected.
+// What was added has an `insertion` mark, what was removed keeps its place
+// with a `deletion` mark, and a change of a block's attrs or marks has a
+// `modification` mark. Accepting one applies it; rejecting it puts the page
+// back. People who can only suggest edit their own copy of a page (see
+// src/api/page-copies.ts); these marks are how its changes are shown when
+// the copy is compared and reviewed (src/features/editor/suggestions).
 //
 // The work is done by @handlewithcare/prosemirror-suggest-changes. This file
-// gives its marks to Tiptap, turns suggesting on and off, and names each
-// suggestion with an id that says who made it and when (see suggestionId).
+// gives its marks to Tiptap, carries a block's marks in an attribute, offers
+// accept / reject as commands, and names each suggestion with an id that
+// says who made it and when (see makeSuggestionId).
 
 export const SUGGESTION_MARKS = "insertion modification deletion";
 
@@ -200,36 +200,16 @@ export function blockSuggestionBridge(): Plugin {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     suggestChanges: {
-      /** Turn suggesting on or off for this editor, and say who suggests
-       *  (written into each suggestion's id). */
-      setSuggesting: (enabled: boolean, personId?: string | null) => ReturnType;
       acceptSuggestion: (id: string | number) => ReturnType;
       rejectSuggestion: (id: string | number) => ReturnType;
       acceptAllSuggestions: () => ReturnType;
       rejectAllSuggestions: () => ReturnType;
     };
   }
-  interface Storage {
-    suggestChanges: { personId: string | null };
-  }
 }
 
-export interface SuggestChangesOptions {
-  /** Who is suggesting: written into each suggestion's id. */
-  personId: string | null;
-}
-
-export const SuggestChanges = Extension.create<
-  SuggestChangesOptions,
-  { personId: string | null }
->({
+export const SuggestChanges = Extension.create({
   name: "suggestChanges",
-
-  addOptions: () => ({ personId: null }),
-
-  addStorage() {
-    return { personId: this.options.personId };
-  },
 
   addExtensions: () => [
     SuggestionInsertion,
@@ -272,44 +252,8 @@ export const SuggestChanges = Extension.create<
 
   addProseMirrorPlugins: () => [suggestChanges(), blockSuggestionBridge()],
 
-  // While suggesting, a change made here becomes a suggestion before it is
-  // applied. Changes from other people (y-sync), undo and redo, and the
-  // suggestion commands themselves (skip) pass through.
-  dispatchTransaction({ transaction, next }) {
-    const state = this.editor.state;
-    const ySync = (transaction.getMeta("y-sync$") ?? {}) as {
-      isChangeOrigin?: boolean;
-      isUndoRedoOperation?: boolean;
-    };
-    const skip = "skip" in (transaction.getMeta(suggestChangesKey) ?? {});
-    const suggest =
-      transaction.docChanged &&
-      isSuggestChangesEnabled(state) &&
-      !transaction.getMeta("history$") &&
-      !ySync.isChangeOrigin &&
-      !ySync.isUndoRedoOperation &&
-      !skip;
-    if (!suggest) {
-      next(transaction);
-      return;
-    }
-    const personId = this.storage.personId;
-    next(
-      transformToSuggestionTransaction(transaction, state, () =>
-        makeSuggestionId(personId),
-      ),
-    );
-  },
-
   addCommands() {
     return {
-      setSuggesting:
-        (enabled, personId) =>
-        ({ tr, dispatch }) => {
-          if (personId !== undefined) this.storage.personId = personId;
-          dispatch?.(tr.setMeta(suggestChangesKey, { enabled }));
-          return true;
-        },
       acceptSuggestion:
         (id) =>
         ({ tr, dispatch }) =>

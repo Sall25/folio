@@ -3105,7 +3105,12 @@
       "loading": "Chargement…",
       "layout": "Disposition",
       "sideBySide": "Côte à côte",
-      "inline": "En ligne"
+      "inline": "En ligne",
+      "update": "Mettre à jour depuis la page",
+      "updateHint": "Récupérer les modifications faites sur la page depuis que vous avez commencé",
+      "upToDate": "Votre copie est à jour",
+      "updated": "Les dernières modifications de la page sont dans votre copie",
+      "updateFailed": "Impossible de mettre à jour votre copie. Réessayez."
     },
     "versions": {
       "count_one": "{{count}} version suggérée",

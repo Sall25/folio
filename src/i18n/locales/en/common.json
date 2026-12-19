@@ -3105,7 +3105,12 @@
       "loading": "Loading…",
       "layout": "Layout",
       "sideBySide": "Side by side",
-      "inline": "Inline"
+      "inline": "Inline",
+      "update": "Update from the page",
+      "updateHint": "Bring in the changes made to the page since you started",
+      "upToDate": "Your copy is up to date",
+      "updated": "The page's latest changes are in your copy",
+      "updateFailed": "Couldn't update your copy. Try again."
     },
     "versions": {
       "count_one": "{{count}} suggested version",
