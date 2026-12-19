@@ -142,7 +142,12 @@ export function HelpHeader({
           <span className="tiptap-button-text">{signIn}</span>
         </Button>
       </div>
-      <Button type="button" variant="primary" onClick={onGetStarted}>
+      <Button
+        type="button"
+        variant="primary"
+        className="help-header__cta"
+        onClick={onGetStarted}
+      >
         <span className="tiptap-button-text">{cta}</span>
       </Button>
       <Button

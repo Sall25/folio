@@ -76,6 +76,12 @@ $help-font:
     border-radius: 8px;
   }
 
+  // "Try Folio free": bold, and a little squarer than a Button.
+  &__cta.tiptap-button {
+    font-weight: 650;
+    border-radius: 6px;
+  }
+
   &__menu-btn {
     display: none;
   }
