@@ -25,9 +25,10 @@ export interface HelpHeaderProps {
   onGetStarted: () => void;
 }
 
-/** The public pages' header: Folio, Help and Download, GitHub and Discord,
- *  the language, the theme, Sign in and Open Folio. On phones the middle
- *  part folds into a menu. */
+/** The public pages' header, in three groups spaced around each other: the
+ *  links (Help, Download, GitHub, Discord), Folio in the middle, and the
+ *  language, theme, Sign in and Try Folio free. On phones the links and
+ *  settings fold into a menu and Folio moves to the left. */
 export function HelpHeader({
   c,
   lang,
@@ -134,37 +135,38 @@ export function HelpHeader({
       <nav className="help-header__nav" aria-label={c.nav.label}>
         {links}
       </nav>
-      <span className="help-header__spacer" />
-      <div className="help-header__wide">
-        {langSwitch}
-        {themeButton}
-        <Button type="button" variant="ghost" onClick={onSignIn}>
-          <span className="tiptap-button-text">{signIn}</span>
+      <div className="help-header__end">
+        <div className="help-header__wide">
+          {langSwitch}
+          {themeButton}
+          <Button type="button" variant="ghost" onClick={onSignIn}>
+            <span className="tiptap-button-text">{signIn}</span>
+          </Button>
+        </div>
+        <Button
+          type="button"
+          variant="primary"
+          className="help-header__cta"
+          onClick={onGetStarted}
+        >
+          <span className="tiptap-button-text">{cta}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="help-header__menu-btn"
+          aria-expanded={menuOpen}
+          aria-controls="help-menu"
+          aria-label={menuOpen ? c.nav.close : c.nav.menu}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? (
+            <X className="tiptap-button-icon" />
+          ) : (
+            <Menu className="tiptap-button-icon" />
+          )}
         </Button>
       </div>
-      <Button
-        type="button"
-        variant="primary"
-        className="help-header__cta"
-        onClick={onGetStarted}
-      >
-        <span className="tiptap-button-text">{cta}</span>
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        className="help-header__menu-btn"
-        aria-expanded={menuOpen}
-        aria-controls="help-menu"
-        aria-label={menuOpen ? c.nav.close : c.nav.menu}
-        onClick={() => setMenuOpen((v) => !v)}
-      >
-        {menuOpen ? (
-          <X className="tiptap-button-icon" />
-        ) : (
-          <Menu className="tiptap-button-icon" />
-        )}
-      </Button>
 
       {menuOpen && (
         <Card id="help-menu" className="help-header__menu">

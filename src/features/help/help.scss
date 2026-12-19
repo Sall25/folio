@@ -31,19 +31,19 @@ $help-font:
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 56px;
-  padding: 0 max(16px, 2.5vw);
-  border-bottom: 1px solid var(--l-border);
+  justify-content: space-around;
+  gap: 16px;
+  height: 72px;
+  padding: 0 max(16px, 2vw);
   background: var(--l-bg);
   font-family: $help-font;
   z-index: 20;
 
   &__logo {
+    order: 2;
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    margin-right: 12px;
     font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.2px;
@@ -51,11 +51,20 @@ $help-font:
     text-decoration: none;
   }
 
+  &__nav {
+    order: 1;
+  }
+
+  &__end {
+    order: 3;
+  }
+
   &__nav,
+  &__end,
   &__wide {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
   }
 
   &__spacer {
@@ -115,6 +124,13 @@ $help-font:
   }
 
   @media (max-width: 860px) {
+    justify-content: space-between;
+    height: 60px;
+
+    &__logo {
+      order: 0;
+    }
+
     &__nav,
     &__wide {
       display: none;
@@ -157,8 +173,6 @@ $help-font:
 // ── Layout: topics, page ────────────────────────────────────────────────
 .help {
   display: flex;
-  max-width: 1440px;
-  margin: 0 auto;
   min-height: calc(100% - 1px);
   font-family: $help-font;
   color: var(--l-text);
@@ -222,8 +236,8 @@ $help-font:
 
   position: sticky;
   top: 0;
-  // The header (56px) stays above the page, so the sidebar fits below it.
-  max-height: calc(100dvh - 56px);
+  // The header (72px) stays above the page, so the sidebar fits below it.
+  max-height: calc(100dvh - 72px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
