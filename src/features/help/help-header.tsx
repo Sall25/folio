@@ -129,7 +129,7 @@ export function HelpHeader({
   return (
     <header className="help-header">
       <a href="#/" className="help-header__logo">
-        <FolioMark size={24} title="" />
+        <FolioMark size={30} title="" />
         Folio
       </a>
       <nav className="help-header__nav" aria-label={c.nav.label}>

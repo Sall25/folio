@@ -43,8 +43,8 @@ $help-font:
     order: 2;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    font-size: 17px;
+    gap: 10px;
+    font-size: 21px;
     font-weight: 700;
     letter-spacing: -0.2px;
     color: var(--l-text);
@@ -242,7 +242,7 @@ $help-font:
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 20px 10px 40px 12px;
+  padding: 0 10px 40px 12px;
   box-sizing: border-box;
 
   // A scrollbar you can see and grab.
