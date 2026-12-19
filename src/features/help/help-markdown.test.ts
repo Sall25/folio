@@ -22,6 +22,7 @@ describe("parseArticle", () => {
       isNew: true,
       related: ["a/b", "c/d"],
       card: null,
+      cover: null,
     });
     expect(body.trim()).toBe("Hello");
   });

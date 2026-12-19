@@ -535,6 +535,13 @@ $help-font:
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 12px;
+
+  // A category's articles: big cards, mostly screenshot.
+  &--covers {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 20px;
+    margin-top: 6px;
+  }
 }
 
 // A card that is a link: the Card primitive inside an <a>.
@@ -560,6 +567,27 @@ $help-font:
 
   .help-card-link:hover & {
     border-color: var(--l-muted);
+  }
+}
+
+// The cover sits flush with the card's top edge and takes most of it.
+.help-card--cover.tiptap-card {
+  overflow: hidden;
+
+  .help-card__cover {
+    aspect-ratio: 16 / 10;
+    border-radius: 0;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--l-border);
+  }
+
+  .help-card__body {
+    padding: 16px 20px 20px;
+  }
+
+  .help-card__title {
+    font-size: 17px;
   }
 }
 
@@ -739,6 +767,10 @@ $help-font:
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  &--empty.help-gif--screenshot {
+    border-style: solid;
   }
 
   &--empty {

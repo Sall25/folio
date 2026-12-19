@@ -9,6 +9,7 @@ import { Marked, type Tokens } from "marked";
 //   new: true
 //   related: databases/properties, sharing/share-a-page
 //   card: /help/gifs/form-view.gif
+//   cover: /help/covers/form-view.png
 //   ---
 //
 // A GIF goes in the text as an image. Until the file exists, its address is
@@ -17,7 +18,9 @@ import { Marked, type Tokens } from "marked";
 //   ![Creating a form view](gif:)                  ← placeholder
 //   ![Creating a form view](/help/gifs/form.gif)   ← the real GIF
 //
-// GIF files live in public/help/gifs/.
+// GIF files live in public/help/gifs/. `cover` is the screenshot on the
+// article's card in its category (public/help/covers/); until it's set the
+// card shows a labelled placeholder.
 
 export interface FrontMatter {
   title: string;
@@ -27,6 +30,8 @@ export interface FrontMatter {
   related: string[];
   /** The GIF on the article's card (guides), or null for a placeholder. */
   card: string | null;
+  /** The screenshot on the article's card in its category, or null. */
+  cover: string | null;
 }
 
 export interface ParsedArticle {
@@ -63,6 +68,7 @@ export function parseArticle(
         .map((s) => s.trim())
         .filter(Boolean),
       card: fields.card || null,
+      cover: fields.cover || null,
     },
     body,
   };

@@ -12,6 +12,7 @@ import {
   type HelpLang,
 } from "./help-content";
 import type { HelpCopy } from "./help-copy";
+import { HelpGif } from "./help-gif";
 import { articleHeadings, renderArticle } from "./help-markdown";
 import { GITHUB_URL } from "src/features/landing/landing-links";
 
@@ -43,17 +44,34 @@ function Crumbs({
   );
 }
 
-/** A list of articles as cards (a category's page, "Related"). */
-function ArticleCards({ list }: { list: HelpArticle[] }) {
+/** A list of articles as cards. On a category's page each card is large,
+ *  with a screenshot as its cover; under "Related" they are small. */
+function ArticleCards({
+  list,
+  covers = false,
+}: {
+  list: HelpArticle[];
+  covers?: boolean;
+}) {
   return (
-    <div className="help-cards">
+    <div className={`help-cards${covers ? " help-cards--covers" : ""}`}>
       {list.map((a) => (
         <a
           key={a.key}
           href={helpHref(a.category, a.slug)}
           className="help-card-link"
         >
-          <Card className="help-card help-card--small">
+          <Card
+            className={`help-card ${covers ? "help-card--cover" : "help-card--small"}`}
+          >
+            {covers && (
+              <HelpGif
+                src={a.cover}
+                label={a.title}
+                kind="screenshot"
+                className="help-card__cover"
+              />
+            )}
             <CardBody className="help-card__body">
               <span className="help-card__title">{a.title}</span>
               {a.description && (
@@ -95,7 +113,7 @@ export function HelpCategoryView({
         {list.length}{" "}
         {list.length === 1 ? c.article.articles_one : c.article.articles_other}
       </p>
-      <ArticleCards list={list} />
+      <ArticleCards list={list} covers />
     </div>
   );
 }
