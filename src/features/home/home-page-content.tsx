@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Page } from "src/types";
 import { useTranslation } from "react-i18next";
 import { Building2, Users } from "src/components/icons";
 import { useRecentPages } from "src/hooks/use-pages";
 import { useActivePageActions } from "../pages/context/active-page-context";
 import { HOME_GUIDES, type HomeGuide } from "./home-guides";
-import { ShowcaseReader } from "src/features/showcase/showcase-reader";
-import type { ShowcaseId } from "src/features/showcase/showcases";
+import { openHelp } from "src/lib/help-link";
 import { Greeting } from "src/features/home/greeting/greeting";
 import { useEditorLayout } from "../shell/context/editor-layout-context";
 import { useCurrentSpace } from "src/hooks/use-current-space";
@@ -43,7 +42,6 @@ export function HomePageContent({ userName }: { userName?: string }) {
   const { data, isPending } = useRecentPages();
   const { setActivePageId } = useActivePageActions();
   const { collapsed: sidebarCollapsed, expandedWidth } = useEditorLayout();
-  const [openGuide, setOpenGuide] = useState<ShowcaseId | null>(null);
 
   const space = useCurrentSpace();
   const teamspaceId = space.kind === "teamspace" ? space.id : null;
@@ -118,8 +116,7 @@ export function HomePageContent({ userName }: { userName?: string }) {
 
   const openGuideCard = (guide: HomeGuide) => {
     guidesRead.markRead(guide.id);
-    if (guide.pageId) setActivePageId(guide.pageId);
-    else if (guide.showcaseId) setOpenGuide(guide.showcaseId);
+    openHelp(guide.help);
   };
 
   const isMobile = useIsMobile();
@@ -160,6 +157,12 @@ export function HomePageContent({ userName }: { userName?: string }) {
             />
           )}
 
+          <HomeGuidesRow
+            guides={HOME_GUIDES}
+            readIds={guidesRead.readIds}
+            onOpen={openGuideCard}
+          />
+
           {bannerPage && (
             <section className="home-recent" aria-labelledby="home-space-title">
               <h2 id="home-space-title" className="home-recent__title">
@@ -189,18 +192,11 @@ export function HomePageContent({ userName }: { userName?: string }) {
 
           <HomeMessages pages={allPages} />
 
-          <HomeGuidesRow
-            guides={HOME_GUIDES}
-            readIds={guidesRead.readIds}
-            onOpen={openGuideCard}
-          />
-
           <HomeLiveSection pages={pages} />
 
           <HomeViewsSection />
         </div>
       </div>
-      <ShowcaseReader id={openGuide} onClose={() => setOpenGuide(null)} />
     </div>
   );
 }

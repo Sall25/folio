@@ -43,6 +43,42 @@
       ),
       color-mix(in srgb, var(--tint) 8%, transparent);
   }
+  // With a screenshot: the picture fills the panel, the glyph sits on it in
+  // a small chip.
+  &__panel.has-cover {
+    position: relative;
+    align-items: flex-end;
+    justify-content: flex-start;
+    height: 120px;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  &__cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+  }
+
+  &__glyph {
+    position: relative;
+    display: inline-flex;
+  }
+
+  &__panel.has-cover &__glyph {
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--tint) 18%, var(--tt-bg-color));
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
   &[data-tint="1"] &__panel {
     --tint: #2f9e6e;
   }

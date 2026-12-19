@@ -26,9 +26,10 @@ const GLYPH: Record<GuideIcon, ComponentType<{ size?: number }>> = {
   container: Layers,
 };
 
-// The "Learn Folio" guides as a row of cards under the recent pages: a tinted
-// panel with the guide's glyph, its title, the reading time, and a check once
-// it has been opened. Scrolls sideways; the edges fade (scroll-fog-mask).
+// The "Learn Folio" guides as a row of cards under the recent pages: a
+// screenshot of the help article it opens (or a tinted panel) with the
+// guide's glyph, its title, the reading time, and a check once it has been
+// opened. Scrolls sideways; the edges fade (scroll-fog-mask).
 export const HomeGuidesRow = memo(function HomeGuidesRow({
   guides,
   readIds,
@@ -40,8 +41,7 @@ export const HomeGuidesRow = memo(function HomeGuidesRow({
 }) {
   const { t } = useTranslation();
   const fogRef = useScrollFogMask();
-  const available = guides.filter((g) => g.showcaseId || g.pageId);
-  if (available.length === 0) return null;
+  if (guides.length === 0) return null;
 
   return (
     <section className="home-recent" aria-labelledby="home-guides-title">
@@ -51,7 +51,7 @@ export const HomeGuidesRow = memo(function HomeGuidesRow({
       </h2>
 
       <div ref={fogRef} className="home-recent__track scroll-fog-mask">
-        {available.map((g, i) => {
+        {guides.map((g, i) => {
           const done = readIds.includes(g.id);
           const Glyph = GLYPH[g.icon];
           return (
@@ -62,8 +62,21 @@ export const HomeGuidesRow = memo(function HomeGuidesRow({
               data-tint={i % 6}
               onClick={() => onOpen(g)}
             >
-              <span className="home-guide__panel" aria-hidden>
-                <Glyph size={30} />
+              <span
+                className={`home-guide__panel${g.cover ? " has-cover" : ""}`}
+                aria-hidden
+              >
+                {g.cover && (
+                  <img
+                    className="home-guide__cover"
+                    src={g.cover}
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+                <span className="home-guide__glyph">
+                  <Glyph size={g.cover ? 18 : 30} />
+                </span>
               </span>
               <span className="home-guide__body">
                 <span className="home-guide__title">

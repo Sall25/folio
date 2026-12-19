@@ -7,6 +7,7 @@ import {
 } from "src/features/workspace/join/pending-invite";
 import { markLoaded } from "src/lib/load-progress";
 import { AppLoading } from "./app-loading";
+import { HELP_PATH } from "src/lib/help-link";
 import "./auth-gate.scss";
 
 // Signed-out screens, each its own chunk: a signed-in person never downloads
@@ -21,8 +22,10 @@ const SignIn = lazy(() =>
 const SIGN_IN_PATH = "/signin";
 
 // Signed out, "/" is the landing page; every other address (a shared page
-// link, /signin) goes straight to sign-in.
-const isLandingPath = (path: string) => path === "/" || path === "";
+// link, /signin) goes straight to sign-in. /help is the landing page for
+// everyone: signed in, it's how the app opens the help center.
+const isLandingPath = (path: string) =>
+  path === "/" || path === "" || path === HELP_PATH;
 
 /**
  * Wrap the app root with this. Renders a simple loading ring while the
@@ -74,6 +77,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [isRestoring, isLoading]);
 
   if (isRestoring || isLoading || signedInOnSignInPage) return <AppLoading />;
+
+  // Signed in, on the help center: show it over the app; its Folio buttons
+  // go back to the app.
+  if (isAuthenticated && path === HELP_PATH) {
+    const backToApp = () => {
+      window.history.pushState(null, "", "/");
+      setPath("/");
+    };
+    return (
+      <Suspense fallback={<GateLoading />}>
+        <Landing onGetStarted={backToApp} onSignIn={backToApp} signedIn />
+      </Suspense>
+    );
+  }
 
   if (!isAuthenticated) {
     // An invite link opened while signed out: finish it after sign-in.

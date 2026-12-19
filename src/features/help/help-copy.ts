@@ -8,6 +8,8 @@ export interface HelpCopy {
     label: string;
     help: string;
     download: string;
+    /** The header's button when signed in. */
+    openApp: string;
     menu: string;
     close: string;
   };
@@ -62,6 +64,7 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
       label: "Main",
       help: "Help",
       download: "Download",
+      openApp: "Back to Folio",
       menu: "Open the menu",
       close: "Close the menu",
     },
@@ -114,6 +117,7 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
       label: "Principal",
       help: "Aide",
       download: "Télécharger",
+      openApp: "Retour à Folio",
       menu: "Ouvrir le menu",
       close: "Fermer le menu",
     },

@@ -19,7 +19,8 @@ export interface HelpHeaderProps {
   onToggleTheme: () => void;
   themeLabel: string;
   languageLabel: string;
-  signIn: string;
+  /** null hides Log in (already signed in). */
+  signIn: string | null;
   cta: string;
   onSignIn: () => void;
   onGetStarted: () => void;
@@ -139,9 +140,11 @@ export function HelpHeader({
         <div className="help-header__wide">
           {langSwitch}
           {themeButton}
-          <Button type="button" variant="ghost" onClick={onSignIn}>
-            <span className="tiptap-button-text">{signIn}</span>
-          </Button>
+          {signIn && (
+            <Button type="button" variant="ghost" onClick={onSignIn}>
+              <span className="tiptap-button-text">{signIn}</span>
+            </Button>
+          )}
         </div>
         <Button
           type="button"
@@ -176,16 +179,18 @@ export function HelpHeader({
               {langSwitch}
               {themeButton}
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setMenuOpen(false);
-                onSignIn();
-              }}
-            >
-              <span className="tiptap-button-text">{signIn}</span>
-            </Button>
+            {signIn && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSignIn();
+                }}
+              >
+                <span className="tiptap-button-text">{signIn}</span>
+              </Button>
+            )}
           </CardBody>
         </Card>
       )}

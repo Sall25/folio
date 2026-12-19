@@ -109,9 +109,13 @@ const headLabels = (c: LandingCopy): PageHeadLabels => ({
 export function Landing({
   onGetStarted,
   onSignIn,
+  signedIn = false,
 }: {
   onGetStarted: () => void;
   onSignIn: () => void;
+  /** Opened from the app (/help): the header offers to go back to Folio
+   *  instead of signing in. */
+  signedIn?: boolean;
 }) {
   const { i18n } = useTranslation();
   const lang: LandingLang = i18n.language?.startsWith("en") ? "en" : "fr";
@@ -184,8 +188,8 @@ export function Landing({
             theme === "dark" ? c.header.themeLight : c.header.themeDark
           }
           languageLabel={c.header.language}
-          signIn={c.header.signIn}
-          cta={c.header.cta}
+          signIn={signedIn ? null : c.header.signIn}
+          cta={signedIn ? help.nav.openApp : c.header.cta}
           onSignIn={onSignIn}
           onGetStarted={onGetStarted}
         />
