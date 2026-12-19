@@ -13,6 +13,7 @@ import { usePeopleById } from "src/hooks/use-people";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { formatRelativeTime } from "src/utils/format-relative";
 import type { ID } from "src/types";
+import { scrollToSuggestion } from "src/features/editor/suggestions/suggestion-dom";
 
 /**
  * The Suggestions tab of the comments pane: every suggestion on the page,
@@ -51,7 +52,10 @@ export function SuggestionsList({
   const reject = (ids: (string | number)[]) => {
     for (const id of ids) editor.commands.rejectSuggestion(id);
   };
+  // Scrolls to the change: its element in the page (a read-only editor
+  // can't scroll to a selection), or its position.
   const show = (s: SuggestionSummary) => {
+    if (scrollToSuggestion(editor.view.dom, s.id)) return;
     editor.chain().setTextSelection(s.from).scrollIntoView().run();
   };
 

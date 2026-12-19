@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ID } from "src/types";
-import { fetchSentPageCopies, resolvePageCopy } from "src/api/page-copies";
+import { fetchSentPageCopies, savePageCopyReview } from "src/api/page-copies";
 import { useCollabProvider } from "../context/collab-provider-context";
 import { compareDocs, countChanges } from "./compare-diff";
 
@@ -42,11 +42,18 @@ export function useSentCopies(pageId: ID | null, enabled = true) {
   });
 }
 
-/** Marks a copy merged; the page's list of sent copies refreshes. */
-export function useResolveCopy(pageId: ID | null) {
+/** Saves a review of a copy (see savePageCopyReview); the page's list of
+ *  sent copies refreshes. */
+export function useSaveCopyReview(pageId: ID | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (personId: ID) => resolvePageCopy(pageId as ID, personId),
+    mutationFn: (args: { personId: ID; baseContent: object; done: boolean }) =>
+      savePageCopyReview(
+        pageId as ID,
+        args.personId,
+        args.baseContent,
+        args.done,
+      ),
     onSettled: () => client.invalidateQueries({ queryKey: key(pageId) }),
   });
 }

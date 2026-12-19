@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, GitBranch, GitCompare, Send } from "src/components/icons";
+import { Badge } from "src/components/tiptap-ui-primitive/badge";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { useToast } from "src/features/shell/toast";
 import { usePageCapabilities } from "src/hooks/use-page-role";
@@ -70,16 +71,18 @@ export function CopyControls({ pageId }: { pageId: ID | null }) {
 
   return (
     <>
-      <span
+      <Badge
+        variant="gray"
+        appearance="subdued"
         className="copy-tag"
         title={t(
           "suggestions.copy.hint",
           "You're editing your own copy of this page. The page doesn't change until someone who can edit merges your version.",
         )}
       >
-        <GitBranch size={13} aria-hidden="true" />
+        <GitBranch className="tiptap-badge-icon" aria-hidden="true" />
         {t("suggestions.copy.label", "Your copy")}
-      </span>
+      </Badge>
       <Button
         type="button"
         variant="ghost"

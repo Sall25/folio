@@ -100,3 +100,22 @@ export async function resolvePageCopy(
   if (error) throw error;
   return data === true;
 }
+
+/** Saves a review of a copy: its new base (the base with the changes that
+ *  were decided on, accepted or rejected, so they aren't offered again),
+ *  and whether nothing is left to review (the copy is then merged). */
+export async function savePageCopyReview(
+  pageId: ID,
+  personId: ID,
+  baseContent: object,
+  done: boolean,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("review_page_copy", {
+    p_page_id: pageId,
+    p_person_id: personId,
+    p_base_content: baseContent,
+    p_done: done,
+  });
+  if (error) throw error;
+  return data === true;
+}

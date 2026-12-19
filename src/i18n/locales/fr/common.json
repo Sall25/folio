@@ -3120,11 +3120,13 @@
       "left_one": "{{count}} modification à relire",
       "left_other": "{{count}} modifications à relire",
       "close": "Fermer",
-      "mergeFailed": "Impossible de fusionner. Réessayez.",
+      "mergeFailed": "Impossible d'enregistrer la relecture.",
       "failed": "Impossible d'ouvrir cette version. Elle a peut-être été fusionnée ou retirée.",
       "nothing": "Rien à relire : cette version est identique à la page.",
-      "hint": "Accepter ajoute une modification à la page, Refuser la met de côté. Dès que vous avez décidé d'une modification, fermer met de côté celles que vous n'avez pas acceptées.",
-      "done": "Version de {{name}} relue"
+      "hint": "Accepter ajoute une modification à la page, Refuser la met de côté. Celles que vous n'avez pas encore décidées restent dans la version pour plus tard.",
+      "done": "Version de {{name}} relue",
+      "kept_one": "{{count}} modification reste dans la version de {{name}}, pour plus tard",
+      "kept_other": "{{count}} modifications restent dans la version de {{name}}, pour plus tard"
     }
   }
 }

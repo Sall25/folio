@@ -3120,11 +3120,13 @@
       "left_one": "{{count}} change to review",
       "left_other": "{{count}} changes to review",
       "close": "Close",
-      "mergeFailed": "Couldn't merge. Try again.",
+      "mergeFailed": "Couldn't save the review.",
       "failed": "Couldn't open this version. It may have been merged or withdrawn.",
       "nothing": "Nothing to review: this version matches the page.",
-      "hint": "Accept adds a change to the page, Reject sets it aside. Once you've decided on one, closing sets aside the changes you haven't accepted.",
-      "done": "{{name}}'s version reviewed"
+      "hint": "Accept adds a change to the page, Reject sets it aside. Changes you haven't decided on stay in the version for later.",
+      "done": "{{name}}'s version reviewed",
+      "kept_one": "{{count}} change left in {{name}}'s version, for later",
+      "kept_other": "{{count}} changes left in {{name}}'s version, for later"
     }
   }
 }

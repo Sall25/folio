@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { EditorContent, useEditor, type Extensions } from "@tiptap/react";
+import type { Extensions } from "@tiptap/react";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode, Schema } from "@tiptap/pm/model";
 import { transformToSuggestionTransaction } from "@handlewithcare/prosemirror-suggest-changes";
@@ -15,6 +15,9 @@ import { useEditorExtensions } from "../hooks/use-editor-extensions";
 import { getCopyEditor } from "./copy-editors";
 import { diffInto } from "./doc-diff";
 import { useMyPageCopy } from "./use-my-page-copy";
+import { PagePreview } from "./page-preview";
+import { scrollToSuggestion } from "./suggestion-dom";
+import { usePreviewEditor } from "./use-preview-editor";
 
 type Layout = "split" | "inline";
 
@@ -43,24 +46,6 @@ function trackedChanges(
     console.error("Comparing the copy failed:", error);
     return null;
   }
-}
-
-/** The element of a suggestion in a pane, to scroll to it. */
-function findSuggestion(root: HTMLElement | null, id: string | number) {
-  if (!root) return null;
-  for (const el of root.querySelectorAll<HTMLElement>(
-    "ins[data-id], del[data-id]",
-  )) {
-    const raw = el.getAttribute("data-id");
-    let value: unknown = raw;
-    try {
-      value = JSON.parse(raw ?? "");
-    } catch {
-      // A bare id.
-    }
-    if (value === id && el.offsetParent !== null) return el;
-  }
-  return null;
 }
 
 /**
@@ -113,10 +98,9 @@ export function CompareDialog({
     const panes = bodyRef.current?.querySelectorAll<HTMLElement>(
       ".copy-compare__pane",
     );
-    const el =
-      findSuggestion(panes?.[panes.length - 1] ?? null, id) ??
-      findSuggestion(panes?.[0] ?? null, id);
-    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!scrollToSuggestion(panes?.[panes.length - 1], id)) {
+      scrollToSuggestion(panes?.[0], id);
+    }
   };
 
   useEffect(() => {
@@ -227,11 +211,13 @@ export function CompareDialog({
         ) : layout === "split" ? (
           <div className="copy-compare__split">
             <ComparePane
+              pageId={pageId}
               json={tracked.json}
               extensions={extensions}
               side="before"
             />
             <ComparePane
+              pageId={pageId}
               json={tracked.json}
               extensions={extensions}
               side="after"
@@ -239,6 +225,7 @@ export function CompareDialog({
           </div>
         ) : (
           <ComparePane
+            pageId={pageId}
             json={tracked.json}
             extensions={extensions}
             side="inline"
@@ -253,23 +240,20 @@ export function CompareDialog({
 /** One column: the page's editor, read-only. "before" hides what was
  *  added, "after" what was removed, "inline" shows both. */
 function ComparePane({
+  pageId,
   json,
   extensions,
   side,
 }: {
+  pageId: ID;
   json: object;
   extensions: Extensions;
   side: "before" | "after" | "inline";
 }) {
-  const editor = useEditor({
-    extensions,
-    content: json,
-    editable: false,
-    shouldRerenderOnTransaction: false,
-  });
+  const editor = usePreviewEditor(extensions, json);
   return (
     <div className={`copy-compare__pane copy-compare__pane--${side}`}>
-      <EditorContent editor={editor} />
+      <PagePreview pageId={pageId} editor={editor} />
     </div>
   );
 }

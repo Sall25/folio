@@ -2,22 +2,18 @@ import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import * as Y from "yjs";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
+import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import { yDocToProsemirrorJSON } from "@tiptap/y-tiptap";
 import {
   revertSuggestions,
   suggestChangesKey,
-  transformToSuggestionTransaction,
 } from "@handlewithcare/prosemirror-suggest-changes";
 import { Check, X } from "src/components/icons";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
 import { Button } from "src/components/tiptap-ui-primitive/button";
-import {
-  listSuggestions,
-  makeSuggestionId,
-} from "src/components/tiptap-extension/suggest-changes/suggest-changes";
+import { listSuggestions } from "src/components/tiptap-extension/suggest-changes/suggest-changes";
 import { SuggestionsList } from "src/features/comments/discussion-pane/suggestions-list";
 import { useSuggestions } from "src/features/comments/discussion-pane/use-suggestions";
 import { useToast } from "src/features/shell/toast";
@@ -28,10 +24,13 @@ import { useCollabProvider } from "../context/collab-provider-context";
 import type { EditorExtensionRefs } from "../context/editor-extension-refs";
 import { useEditorExtensions } from "../hooks/use-editor-extensions";
 import { diffInto } from "./doc-diff";
+import { buildChanges, decidedBase, type Built } from "./review-changes";
 import { closeReview, useReview } from "./review-store";
 import { SuggestionPopover } from "./suggestion-popover";
 import { useCopyDoc } from "./use-copy-doc";
-import { useResolveCopy } from "./use-sent-copies";
+import { PagePreview } from "./page-preview";
+import { usePreviewEditor } from "./use-preview-editor";
+import { useSaveCopyReview, useSentCopies } from "./use-sent-copies";
 import "./suggestions.scss";
 
 /** The first change of the review, setting the suggestions up: not a
@@ -40,12 +39,11 @@ const SETUP_META = "copyReviewSetup";
 
 /**
  * Someone's version of the page, opened for review by a person who can
- * edit it: the page as it is now, with that person's changes shown as
- * suggestions. Accepting one adds it to the page right away; rejecting one
- * sets it aside. Once something was decided, closing the review (or
- * deciding the last change) takes the copy into the page's shared document
- * for good, so none of its changes are offered again: what wasn't accepted
- * is set aside.
+ * edit it: the page as it is now, with that person's changes (their copy
+ * against its base) shown as suggestions. Accepting one adds it to the page
+ * right away; rejecting one sets it aside. Closing saves what was decided
+ * into the copy's base, so it isn't offered again; what wasn't decided
+ * stays in the version for later.
  */
 export function ReviewOverlay({
   editor,
@@ -65,6 +63,11 @@ export function ReviewOverlay({
     target?.pageId ?? null,
     target?.personId ?? null,
   );
+  // The copy's base: the page when it was made, plus what earlier reviews
+  // decided. The changes are the copy against it.
+  const { data: copies } = useSentCopies(target?.pageId ?? null, !!target);
+  const sent = copies?.find((c) => c.personId === target?.personId);
+  const gone = !!copies && !sent;
 
   // Leaving the page ends its review.
   useEffect(() => {
@@ -75,17 +78,17 @@ export function ReviewOverlay({
 
   return createPortal(
     <ReviewFrame personId={target.personId}>
-      {failed ? (
+      {failed || gone ? (
         <ReviewNote kind="failed" />
-      ) : !copyDoc ? (
+      ) : !copyDoc || !sent ? (
         <ReviewNote kind="loading" />
       ) : (
         <ReviewBody
           pageId={target.pageId}
           personId={target.personId}
           live={editor}
-          liveDoc={provider.document}
           copyDoc={copyDoc}
+          baseContent={sent.baseContent}
         />
       )}
     </ReviewFrame>,
@@ -184,33 +187,62 @@ function ReviewBody({
   pageId,
   personId,
   live,
-  liveDoc,
   copyDoc,
+  baseContent,
 }: {
   pageId: ID;
   personId: ID;
   live: Editor;
-  liveDoc: Y.Doc;
   copyDoc: Y.Doc;
+  baseContent: unknown;
 }) {
   const { t } = useTranslation();
   const { show } = useToast();
   const { data: person } = usePerson(personId);
   const name = person?.name ?? t("suggestions.someone", "Someone");
-  const resolve = useResolveCopy(pageId);
+  const save = useSaveCopyReview(pageId);
 
-  // Read once: the review works on the page and the copy as they are now.
-  const setup = useMemo(() => {
-    const copyUpdate = Y.encodeStateAsUpdate(copyDoc);
-    const merged = new Y.Doc();
-    Y.applyUpdate(merged, Y.encodeStateAsUpdate(liveDoc));
-    Y.applyUpdate(merged, copyUpdate);
-    const mergedJson = yDocToProsemirrorJSON(merged, "default") as object;
-    merged.destroy();
-    return { liveJson: live.getJSON() as object, mergedJson, copyUpdate };
+  // Read once: the review works on the page, the copy and its base as they
+  // are now.
+  const setup = useMemo(
+    () => ({
+      liveJson: live.getJSON() as object,
+      copyJson: yDocToProsemirrorJSON(copyDoc, "default") as object,
+      baseContent,
+    }),
     // Once per review.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [],
+  );
+
+  // Whether the copy differs from its base at all.
+  const hasChanges = useMemo(() => {
+    try {
+      const from = live.schema.nodeFromJSON(setup.baseContent);
+      const tr = new Transform(from);
+      diffInto(tr, from, live.schema.nodeFromJSON(setup.copyJson));
+      return tr.steps.length > 0;
+    } catch {
+      return true;
+    }
+  }, [live, setup]);
+
+  // The review's progress, outside React: what the page holds of it (the
+  // page as it was, plus what's been accepted), the changes still shown,
+  // whether anything was decided, and whether it was saved.
+  const progress = useRef<{
+    applied: object;
+    built: Built;
+    left: Set<string | number>;
+    decided: boolean;
+    finished: boolean;
+  }>({
+    applied: setup.liveJson,
+    built: { baseTracked: null, ids: [] },
+    left: new Set(),
+    decided: false,
+    finished: false,
+  });
 
   // The page's own blocks, without its live connection: a preview.
   const refsRef = useRef<EditorExtensionRefs>({
@@ -218,69 +250,73 @@ function ReviewBody({
     setActivePageId: () => {},
   });
   const { extensions } = useEditorExtensions(refsRef);
-  const preview = useEditor({
-    extensions,
-    editable: false,
-    content: setup.liveJson,
-    shouldRerenderOnTransaction: false,
-    onCreate: ({ editor }) => {
-      try {
-        const to = editor.schema.nodeFromJSON(setup.mergedJson);
-        const tr = editor.state.tr;
-        diffInto(tr, editor.state.doc, to);
-        if (tr.steps.length === 0) return;
-        const tracked = transformToSuggestionTransaction(tr, editor.state, () =>
-          makeSuggestionId(personId),
-        );
-        tracked.setMeta(suggestChangesKey, { skip: true });
-        tracked.setMeta("addToHistory", false);
-        tracked.setMeta(SETUP_META, true);
-        editor.view.dispatch(tracked);
-      } catch (error) {
-        console.error("Showing the suggested version failed:", error);
-      }
-    },
+  const preview = usePreviewEditor(extensions, setup.liveJson, (editor) => {
+    try {
+      const { pageTracked, built } = buildChanges(
+        editor.schema,
+        setup.baseContent,
+        setup.copyJson,
+        editor.state.doc,
+        personId,
+      );
+      const p = progress.current;
+      p.built = built;
+      if (pageTracked.eq(editor.state.doc)) return;
+      const tr = editor.state.tr.replaceWith(
+        0,
+        editor.state.doc.content.size,
+        pageTracked.content,
+      );
+      tr.setMeta(suggestChangesKey, { skip: true });
+      tr.setMeta("addToHistory", false);
+      tr.setMeta(SETUP_META, true);
+      editor.view.dispatch(tr);
+      p.left = new Set(
+        listSuggestions(editor.state.doc, editor.schema).map((s) => s.id),
+      );
+    } catch (error) {
+      console.error("Showing the suggested version failed:", error);
+    }
   });
   const left = useSuggestions(preview).length;
 
-  // The review's progress, outside React: what the page holds of it (the
-  // page as it was, plus what's been accepted), whether anything was
-  // decided, and whether the copy was taken in.
-  const progress = useRef({
-    applied: setup.liveJson,
-    decided: false,
-    finished: false,
-  });
-
-  // Takes the copy into the page's shared document for good, keeping the
-  // page as it is (the copy's changes that weren't accepted come back
-  // out), and marks it merged.
+  // Saves the review: the decided changes move into the copy's base, so
+  // they aren't offered again; the others stay for next time.
   const finishRef = useRef<() => void>(() => {});
   useEffect(() => {
     finishRef.current = () => {
       const p = progress.current;
-      if (p.finished) return;
+      if (p.finished || !p.built.baseTracked) return;
       p.finished = true;
       try {
-        const before = live.state.doc;
-        Y.applyUpdate(liveDoc, setup.copyUpdate);
-        const tr = live.state.tr;
-        diffInto(tr, live.state.doc, before);
-        if (tr.steps.length > 0) live.view.dispatch(tr);
-        void resolve.mutateAsync(personId).catch((error: unknown) => {
-          console.error("Marking the version merged failed:", error);
-        });
+        const done = p.left.size === 0;
+        void save
+          .mutateAsync({
+            personId,
+            baseContent: withoutSuggestionAttrs(
+              decidedBase(p.built, p.left).toJSON(),
+            ),
+            done,
+          })
+          .catch((error: unknown) => {
+            console.error("Saving the review failed:", error);
+          });
         show(
-          t("suggestions.review.done", {
-            name,
-            defaultValue: "{{name}}'s version reviewed",
-          }),
+          done
+            ? t("suggestions.review.done", {
+                name,
+                defaultValue: "{{name}}'s version reviewed",
+              })
+            : t("suggestions.review.kept", {
+                name,
+                count: p.left.size,
+              }),
           "success",
         );
       } catch (error) {
-        console.error("Finishing the review failed:", error);
+        console.error("Saving the review failed:", error);
         show(
-          t("suggestions.review.mergeFailed", "Couldn't merge. Try again."),
+          t("suggestions.review.mergeFailed", "Couldn't save the review."),
           "error",
         );
       }
@@ -297,6 +333,9 @@ function ReviewBody({
       if (!transaction.docChanged || transaction.getMeta(SETUP_META)) return;
       if (p.finished) return;
       p.decided = true;
+      p.left = new Set(
+        listSuggestions(preview.state.doc, preview.schema).map((s) => s.id),
+      );
       try {
         const schema = live.schema;
         const nextJson = decidedJson(preview.state);
@@ -318,10 +357,8 @@ function ReviewBody({
           if (tr.steps.length > 0) live.view.dispatch(tr);
           p.applied = nextJson;
         }
-        if (listSuggestions(preview.state.doc, preview.schema).length === 0) {
-          // Every change decided: done.
-          queueMicrotask(closeReview);
-        }
+        // Every change decided: done.
+        if (p.left.size === 0) queueMicrotask(closeReview);
       } catch (error) {
         console.error("Bringing the page in line failed:", error);
       }
@@ -332,8 +369,8 @@ function ReviewBody({
     };
   }, [preview, live]);
 
-  // Closing (the button, Escape, leaving the page): once anything was
-  // decided, the review is over for good.
+  // Closing (the button, Escape, leaving the page): what was decided is
+  // saved; what wasn't stays in the version, offered next time.
   useEffect(() => {
     const p = progress.current;
     const finish = finishRef;
@@ -342,8 +379,7 @@ function ReviewBody({
     };
   }, []);
 
-  const nothing =
-    JSON.stringify(setup.liveJson) === JSON.stringify(setup.mergedJson);
+  const nothing = !hasChanges;
 
   return (
     <>
@@ -393,14 +429,18 @@ function ReviewBody({
               )}
             </p>
           )}
-          <EditorContent editor={preview} className="copy-review__editor" />
+          <PagePreview
+            pageId={pageId}
+            editor={preview}
+            className="copy-review__editor"
+          />
           <SuggestionPopover editor={preview} pageId={pageId} />
         </div>
         <aside className="copy-review__side">
           <p className="copy-review__hint">
             {t(
               "suggestions.review.hint",
-              "Accept adds a change to the page, Reject sets it aside. Once you've decided on one, closing sets aside the changes you haven't accepted.",
+              "Accept adds a change to the page, Reject sets it aside. Changes you haven't decided on stay in the version for later.",
             )}
           </p>
           <SuggestionsList editor={preview} pageId={pageId} />

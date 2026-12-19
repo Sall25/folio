@@ -2,23 +2,9 @@
 // page, the Compare view (copy-controls.tsx, compare-dialog.tsx), and the
 // card that opens on a suggestion in the page (suggestion-popover.tsx).
 
-// "Your copy": a quiet tag, so it's clear whose version this is.
-.copy-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 550;
+// "Your copy": the Badge primitive, kept on one line.
+.copy-tag.tiptap-badge {
   white-space: nowrap;
-  color: var(--tt-text-secondary);
-  background: var(--tt-gray-light-a-100, rgba(55, 53, 47, 0.06));
-
-  .dark & {
-    background: var(--tt-gray-dark-a-100, rgba(255, 255, 255, 0.06));
-  }
 }
 
 // Compare: full screen, the two versions in two columns.
@@ -108,11 +94,6 @@
 
     & + & {
       border-left: 1px solid var(--tt-border-color);
-    }
-
-    .tiptap.ProseMirror {
-      max-width: 720px;
-      margin: 0 auto;
     }
   }
 
@@ -274,8 +255,6 @@
   }
 
   &__editor {
-    max-width: 760px;
-    margin: 0 auto;
     padding: 32px 24px 96px;
   }
 
@@ -305,6 +284,14 @@
       border-top: 1px solid var(--tt-border-color);
     }
   }
+}
+
+// Compare and the review draw the page with its own editor and classes
+// (page-preview.tsx), centred at the page's width.
+.simple-editor-content.page-preview {
+  max-width: var(--db-editor-width, 800px);
+  margin-inline: auto;
+  padding-bottom: 0;
 }
 
 // The card under a clicked suggestion.
