@@ -1,12 +1,38 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ID } from "src/types";
 import { fetchSentPageCopies, resolvePageCopy } from "src/api/page-copies";
+import { useCollabProvider } from "../context/collab-provider-context";
 import { compareDocs, countChanges } from "./compare-diff";
 
 const key = (pageId: ID | null) => ["page-copy", "sent", pageId] as const;
 
-/** The copies of a page sent for review, for the people who can edit it. */
+/** The copies of a page sent for review, for the people who can edit it.
+ *  Kept current: the collaboration server pings the page's connection when
+ *  one is sent or saved. */
 export function useSentCopies(pageId: ID | null, enabled = true) {
+  const client = useQueryClient();
+  const provider = useCollabProvider();
+  useEffect(() => {
+    if (!provider || !pageId || !enabled) return;
+    const onPing = ({ payload }: { payload: string }) => {
+      try {
+        const message = JSON.parse(payload) as {
+          type?: string;
+          pageId?: string;
+        };
+        if (message.type === "copies-changed" && message.pageId === pageId) {
+          void client.invalidateQueries({ queryKey: key(pageId) });
+        }
+      } catch {
+        // Not ours.
+      }
+    };
+    provider.on("stateless", onPing);
+    return () => {
+      provider.off("stateless", onPing);
+    };
+  }, [provider, pageId, enabled, client]);
   return useQuery({
     queryKey: key(pageId),
     queryFn: () => fetchSentPageCopies(pageId as ID),

@@ -5,6 +5,8 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 import { useToast } from "src/features/shell/toast";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import type { ID } from "src/types";
+import { copyDocName } from "src/api/page-copies";
+import { useCollabProvider } from "../context/collab-provider-context";
 import { CompareDialog } from "./compare-dialog";
 import { useMyPageCopy, useSendPageCopy } from "./use-my-page-copy";
 import "./suggestions.scss";
@@ -22,6 +24,7 @@ export function CopyControls({ pageId }: { pageId: ID | null }) {
   const onCopy = !!pageId && canSuggest && !canEditContent;
   const { data: copy, refetch } = useMyPageCopy(pageId, onCopy);
   const send = useSendPageCopy(pageId);
+  const provider = useCollabProvider();
   const [comparing, setComparing] = useState(false);
 
   if (!onCopy || !pageId) return null;
@@ -46,6 +49,14 @@ export function CopyControls({ pageId }: { pageId: ID | null }) {
           "error",
         );
         return;
+      }
+      // Tell the people who have the page open, through the copy's
+      // connection (the server passes it on).
+      if (
+        copy &&
+        provider?.configuration.name === copyDocName(pageId, copy.personId)
+      ) {
+        provider.sendStateless(JSON.stringify({ type: "copy-sent" }));
       }
       show(t("suggestions.copy.sentToast", "Sent for review"), "success");
     } catch (error) {

@@ -12,6 +12,7 @@ import {
   SuggestChanges,
   allowBlockSuggestions,
   blockSuggestionBridge,
+  intoTr,
   listSuggestions,
   makeSuggestionId,
   parseSuggestionId,
@@ -120,11 +121,26 @@ describe("suggesting", () => {
     // What another person's change looks like once synced: the attribute,
     // no node mark.
     const next = state.apply(
-      state.tr.setNodeAttribute(0, "suggestion", stored),
+      state.tr
+        .setNodeAttribute(0, "suggestion", stored)
+        .setMeta("y-sync$", { isChangeOrigin: true }),
     );
     expect(next.doc.firstChild?.marks.map((m) => m.type.name)).toEqual([
       "insertion",
     ]);
+  });
+
+  it("drops the attribute when the block's suggestion is accepted", () => {
+    const state = stateOf("Hello world");
+    const para = schema.nodes.paragraph.create(null, schema.text("New one"));
+    const next = suggest(state, state.tr.insert(state.doc.content.size, para));
+    let accepted = next;
+    applySuggestions(next, (tr) => (accepted = next.apply(tr)));
+    expect(listSuggestions(accepted.doc, schema)).toHaveLength(0);
+    accepted.doc.forEach((node) => {
+      expect(node.marks).toHaveLength(0);
+      expect(node.attrs.suggestion ?? null).toBeNull();
+    });
   });
 
   it("accepting applies, rejecting restores", () => {
@@ -140,5 +156,30 @@ describe("suggesting", () => {
     let rejected = s2;
     revertSuggestions(s2, (tr) => (rejected = s2.apply(tr)));
     expect(clean(rejected.doc.textContent)).toBe("Hello world");
+  });
+});
+
+describe("commands inside Tiptap", () => {
+  // Tiptap gives commands a transaction to add to and a dispatch that does
+  // nothing: the steps must land on that transaction.
+  it("put the engine's steps on Tiptap's transaction", () => {
+    const base = EditorState.create({ schema, doc: docOf("Hello world") });
+    const state = base.apply(
+      transformToSuggestionTransaction(
+        base.tr.insertText(" big", 6),
+        base,
+        () => makeSuggestionId("p1"),
+      ),
+    );
+    expect(listSuggestions(state.doc, schema).length).toBe(1);
+    const tr = state.tr;
+    expect(intoTr(applySuggestions, tr, () => undefined)).toBe(true);
+    const after = state.apply(tr).doc;
+    expect(listSuggestions(after, schema)).toEqual([]);
+    expect(clean(after.textContent)).toBe("Hello big world");
+    // Asked only whether it can run: nothing added.
+    const probe = state.tr;
+    expect(intoTr(revertSuggestions, probe, undefined)).toBe(true);
+    expect(probe.steps.length).toBe(0);
   });
 });

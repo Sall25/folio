@@ -65,8 +65,12 @@
     white-space: nowrap;
   }
 
+  &__layout {
+    margin-left: 8px;
+  }
+
   &__heads,
-  &__row {
+  &__split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -91,7 +95,6 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 16px 0 64px;
   }
 
   &__note {
@@ -99,82 +102,31 @@
     color: var(--tt-text-secondary);
   }
 
-  &__row[data-changed] {
-    background: var(--tt-gray-light-a-50, rgba(55, 53, 47, 0.03));
-
-    .dark & {
-      background: var(--tt-gray-dark-a-50, rgba(255, 255, 255, 0.03));
-    }
-  }
-
-  &__cell {
-    position: relative;
+  &__pane {
     min-width: 0;
-    padding: 4px 28px;
-    font-size: 15px;
-    line-height: 1.65;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    padding: 24px 28px 96px;
 
     & + & {
       border-left: 1px solid var(--tt-border-color);
     }
 
-    &[data-empty] {
-      background: repeating-linear-gradient(
-        135deg,
-        transparent 0 6px,
-        var(--tt-gray-light-a-100, rgba(55, 53, 47, 0.05)) 6px 12px
-      );
-    }
-
-    &[data-kind="title"] {
-      font-size: 26px;
-      font-weight: 700;
-      line-height: 1.25;
-      padding-block: 8px 12px;
-    }
-
-    &[data-kind="heading"] {
-      font-size: 19px;
-      font-weight: 650;
-      padding-top: 14px;
-    }
-
-    &[data-kind="code"] {
-      font-family: var(--tt-font-mono, ui-monospace, monospace);
-      font-size: 13.5px;
-    }
-
-    ins {
-      text-decoration: none;
-      color: var(--suggest-ins-text);
-      background: var(--suggest-ins-bg);
-      border-radius: 2px;
-    }
-
-    del {
-      color: var(--suggest-del-text);
-      background: var(--suggest-del-bg);
-      text-decoration: line-through;
-      border-radius: 2px;
+    .tiptap.ProseMirror {
+      max-width: 720px;
+      margin: 0 auto;
     }
   }
 
-  &__bullet {
-    position: absolute;
-    margin-inline-start: -16px;
-    color: var(--tt-text-secondary);
-  }
-
-  &__block {
-    font-size: 13px;
-    color: var(--tt-text-secondary);
+  // Each side hides the other side's changes: the page as it was on the
+  // left (what you removed in red), your copy on the right (what you added
+  // in green).
+  &__pane--before .ProseMirror ins.suggestion-insertion,
+  &__pane--after .ProseMirror del.suggestion-deletion {
+    display: none !important;
   }
 
   @media (max-width: 720px) {
     &__head,
-    &__cell {
+    &__pane {
       padding-inline: 12px;
     }
 
@@ -199,12 +151,16 @@
   flex: none;
 }
 
-.suggested-popover.tiptap-popover {
+.suggested-popover.tiptap-card {
   width: 320px;
-  padding: 6px;
+  align-items: stretch;
+}
+
+.suggested-popover__body.tiptap-card-body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 6px;
 }
 
 .suggested-popover__title {
@@ -354,7 +310,8 @@
 // The card under a clicked suggestion.
 .suggestion-card.tiptap-card {
   position: fixed;
-  z-index: 1000;
+  // Above the review and Compare screens (10000) too.
+  z-index: 10001;
   align-items: stretch;
 }
 

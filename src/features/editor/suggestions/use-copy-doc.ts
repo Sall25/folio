@@ -44,6 +44,9 @@ export function useCopyDoc(pageId: ID | null, personId: ID | null) {
     provider.on("synced", onSynced);
     provider.on("authenticationFailed", onFailed);
     return () => {
+      // Forget this connection's doc: opened again, the copy must come
+      // fresh from the server, not from the doc closed here.
+      setState(null);
       provider.off("synced", onSynced);
       provider.off("authenticationFailed", onFailed);
       provider.destroy();

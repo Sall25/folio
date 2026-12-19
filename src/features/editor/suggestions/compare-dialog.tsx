@@ -1,17 +1,73 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { EditorContent, useEditor, type Extensions } from "@tiptap/react";
+import { EditorState } from "@tiptap/pm/state";
+import type { Node as PMNode, Schema } from "@tiptap/pm/model";
+import { transformToSuggestionTransaction } from "@handlewithcare/prosemirror-suggest-changes";
 import { ChevronLeft, ChevronRight, Send, X } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import { TabItem, TabList } from "src/components/tiptap-ui-primitive/tabs";
+import { listSuggestions } from "src/components/tiptap-extension/suggest-changes/suggest-changes";
 import type { ID } from "src/types";
+import type { EditorExtensionRefs } from "../context/editor-extension-refs";
+import { useEditorExtensions } from "../hooks/use-editor-extensions";
 import { getCopyEditor } from "./copy-editors";
-import { compareDocs, countChanges, type Row, type Side } from "./compare-diff";
+import { diffInto } from "./doc-diff";
 import { useMyPageCopy } from "./use-my-page-copy";
 
+type Layout = "split" | "inline";
+
+/** The page when the copy was made, with the copy's changes on it as
+ *  suggestions: what both sides of Compare show (each hiding one kind). */
+function trackedChanges(
+  schema: Schema,
+  base: unknown,
+  current: PMNode,
+): { json: object; ids: (string | number)[] } | null {
+  try {
+    const from = schema.nodeFromJSON(base);
+    const state = EditorState.create({ schema, doc: from });
+    const tr = state.tr;
+    diffInto(tr, from, current);
+    if (tr.steps.length === 0) return { json: from.toJSON(), ids: [] };
+    let n = 0;
+    const doc = state.apply(
+      transformToSuggestionTransaction(tr, state, () => `change-${++n}`),
+    ).doc;
+    return {
+      json: doc.toJSON(),
+      ids: listSuggestions(doc, schema).map((s) => s.id),
+    };
+  } catch (error) {
+    console.error("Comparing the copy failed:", error);
+    return null;
+  }
+}
+
+/** The element of a suggestion in a pane, to scroll to it. */
+function findSuggestion(root: HTMLElement | null, id: string | number) {
+  if (!root) return null;
+  for (const el of root.querySelectorAll<HTMLElement>(
+    "ins[data-id], del[data-id]",
+  )) {
+    const raw = el.getAttribute("data-id");
+    let value: unknown = raw;
+    try {
+      value = JSON.parse(raw ?? "");
+    } catch {
+      // A bare id.
+    }
+    if (value === id && el.offsetParent !== null) return el;
+  }
+  return null;
+}
+
 /**
- * Your copy of a page beside the page as it was when you started, Git-style:
- * what you removed in red on the left, what you added in green on the
- * right, block by block. Opened from the toolbar's Compare.
+ * Your copy of a page beside the page as it was when you started, Git-style,
+ * drawn by the page's own editor: what you removed in red on the left, what
+ * you added in green on the right (or both in one column). Opened from the
+ * toolbar's Compare.
  */
 export function CompareDialog({
   pageId,
@@ -25,35 +81,42 @@ export function CompareDialog({
 }) {
   const { t } = useTranslation();
   const { data: copy, isLoading } = useMyPageCopy(pageId);
-  // The copy as typed: from its open editor (the saved copy trails by a
-  // few seconds), read once when the dialog opens.
-  const [current] = useState(() => getCopyEditor(pageId)?.getJSON() ?? null);
-
+  // The copy as typed, from its open editor (the saved copy trails by a few
+  // seconds), read once when Compare opens.
+  const [live] = useState(() => {
+    const editor = getCopyEditor(pageId);
+    return editor ? { schema: editor.schema, doc: editor.state.doc } : null;
+  });
   const base = copy?.baseContent ?? null;
-  const rows = useMemo<Row[]>(
-    () => (base && current ? compareDocs(base, current) : []),
-    [base, current],
+  const tracked = useMemo(
+    () => (live && base ? trackedChanges(live.schema, base, live.doc) : null),
+    [live, base],
   );
-  const count = countChanges(rows);
-  // The first row of each change, to step through them.
-  const starts = useMemo(
-    () =>
-      rows.flatMap((row, i) =>
-        row.changed && !rows[i - 1]?.changed ? [i] : [],
-      ),
-    [rows],
-  );
+  const count = tracked?.ids.length ?? 0;
+  const [layout, setLayout] = useState<Layout>("split");
   const [at, setAt] = useState(0);
-  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const refsRef = useRef<EditorExtensionRefs>({
+    setTocContent: () => {},
+    setActivePageId: () => {},
+  });
+  const { extensions } = useEditorExtensions(refsRef);
 
   const go = (index: number) => {
-    if (starts.length === 0) return;
-    const next = (index + starts.length) % starts.length;
+    if (!tracked || count === 0) return;
+    const next = (index + count) % count;
     setAt(next);
-    rowRefs.current[starts[next]]?.scrollIntoView({
-      block: "center",
-      behavior: "smooth",
-    });
+    const id = tracked.ids[next];
+    // Scroll the column showing the change's added text (or its removed
+    // text, when nothing was added).
+    const panes = bodyRef.current?.querySelectorAll<HTMLElement>(
+      ".copy-compare__pane",
+    );
+    const el =
+      findSuggestion(panes?.[panes.length - 1] ?? null, id) ??
+      findSuggestion(panes?.[0] ?? null, id);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -63,6 +126,8 @@ export function CompareDialog({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  const ready = !isLoading && !!copy && !!tracked;
 
   return createPortal(
     <div
@@ -80,6 +145,21 @@ export function CompareDialog({
             ? t("suggestions.copy.noChanges", "No changes yet")
             : t("suggestions.copy.changes", { count })}
         </span>
+        <TabList
+          className="copy-compare__layout"
+          aria-label={t("suggestions.copy.layout", "Layout")}
+        >
+          <TabItem
+            label={t("suggestions.copy.sideBySide", "Side by side")}
+            active={layout === "split"}
+            onSelect={() => setLayout("split")}
+          />
+          <TabItem
+            label={t("suggestions.copy.inline", "Inline")}
+            active={layout === "inline"}
+            onSelect={() => setLayout("inline")}
+          />
+        </TabList>
         <span className="copy-compare__spacer" />
         {count > 0 && (
           <div className="copy-compare__nav">
@@ -92,10 +172,7 @@ export function CompareDialog({
               <ChevronLeft className="tiptap-button-icon" />
             </Button>
             <span>
-              {t("suggestions.copy.change", {
-                index: at + 1,
-                count: starts.length,
-              })}
+              {t("suggestions.copy.change", { index: at + 1, count })}
             </span>
             <Button
               type="button"
@@ -126,41 +203,46 @@ export function CompareDialog({
         </Button>
       </header>
 
-      <div className="copy-compare__heads">
-        <div className="copy-compare__head">
-          {t("suggestions.copy.original", "The page when you started")}
+      {layout === "split" && (
+        <div className="copy-compare__heads">
+          <div className="copy-compare__head">
+            {t("suggestions.copy.original", "The page when you started")}
+          </div>
+          <div className="copy-compare__head">
+            {t("suggestions.copy.yours", "Your copy")}
+          </div>
         </div>
-        <div className="copy-compare__head">
-          {t("suggestions.copy.yours", "Your copy")}
-        </div>
-      </div>
+      )}
 
-      <div className="copy-compare__body">
-        {isLoading || !current ? (
+      <div className="copy-compare__body" ref={bodyRef}>
+        {!ready ? (
           <p className="copy-compare__note">
-            {t("suggestions.copy.loading", "Loading…")}
+            {isLoading || !live
+              ? t("suggestions.copy.loading", "Loading…")
+              : t(
+                  "suggestions.copy.notReady",
+                  "Your copy is still being saved. Try again in a moment.",
+                )}
           </p>
-        ) : !copy ? (
-          <p className="copy-compare__note">
-            {t(
-              "suggestions.copy.notReady",
-              "Your copy is still being saved. Try again in a moment.",
-            )}
-          </p>
+        ) : layout === "split" ? (
+          <div className="copy-compare__split">
+            <ComparePane
+              json={tracked.json}
+              extensions={extensions}
+              side="before"
+            />
+            <ComparePane
+              json={tracked.json}
+              extensions={extensions}
+              side="after"
+            />
+          </div>
         ) : (
-          rows.map((row, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                rowRefs.current[i] = el;
-              }}
-              className="copy-compare__row"
-              data-changed={row.changed || undefined}
-            >
-              <CompareCell side={row.left} />
-              <CompareCell side={row.right} />
-            </div>
-          ))
+          <ComparePane
+            json={tracked.json}
+            extensions={extensions}
+            side="inline"
+          />
         )}
       </div>
     </div>,
@@ -168,39 +250,26 @@ export function CompareDialog({
   );
 }
 
-function CompareCell({ side }: { side: Side | null }) {
-  if (!side) return <div className="copy-compare__cell" data-empty="" />;
-  const { block, parts } = side;
-  const empty = parts.every((p) => !p.text);
+/** One column: the page's editor, read-only. "before" hides what was
+ *  added, "after" what was removed, "inline" shows both. */
+function ComparePane({
+  json,
+  extensions,
+  side,
+}: {
+  json: object;
+  extensions: Extensions;
+  side: "before" | "after" | "inline";
+}) {
+  const editor = useEditor({
+    extensions,
+    content: json,
+    editable: false,
+    shouldRerenderOnTransaction: false,
+  });
   return (
-    <div
-      className="copy-compare__cell"
-      data-kind={block.kind}
-      data-level={block.level}
-      style={
-        block.kind === "item" || (block.kind !== "heading" && block.level > 0)
-          ? { paddingInlineStart: 28 + block.level * 18 }
-          : undefined
-      }
-    >
-      {block.kind === "item" && (
-        <span className="copy-compare__bullet" aria-hidden="true">
-          •
-        </span>
-      )}
-      {empty && block.kind === "other" ? (
-        <span className="copy-compare__block">{block.type}</span>
-      ) : (
-        parts.map((part, i) =>
-          part.change === "added" ? (
-            <ins key={i}>{part.text}</ins>
-          ) : part.change === "removed" ? (
-            <del key={i}>{part.text}</del>
-          ) : (
-            <span key={i}>{part.text}</span>
-          ),
-        )
-      )}
+    <div className={`copy-compare__pane copy-compare__pane--${side}`}>
+      <EditorContent editor={editor} />
     </div>
   );
 }

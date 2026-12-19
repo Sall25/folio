@@ -11,7 +11,13 @@ import {
 } from "@handlewithcare/prosemirror-suggest-changes";
 import "./suggest-changes.scss";
 import type { Mark as PMMark, Node as PMNode, Schema } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import {
+  EditorState as EditorStateClass,
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
 
 // Suggestions: edits that wait for someone to accept them. While a person is
 // "suggesting" (always, with the Can suggest role), every change they make
@@ -150,6 +156,15 @@ export function blockSuggestionBridge(): Plugin {
       if (trs.every((tr) => tr.getMeta(bridgeKey))) return null;
       const { schema } = state;
       if (!schema.marks.insertion) return null;
+      // Changes that came in from the shared document carry the attribute
+      // alone: their marks are put back. Anywhere else the marks lead, and
+      // a mark removed here (a suggestion accepted or rejected) takes the
+      // attribute with it — put back, it came straight back.
+      const synced = trs.some(
+        (tr) =>
+          (tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined)
+            ?.isChangeOrigin,
+      );
       let tr: Transaction | null = null;
       state.doc.descendants((node, pos) => {
         if (!node.isBlock || !("suggestion" in node.attrs)) return true;
@@ -157,7 +172,7 @@ export function blockSuggestionBridge(): Plugin {
         const stored = node.attrs.suggestion as string | null;
         if (fromMarks === stored) return true;
         tr ??= state.tr;
-        if (fromMarks === null && stored) {
+        if (fromMarks === null && stored && synced) {
           // Arrived without its marks: put them back.
           try {
             const marks = (JSON.parse(stored) as unknown[]).map((j) =>
@@ -297,23 +312,58 @@ export const SuggestChanges = Extension.create<
         },
       acceptSuggestion:
         (id) =>
-        ({ state, dispatch }) =>
-          applySuggestion(id)(state, dispatch),
+        ({ tr, dispatch }) =>
+          intoTr(applySuggestion(id), tr, dispatch),
       rejectSuggestion:
         (id) =>
-        ({ state, dispatch }) =>
-          revertSuggestion(id)(state, dispatch),
+        ({ tr, dispatch }) =>
+          intoTr(revertSuggestion(id), tr, dispatch),
       acceptAllSuggestions:
         () =>
-        ({ state, dispatch }) =>
-          applySuggestions(state, dispatch),
+        ({ tr, dispatch }) =>
+          intoTr(applySuggestions, tr, dispatch),
       rejectAllSuggestions:
         () =>
-        ({ state, dispatch }) =>
-          revertSuggestions(state, dispatch),
+        ({ tr, dispatch }) =>
+          intoTr(revertSuggestions, tr, dispatch),
     };
   },
 });
+
+/**
+ * Runs a ProseMirror command of the suggestion engine inside a Tiptap
+ * command: its steps go onto Tiptap's transaction, which Tiptap then
+ * dispatches. (Tiptap hands commands a `dispatch` that does nothing; a
+ * command that dispatched its own transaction changed nothing.)
+ *
+ * The engine gets a plain state made from the transaction's document: the
+ * state Tiptap passes is tied to that same transaction (its `tr` IS it), so
+ * the engine wrote into it while reading it, and copying its steps back
+ * onto it never ended.
+ */
+export function intoTr(
+  command: (
+    state: EditorState,
+    dispatch?: (tr: Transaction) => void,
+  ) => boolean,
+  tr: Transaction,
+  dispatch: unknown,
+): boolean {
+  const plain = EditorStateClass.create({
+    doc: tr.doc,
+    selection: tr.selection,
+  });
+  if (!dispatch) return command(plain);
+  let made: Transaction | null = null;
+  const ok = command(plain, (t) => {
+    made = t;
+  });
+  const steps = (made as Transaction | null)?.steps ?? [];
+  if (!ok || steps.length === 0) return ok;
+  for (const step of steps) tr.step(step);
+  tr.setMeta(suggestChangesKey, { skip: true });
+  return true;
+}
 
 export interface SuggestionSummary {
   id: string | number;

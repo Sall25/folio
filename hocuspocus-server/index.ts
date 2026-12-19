@@ -376,6 +376,14 @@ async function loadCopyDocument(
   });
 }
 
+/** Tells everyone with the page open that its copies changed (one was
+ *  sent, or saved): the app refetches its list of suggested versions. A
+ *  ping, carrying nothing but the page's id. */
+function notifyCopiesChanged(pageId: string) {
+  const page = server.hocuspocus.documents.get(pageDocName(pageId));
+  page?.broadcastStateless(JSON.stringify({ type: "copies-changed", pageId }));
+}
+
 async function storeCopyDocument(
   pageId: string,
   ownerId: string,
@@ -386,6 +394,7 @@ async function storeCopyDocument(
     content: TiptapTransformer.fromYdoc(document, "default"),
     updated_at: new Date().toISOString(),
   });
+  notifyCopiesChanged(pageId);
 }
 
 // ── Mention notifications ────────────────────────────────────────────────────
@@ -776,6 +785,19 @@ const server = new Server<AuthContext>({
 
     // Available in later hooks via context.
     return { personId, access: access as CollabAccess };
+  },
+
+  // A copy's owner sent it for review (the app says so on the copy's
+  // connection): tell the people who have the page open.
+  async onStateless({ documentName, payload }) {
+    const target = docTarget(documentName);
+    if (target.kind !== "copy") return;
+    try {
+      const message = JSON.parse(payload) as { type?: string };
+      if (message.type === "copy-sent") notifyCopiesChanged(target.pageId);
+    } catch {
+      // Not ours.
+    }
   },
 
   // Persist the live document content back to Supabase. This is the DURABLE

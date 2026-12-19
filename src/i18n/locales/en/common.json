@@ -3102,7 +3102,10 @@
       "previous": "Previous change",
       "next": "Next change",
       "backToEditing": "Back to editing",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "layout": "Layout",
+      "sideBySide": "Side by side",
+      "inline": "Inline"
     },
     "versions": {
       "count_one": "{{count}} suggested version",

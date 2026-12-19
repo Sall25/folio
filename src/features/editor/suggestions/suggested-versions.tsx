@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { GitBranch } from "src/components/icons";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
 import { Button } from "src/components/tiptap-ui-primitive/button";
+import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
 import {
   Popover,
   PopoverContent,
@@ -95,16 +96,20 @@ export function SuggestedVersionsBadge({ pageId }: { pageId: ID | null }) {
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="suggested-popover">
-        <div className="suggested-popover__title">
-          <GitBranch size={14} aria-hidden="true" />
-          {t("suggestions.versions.title", "Suggested versions")}
-        </div>
-        <SuggestedVersionsList
-          pageId={pageId}
-          copies={copies}
-          onView={() => setOpen(false)}
-        />
+      <PopoverContent align="end" sideOffset={6}>
+        <Card className="suggested-popover">
+          <CardBody className="suggested-popover__body">
+            <div className="suggested-popover__title">
+              <GitBranch size={14} aria-hidden="true" />
+              {t("suggestions.versions.title", "Suggested versions")}
+            </div>
+            <SuggestedVersionsList
+              pageId={pageId}
+              copies={copies}
+              onView={() => setOpen(false)}
+            />
+          </CardBody>
+        </Card>
       </PopoverContent>
     </Popover>
   );
