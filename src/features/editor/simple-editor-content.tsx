@@ -28,6 +28,7 @@ import { useCreatingPage } from "./use-creating-page";
 import { usePageComment } from "../comments/page-comment-node/use-page-comment";
 import { useScrollToAnchor } from "src/components/tiptap-ui/copy-anchor-link-button/use-scroll-to-anchor";
 import { DiscussionPane } from "src/features/comments/discussion-pane";
+import { SuggestionPopover } from "./suggestions/suggestion-popover";
 import { CommentThreadPopover } from "src/features/comments/components/comment-thread-popover";
 import { useSyncThreadsToEditor } from "src/features/comments/hooks/use-sync-threads-to-editor";
 import { BlockCommentHandle } from "src/features/comments/block-comment-handle";
@@ -387,6 +388,7 @@ const StableShell = React.memo(function StableShell() {
       </div>
 
       <CommentThreadPopover editor={editor} />
+      <SuggestionPopover editor={editor} pageId={activePageId} />
     </>
   );
 });

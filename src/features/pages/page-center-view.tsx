@@ -3,6 +3,7 @@ import { EditorPageContext } from "../editor/context/editor-page-context";
 import { useSyncDocTitle } from "../editor/utils/doc-title";
 import { usePeekThreadFocus } from "../comments/page-chat/peek-thread-focus";
 import { useRoleEditing } from "src/features/editor/hooks/use-role-editing";
+import { SuggestionPopover } from "src/features/editor/suggestions/suggestion-popover";
 import type { Page } from "src/types";
 import { Editor, useEditor, type Extensions } from "@tiptap/react";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
@@ -380,6 +381,7 @@ function PageCenterEditor({
       <div>
         <EditorPageContext.Provider value={page?.id ?? null}>
           <EditorContent editor={editor} className="page-create-content" />
+          <SuggestionPopover editor={editor} pageId={page?.id ?? null} />
         </EditorPageContext.Provider>
       </div>
 

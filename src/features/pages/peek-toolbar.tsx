@@ -28,6 +28,7 @@ import { useToast } from "src/features/shell/toast";
 import { useActivePageActions } from "./context/active-page-context";
 import { usePageViewActions } from "./context/page-view-context";
 import { FavoriteToggle } from "./favorite-toggle";
+import { SuggestModeButton } from "src/features/editor/suggestions/suggest-mode-button";
 import { ShareButton } from "./share/share-button";
 import {
   moveRecordOpener,
@@ -201,6 +202,7 @@ export function PeekToolbar({
       <div className="peek-toolbar__group">
         {page ? (
           <>
+            <SuggestModeButton pageId={page.id} />
             <ShareButton page={page} />
             <Button
               variant="ghost"

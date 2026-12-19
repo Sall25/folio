@@ -1,0 +1,107 @@
+// The toolbar's Editing / Suggesting switch and the card that opens on a
+// suggestion in the page (suggest-mode-button.tsx, suggestion-popover.tsx).
+
+.suggest-mode.tiptap-button {
+  gap: 6px;
+
+  // Suggesting: the button takes the suggestion green, so it's clear at a
+  // glance that what you type won't apply.
+  &.is-on {
+    color: var(--suggest-ins-text);
+    background: var(--suggest-ins-bg);
+  }
+}
+
+.suggest-mode-menu.tiptap-card {
+  width: 260px;
+  align-items: stretch;
+
+  .tiptap-button-group {
+    width: 100%;
+  }
+}
+
+.suggest-mode-menu__item.tiptap-button {
+  justify-content: flex-start;
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  padding: 6px 8px;
+  gap: 8px;
+}
+
+.suggest-mode-menu__check {
+  flex: none;
+  width: 16px;
+  padding-top: 2px;
+}
+
+.suggest-mode-menu__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  white-space: normal;
+}
+
+.suggest-mode-menu__title {
+  font-weight: 550;
+  color: var(--tt-text-primary);
+}
+
+.suggest-mode-menu__hint {
+  font-size: 12.5px;
+  color: var(--tt-text-secondary);
+}
+
+// The card under a clicked suggestion.
+.suggestion-card.tiptap-card {
+  position: fixed;
+  z-index: 1000;
+  align-items: stretch;
+}
+
+.suggestion-card__body.tiptap-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: visible;
+}
+
+.suggestion-card__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.suggestion-card__name {
+  font-weight: 600;
+  color: var(--tt-text-primary);
+}
+
+.suggestion-card__when {
+  color: var(--tt-text-secondary);
+}
+
+.suggestion-card__what {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tt-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.suggestion-card__kind {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+}
+
+.suggestion-card__actions {
+  display: flex;
+  gap: 4px;
+}

@@ -3076,6 +3076,14 @@
     "accept": "Accepter",
     "reject": "Refuser",
     "withdraw": "Retirer",
+    "mode": {
+      "label": "Mode d'édition",
+      "editing": "Modification",
+      "suggesting": "Suggestion",
+      "editingHint": "Modifier la page directement",
+      "suggestingHint": "Vos modifications deviennent des suggestions à accepter",
+      "only": "Vous pouvez suggérer sur cette page : vos modifications attendent qu'on les accepte"
+    },
     "kind": {
       "replaced": "Remplacé",
       "added": "Ajouté",

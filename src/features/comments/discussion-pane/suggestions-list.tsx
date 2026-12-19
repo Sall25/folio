@@ -6,28 +6,13 @@ import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
 import type { SuggestionSummary } from "src/components/tiptap-extension/suggest-changes/suggest-changes";
-import { useSuggestions } from "./use-suggestions";
+import { kindOf, useSuggestions } from "./use-suggestions";
+import { SuggestionText } from "./suggestion-text";
 import { usePageCapabilities } from "src/hooks/use-page-role";
 import { usePeopleById } from "src/hooks/use-people";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { formatRelativeTime } from "src/utils/format-relative";
 import type { ID } from "src/types";
-
-type Kind = "replaced" | "added" | "deleted" | "changed";
-
-const kindOf = (s: SuggestionSummary): Kind =>
-  s.inserted && s.deleted
-    ? "replaced"
-    : s.inserted
-      ? "added"
-      : s.deleted
-        ? "deleted"
-        : "changed";
-
-const clip = (text: string, max = 140) => {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
-};
 
 /**
  * The Suggestions tab of the comments pane: every suggestion on the page,
@@ -168,17 +153,7 @@ export function SuggestionsList({
                         )}
                       </span>
                       <span className="suggestions-list__text">
-                        {s.deleted && (
-                          <del className="suggestion-deletion">
-                            {clip(s.deleted)}
-                          </del>
-                        )}
-                        {s.deleted && s.inserted && " "}
-                        {s.inserted && (
-                          <ins className="suggestion-insertion">
-                            {clip(s.inserted)}
-                          </ins>
-                        )}
+                        <SuggestionText suggestion={s} />
                       </span>
                     </Button>
                     <div className="suggestions-list__actions">

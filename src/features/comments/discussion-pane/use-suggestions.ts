@@ -29,3 +29,20 @@ export function useSuggestions(editor: Editor | null): SuggestionSummary[] {
     }) ?? []
   );
 }
+
+export type SuggestionKind = "replaced" | "added" | "deleted" | "changed";
+
+export const kindOf = (s: SuggestionSummary): SuggestionKind =>
+  s.inserted && s.deleted
+    ? "replaced"
+    : s.inserted
+      ? "added"
+      : s.deleted
+        ? "deleted"
+        : "changed";
+
+/** A suggestion's text on one line, cut to `max` characters. */
+export const clipText = (text: string, max = 140) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+};
