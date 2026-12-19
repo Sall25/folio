@@ -1,0 +1,126 @@
+import { CaretDown, CaretRight } from "src/components/icons";
+import { Button } from "src/components/tiptap-ui-primitive/button";
+import {
+  CardGroupLabel,
+  CardItemGroup,
+} from "src/components/tiptap-ui-primitive/card";
+import {
+  GUIDES_ID,
+  HELP_CATEGORIES,
+  articlesOf,
+  helpHref,
+  type HelpArticle,
+  type HelpLang,
+  type HelpRoute,
+} from "./help-content";
+import type { HelpCopy } from "./help-copy";
+import { DISCORD_URL, GITHUB_URL } from "src/features/landing/landing-links";
+
+const go = (href: string) => {
+  window.location.hash = href;
+};
+
+/** The categories, with the current one open on its articles. */
+export function HelpSidebar({
+  c,
+  lang,
+  route,
+  articles,
+}: {
+  c: HelpCopy;
+  lang: HelpLang;
+  route: HelpRoute;
+  articles: HelpArticle[];
+}) {
+  const current = route.kind === "home" ? null : route.category;
+  const currentSlug = route.kind === "article" ? route.slug : null;
+
+  return (
+    <nav className="help-sidebar" aria-label={c.sidebar.label}>
+      <CardItemGroup>
+        <CardGroupLabel>{c.sidebar.helpCenter}</CardGroupLabel>
+        {HELP_CATEGORIES.map((cat) => {
+          const open = cat.id === current;
+          const Icon = cat.icon;
+          const list = open ? articlesOf(articles, cat.id) : [];
+          return (
+            <div key={cat.id} className="help-sidebar__cat">
+              <Button
+                type="button"
+                variant="ghost"
+                className="help-sidebar__row"
+                aria-expanded={open}
+                aria-current={open && !currentSlug ? "page" : undefined}
+                data-active-state={open && !currentSlug ? "on" : "off"}
+                onClick={() => go(helpHref(cat.id))}
+              >
+                <Icon size={17} />
+                <span className="tiptap-button-text">{cat.title[lang]}</span>
+                {open ? (
+                  <CaretDown size={14} className="help-sidebar__caret" />
+                ) : (
+                  <CaretRight size={14} className="help-sidebar__caret" />
+                )}
+              </Button>
+              {list.length > 0 && (
+                <div className="help-sidebar__sub">
+                  {list.map((a) => (
+                    <Button
+                      key={a.key}
+                      type="button"
+                      variant="ghost"
+                      size="small"
+                      className="help-sidebar__subrow"
+                      aria-current={a.slug === currentSlug ? "page" : undefined}
+                      data-active-state={a.slug === currentSlug ? "on" : "off"}
+                      onClick={() => go(helpHref(a.category, a.slug))}
+                    >
+                      <span className="tiptap-button-text">{a.title}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </CardItemGroup>
+
+      <CardItemGroup>
+        <CardGroupLabel>{c.sidebar.learn}</CardGroupLabel>
+        <Button
+          type="button"
+          variant="ghost"
+          className="help-sidebar__row help-sidebar__row--muted"
+          data-active-state={current === GUIDES_ID ? "on" : "off"}
+          onClick={() => go(helpHref(GUIDES_ID))}
+        >
+          <span className="tiptap-button-text">{c.allGuides}</span>
+        </Button>
+      </CardItemGroup>
+
+      <CardItemGroup>
+        <CardGroupLabel>{c.sidebar.community}</CardGroupLabel>
+        {DISCORD_URL && (
+          <a
+            className="tiptap-button help-sidebar__row help-sidebar__row--muted"
+            data-style="ghost"
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span className="tiptap-button-text">Discord</span>
+          </a>
+        )}
+        <a
+          className="tiptap-button help-sidebar__row help-sidebar__row--muted"
+          data-style="ghost"
+          href={GITHUB_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className="tiptap-button-text">GitHub</span>
+        </a>
+      </CardItemGroup>
+    </nav>
+  );
+}

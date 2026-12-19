@@ -1,0 +1,1009 @@
+// The help center (help-center.tsx), inside the landing's shell: the page
+// scrolls in .landing-main, colors come from the landing's --l-* tokens
+// (light and dark), controls are the app's primitives. Type is Folio's own
+// UI face, the same as the app and its Card.
+
+$help-font:
+  ui-sans-serif,
+  -apple-system,
+  BlinkMacSystemFont,
+  "Segoe UI Variable Display",
+  "Segoe UI",
+  Helvetica,
+  "Apple Color Emoji",
+  Arial,
+  sans-serif,
+  "Segoe UI Emoji",
+  "Segoe UI Symbol";
+
+.help-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ── Header and footer ───────────────────────────────────────────────────
+.help-header {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  padding: 0 max(16px, 2.5vw);
+  border-bottom: 1px solid var(--l-border);
+  background: var(--l-bg);
+  font-family: $help-font;
+  z-index: 20;
+
+  &__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--l-text);
+    text-decoration: none;
+  }
+
+  &__nav,
+  &__wide {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+
+  // Links that look like the ghost Button.
+  &__link {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  &__lang {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--l-border);
+    border-radius: 8px;
+  }
+
+  &__menu-btn {
+    display: none;
+  }
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: max(16px, 2.5vw);
+    left: max(16px, 2.5vw);
+    align-items: stretch;
+  }
+
+  &__menu-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    > .tiptap-button {
+      justify-content: flex-start;
+    }
+  }
+
+  &__menu-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-top: 1px solid var(--l-border);
+    border-bottom: 1px solid var(--l-border);
+    margin: 4px 0;
+  }
+
+  @media (max-width: 860px) {
+    &__nav,
+    &__wide {
+      display: none;
+    }
+    &__menu-btn {
+      display: inline-flex;
+    }
+  }
+}
+
+.help-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 24px max(16px, 2.5vw);
+  border-top: 1px solid var(--l-border);
+  color: var(--l-muted);
+  font-family: $help-font;
+  font-size: 14px;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--l-text);
+    }
+  }
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--l-text);
+    font-weight: 600;
+  }
+}
+
+// ── Layout: topics, page ────────────────────────────────────────────────
+.help {
+  display: flex;
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: calc(100% - 1px);
+  font-family: $help-font;
+  color: var(--l-text);
+
+  a {
+    color: inherit;
+  }
+
+  &__side {
+    flex: 0 0 272px;
+    border-right: 1px solid var(--l-border);
+  }
+
+  &__topics-btn {
+    display: none !important;
+  }
+
+  &__main {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 48px max(16px, 4vw) 80px;
+  }
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+
+    &__side {
+      flex: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--l-border);
+      padding: 8px max(16px, 4vw);
+
+      .help-sidebar {
+        display: none;
+        position: static;
+        max-height: none;
+        padding: 8px 0 12px;
+      }
+
+      &.is-open .help-sidebar {
+        display: flex;
+      }
+    }
+
+    &__topics-btn {
+      display: inline-flex !important;
+    }
+
+    &__main {
+      padding-top: 28px;
+    }
+  }
+}
+
+// ── Sidebar ─────────────────────────────────────────────────────────────
+.help-sidebar {
+  position: sticky;
+  top: 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 12px 40px;
+  box-sizing: border-box;
+
+  .tiptap-card-item-group {
+    min-width: 0;
+    gap: 1px;
+  }
+
+  &__row.tiptap-button {
+    justify-content: flex-start;
+    width: 100%;
+    gap: 10px;
+    text-decoration: none;
+
+    .tiptap-button-text {
+      flex: 1;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > svg:first-child {
+      color: var(--l-muted);
+      flex: none;
+    }
+  }
+
+  &__row--muted.tiptap-button {
+    color: var(--l-muted);
+  }
+
+  &__caret {
+    color: var(--l-muted);
+    flex: none;
+  }
+
+  &__sub {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 2px 0 6px 20px;
+    padding-left: 8px;
+    border-left: 1px solid var(--l-border);
+  }
+
+  &__subrow.tiptap-button {
+    justify-content: flex-start;
+    width: 100%;
+    color: var(--l-muted);
+
+    &[data-active-state="on"] {
+      color: var(--l-text);
+    }
+
+    .tiptap-button-text {
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+// ── Shared type ─────────────────────────────────────────────────────────
+.help-h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+  font-weight: 700;
+}
+
+.help-h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+
+  a {
+    text-decoration: none;
+  }
+}
+
+.help-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--l-muted) !important;
+  font-size: 14.5px;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--l-text) !important;
+  }
+}
+
+// Links that look like a Button (Discord, GitHub).
+.help-link-button.tiptap-button {
+  height: 2.5rem;
+  padding: 0 1rem;
+  text-decoration: none;
+}
+
+.help-link-button--outline.tiptap-button {
+  border: 1px solid var(--l-border-2);
+  gap: 8px;
+}
+
+// ── Home ────────────────────────────────────────────────────────────────
+.help-home {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+.help-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+
+  &__title {
+    margin: 0;
+    font-size: clamp(34px, 5vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -1.6px;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+.help-chip.tiptap-button {
+  background: var(--l-subtle);
+
+  &:hover {
+    background: var(--l-current);
+  }
+}
+
+.help-search {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  text-align: left;
+
+  &__box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 20px;
+    border: 1px solid var(--l-border-2);
+    border-radius: 999px;
+    background: var(--l-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    cursor: text;
+
+    &:focus-within {
+      border-color: var(--l-muted);
+    }
+  }
+
+  &__icon {
+    flex: none;
+    color: var(--l-muted);
+  }
+
+  // The Input primitive, without its own box: the pill is the box.
+  &__input.tiptap-input {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    font-size: 17px;
+    color: var(--l-text);
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &__kbd {
+    flex: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--l-muted);
+    border: 1px solid var(--l-border);
+    border-radius: 6px;
+    padding: 1px 7px;
+  }
+
+  &__results {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 10;
+    align-items: stretch;
+  }
+
+  &__result.tiptap-button {
+    justify-content: space-between;
+    width: 100%;
+    height: auto;
+    min-height: 2.5rem;
+    gap: 12px;
+  }
+
+  &__title {
+    text-align: left;
+    font-weight: 500;
+  }
+
+  &__where {
+    flex: none;
+    font-size: 13px;
+    color: var(--l-muted);
+  }
+
+  &__none {
+    margin: 0;
+    padding: 10px 8px;
+    color: var(--l-muted);
+    font-size: 14.5px;
+  }
+
+  @media (max-width: 560px) {
+    &__kbd {
+      display: none;
+    }
+  }
+}
+
+.help-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.help-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+// A card that is a link: the Card primitive inside an <a>.
+.help-card-link {
+  display: flex;
+  text-decoration: none;
+  border-radius: 16px;
+
+  &:focus-visible {
+    outline: 2px solid var(--l-text);
+    outline-offset: 2px;
+  }
+}
+
+.help-card.tiptap-card {
+  flex: 1;
+  align-items: stretch;
+  border-radius: 16px;
+  border-color: var(--l-border);
+  background: var(--l-subtle);
+  box-shadow: none;
+  transition: border-color 0.15s ease;
+
+  .help-card-link:hover & {
+    border-color: var(--l-muted);
+  }
+}
+
+.help-card--small.tiptap-card {
+  border-radius: 12px;
+  background: var(--l-surface);
+}
+
+.help-card__body.tiptap-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  overflow: visible;
+
+  .help-gif {
+    margin-top: 12px;
+  }
+
+  .help-card--guide & {
+    padding: 12px 12px 18px;
+
+    .help-gif {
+      margin: 0 0 8px;
+    }
+
+    .help-card__title,
+    .help-card__text {
+      padding: 0 6px;
+    }
+  }
+
+  .help-card--small & {
+    padding: 14px 16px;
+  }
+}
+
+.help-card__title {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+
+  .help-card--small & {
+    font-size: 15px;
+  }
+}
+
+.help-card__text {
+  color: var(--l-muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+
+  .help-card--small & {
+    font-size: 14px;
+  }
+}
+
+.help-browse {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 32px 28px;
+
+  &__col {
+    min-width: 0;
+
+    ul {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    li a {
+      color: var(--l-muted);
+      font-size: 14.5px;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--l-text);
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+.help-new {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--l-border);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--l-border);
+    text-decoration: none;
+    color: var(--l-muted) !important;
+
+    &:hover {
+      color: var(--l-text) !important;
+    }
+  }
+
+  &__title {
+    flex: none;
+    font-weight: 600;
+    color: var(--l-text);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @media (max-width: 560px) {
+    &__text {
+      display: none;
+    }
+    &__title {
+      flex: 1;
+    }
+  }
+}
+
+.help-stuck.tiptap-card {
+  align-items: stretch;
+  border-radius: 20px;
+  border-color: var(--l-border);
+  background: var(--l-subtle);
+  box-shadow: none;
+}
+
+.help-stuck__body.tiptap-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 32px;
+}
+
+.help-stuck__text {
+  flex: 1 1 320px;
+  min-width: 0;
+
+  .help-h3 {
+    font-size: 22px;
+    letter-spacing: -0.4px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: var(--l-muted);
+  }
+}
+
+.help-stuck__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+// ── GIFs ────────────────────────────────────────────────────────────────
+.help-gif {
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--l-chip);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--l-border-2);
+    box-sizing: border-box;
+  }
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: var(--l-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+  }
+}
+
+// ── Category and article pages ──────────────────────────────────────────
+.help-page {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  > .tiptap-button {
+    align-self: flex-start;
+  }
+
+  &__title {
+    margin: 4px 0 0;
+    font-size: clamp(32px, 4vw, 42px);
+    line-height: 1.12;
+    letter-spacing: -1.2px;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  &__lead {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--l-muted);
+  }
+
+  &__count {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: var(--l-muted);
+  }
+}
+
+.help-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--l-muted);
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--l-text) !important;
+    }
+  }
+
+  [aria-current] {
+    color: var(--l-text);
+  }
+}
+
+.help-article {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  gap: 56px;
+  align-items: flex-start;
+
+  &__main {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  @media (max-width: 1100px) {
+    .help-toc {
+      display: none;
+    }
+  }
+}
+
+// The article's text.
+.help-prose {
+  font-size: 16px;
+  line-height: 1.7;
+
+  > :first-child {
+    margin-top: 8px;
+  }
+
+  h2 {
+    margin: 36px 0 10px;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.4px;
+    font-weight: 700;
+    scroll-margin-top: 16px;
+  }
+
+  h3 {
+    margin: 26px 0 6px;
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  p,
+  ul,
+  ol {
+    margin: 0 0 14px;
+  }
+
+  ul,
+  ol {
+    padding-left: 22px;
+  }
+
+  // The landing resets lists to none (:where(.landing) ul).
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  code {
+    font-size: 0.9em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--l-chip);
+  }
+
+  kbd {
+    font: inherit;
+    font-size: 13px;
+    padding: 0 6px;
+    border: 1px solid var(--l-border-2);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--l-surface);
+  }
+
+  blockquote {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--l-subtle);
+
+    p:last-child {
+      margin: 0;
+    }
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 0 0 16px;
+    font-size: 15px;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 8px 14px 8px 0;
+    border-bottom: 1px solid var(--l-border);
+  }
+
+  .help-gif {
+    margin: 8px 0 22px;
+    border-radius: 14px;
+  }
+}
+
+.help-helpful {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--l-border);
+  border-bottom: 1px solid var(--l-border);
+
+  &__q {
+    flex: 1;
+    font-weight: 600;
+  }
+}
+
+.help-related {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.help-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+
+  &__link {
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    padding: 12px 16px;
+    border: 1px solid var(--l-border);
+    border-radius: 12px;
+    text-decoration: none;
+
+    span {
+      font-size: 13px;
+      color: var(--l-muted);
+    }
+
+    &:hover {
+      border-color: var(--l-muted);
+    }
+
+    &--next {
+      align-items: flex-end;
+      margin-left: auto;
+    }
+  }
+}
+
+.help-toc {
+  position: sticky;
+  top: 24px;
+  flex: 0 0 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+
+  &__label {
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--l-muted);
+  }
+
+  &__item.tiptap-button {
+    justify-content: flex-start;
+    width: 100%;
+    color: var(--l-muted);
+
+    &:hover {
+      color: var(--l-text);
+    }
+
+    .tiptap-button-text {
+      text-align: left;
+      white-space: normal;
+    }
+  }
+
+  &__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: var(--l-muted) !important;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--l-text) !important;
+    }
+  }
+
+  &__note {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--l-muted);
+  }
+}

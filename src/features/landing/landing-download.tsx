@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, Monitor } from "src/components/icons";
 import type { LandingLang } from "./landing-copy";
-import { GITHUB_URL, RELEASES_URL } from "./landing-home-copy";
+import { GITHUB_URL, RELEASES_URL } from "./landing-links";
 import "./landing-download.scss";
 
 // The landing's download page (#/download). One big button for the

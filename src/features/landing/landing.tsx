@@ -1,26 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Maximize2 } from "src/components/icons";
+import { ArrowLeft } from "src/components/icons";
 import { useTranslation } from "react-i18next";
 import {
   LANDING_COPY,
   type LandingCopy,
   type LandingLang,
 } from "./landing-copy";
-import { HOME_COPY } from "./landing-home-copy";
-import { HomeFooter, HomeHeader, HomeView } from "./landing-home";
 import { DownloadView } from "./landing-download";
+import { Button } from "../../components/tiptap-ui-primitive/button";
+import { SHOWCASES, getShowcase, type ShowcaseId } from "../showcase/showcases";
 import {
-  Button,
-  ButtonGroup,
-} from "../../components/tiptap-ui-primitive/button";
-import { ShowcasePreview } from "../showcase/showcase-preview";
-import {
-  SHOWCASES,
-  getShowcase,
-  showcaseTitle,
-  type ShowcaseId,
-} from "../showcase/showcases";
-import { snippets } from "../showcase/content/snippets";
+  HELP_COPY,
+  HelpCenter,
+  HelpFooter,
+  HelpHeader,
+  parseHelpRoute,
+  type HelpRoute,
+} from "../help";
 import {
   LandingEditor,
   type PageCover,
@@ -46,11 +42,14 @@ function initialTheme(): LandingTheme {
     : "light";
 }
 
-// ── Routes: #/ (the page), #/<anything>/<example> (an example) ──────────
-// An example opens in the real editor on its own page. Older tour links
-// (#/editor/blocks…) still open their example.
+// ── Routes ────────────────────────────────────────────────────────────────
+// #/ and #/help/…: the help center (src/features/help).
+// #/download: the download page.
+// #/<anything>/<example>: an example, in the real editor on its own page.
+// Older tour links (#/editor/blocks…) still open their example.
 function parseExample(hash: string): ShowcaseId | null {
-  const e = hash.replace(/^#\/?/, "").split("/")[1];
+  const [first, e] = hash.replace(/^#\/?/, "").split("/");
+  if (first === "help") return null;
   return e && e in SHOWCASES ? (e as ShowcaseId) : null;
 }
 
@@ -101,9 +100,9 @@ const headLabels = (c: LandingCopy): PageHeadLabels => ({
 });
 
 /**
- * The public page signed-out visitors see at "/": one long page (header,
- * hero with the real editor, features, desktop, offline, open source,
- * footer: landing-home.tsx), and examples that open in the real editor.
+ * The public pages signed-out visitors see at "/": the help center (every
+ * feature explained, src/features/help), the download page, and examples
+ * that open in the real editor.
  * French and English (follows i18next), light and dark (follows the system
  * until toggled, remembered per browser).
  */
@@ -117,7 +116,7 @@ export function Landing({
   const { i18n } = useTranslation();
   const lang: LandingLang = i18n.language?.startsWith("en") ? "en" : "fr";
   const c = LANDING_COPY[lang];
-  const home = HOME_COPY[lang];
+  const help = HELP_COPY[lang];
 
   const [theme, setTheme] = useState<LandingTheme>(initialTheme);
   const [example, setExample] = useState<ShowcaseId | null>(() =>
@@ -126,6 +125,9 @@ export function Landing({
   const [downloadPage, setDownloadPage] = useState(() =>
     isDownloadPage(typeof window !== "undefined" ? window.location.hash : ""),
   );
+  const [helpRoute, setHelpRoute] = useState<HelpRoute>(() =>
+    parseHelpRoute(typeof window !== "undefined" ? window.location.hash : ""),
+  );
   const mainRef = useRef<HTMLElement | null>(null);
 
   // Follow the address bar (links, back / forward).
@@ -133,15 +135,18 @@ export function Landing({
     const onHash = () => {
       setExample(parseExample(window.location.hash));
       setDownloadPage(isDownloadPage(window.location.hash));
+      setHelpRoute(parseHelpRoute(window.location.hash));
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // An example or the download page opened or closed: back to the top.
+  // Another page opened (an example, the download page, a help page):
+  // back to the top.
+  const helpKey = JSON.stringify(helpRoute);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [example, downloadPage]);
+  }, [example, downloadPage, helpKey]);
 
   // The app's primitives (Button, the editor's nodes) read dark mode from
   // `html.dark`, like the app itself. Once signed in, the app re-applies
@@ -169,8 +174,8 @@ export function Landing({
       <ShortcutSheet />
       {/* An example in full screen: the editor alone, nothing around it. */}
       {!example && (
-        <HomeHeader
-          c={home}
+        <HelpHeader
+          c={help}
           lang={lang}
           onLang={(l) => void i18n.changeLanguage(l)}
           theme={theme}
@@ -198,109 +203,11 @@ export function Landing({
         ) : downloadPage ? (
           <DownloadView lang={lang} onOpenWeb={onGetStarted} />
         ) : (
-          <HomeView
-            c={home}
-            onGetStarted={onGetStarted}
-            pages={
-              <LiveEditor
-                c={c}
-                lang={lang}
-                examples={["getting-started", "team-wiki", "meeting-notes"]}
-              />
-            }
-            databases={
-              <ShowcasePreview
-                className="landing-live landing-frame"
-                content={snippets.db[lang]}
-                ratio="16 / 9"
-                pageWidth={900}
-                dark={theme === "dark"}
-                label={c.sections.databases.heading}
-              />
-            }
-          />
+          <HelpCenter route={helpRoute} lang={lang} />
         )}
-        {!example && <HomeFooter c={home} />}
+        {!example && <HelpFooter c={help} lang={lang} />}
       </main>
     </div>
-  );
-}
-
-// ── The live editor: the real one, nothing saved ──────────────────────────
-function LiveEditor({
-  c,
-  lang,
-  examples,
-}: {
-  c: LandingCopy;
-  lang: LandingLang;
-  examples: ShowcaseId[];
-}) {
-  const [current, setCurrent] = useState<ShowcaseId>(examples[0]);
-  const [resetToken, setResetToken] = useState(0);
-  const content = useMemo(() => getShowcase(current, lang), [current, lang]);
-  return (
-    <section className="landing-editor">
-      <div className="landing-editor__bar">
-        <span className="landing-editor__badge">
-          <span className="landing-editor__dot" />
-          {c.editor.badge}
-        </span>
-        <span className="landing-editor__hint">{c.editor.hint}</span>
-        <span className="landing-editor__spacer" />
-        {examples.length > 1 && (
-          <ButtonGroup
-            orientation="horizontal"
-            className="landing-editor__examples"
-            aria-label={c.editor.examples}
-          >
-            {examples.map((e) => (
-              <Button
-                key={e}
-                type="button"
-                variant="ghost"
-                size="small"
-                aria-pressed={current === e}
-                data-active-state={current === e ? "on" : "off"}
-                onClick={() => setCurrent(e)}
-              >
-                <span className="tiptap-button-emoji" aria-hidden>
-                  {EXAMPLE_EMOJI[e]}
-                </span>
-                <span className="tiptap-button-text">
-                  {showcaseTitle(e, lang).split(" — ")[0]}
-                </span>
-              </Button>
-            ))}
-          </ButtonGroup>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="small"
-          onClick={() => setResetToken((n) => n + 1)}
-        >
-          <span className="tiptap-button-text">{c.editor.reset}</span>
-        </Button>
-        <a
-          className="landing-editor__full"
-          href={`#/editor/${current}`}
-          title={c.editor.fullScreen}
-        >
-          {c.editor.fullScreen}
-          <Maximize2 size={14} />
-        </a>
-      </div>
-      <div className="landing-editor__page">
-        <LandingEditor
-          key={`${current}/${lang}/${resetToken}`}
-          content={content}
-          labels={headLabels(c)}
-          cover={EXAMPLE_COVER[current] ?? null}
-          icon={{ name: EXAMPLE_EMOJI[current], target: "Emoji" }}
-        />
-      </div>
-    </section>
   );
 }
 
