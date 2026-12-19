@@ -9,6 +9,12 @@ import { randomUUID } from "node:crypto";
 import { seedExtensions } from "./seed-schema";
 import { dedupeOwnDatabases, restoreOwnDatabases } from "./dedupe-databases";
 import { findUserMentions } from "./page-mentions";
+import { changesOnlySuggestions } from "./suggestion-guard";
+
+// Connections whose current message was refused by the suggestion check:
+// read-only for that one message (Hocuspocus then ignores it), writable
+// again right after.
+const refusedOnce = new WeakSet<object>();
 
 // Guarantee the doc has a title as its first child. The client used to insert
 // this; now the server owns it, so every page is seeded with a title present.
@@ -601,14 +607,34 @@ const server = new Server<AuthContext>({
     // Below edit: the connection still receives live updates and awareness
     // (cursors), but the server ignores document changes it sends.
     // 'suggest' writes: the app turns that person's every change into a
-    // suggestion (marks) before sending it. The server doesn't check that
-    // yet, so the role trusts the app.
+    // suggestion (marks) before sending it, and beforeSync checks it did.
     if (access === "view") {
       connectionConfig.readOnly = true;
     }
 
     // Available in later hooks via context.
     return { personId, access };
+  },
+
+  // Someone who can only suggest: each change they send must leave the page
+  // as it is once every suggestion is rejected (suggestion-guard.ts). One
+  // that doesn't is ignored, and the connection stays open.
+  async beforeSync({ connection, document, context, type, payload }) {
+    if (context?.access !== "suggest") return;
+    // 1: sync step 2, 2: an update. Step 1 only asks for what's missing.
+    if (type !== 1 && type !== 2) return;
+    if (changesOnlySuggestions(document, payload)) return;
+    console.warn(
+      `[suggest] refused a change that isn't a suggestion from ${String(
+        context.personId,
+      )} on ${document.name}`,
+    );
+    refusedOnce.add(connection);
+    connection.readOnly = true;
+  },
+
+  async afterHandleMessage({ connection }) {
+    if (refusedOnce.delete(connection)) connection.readOnly = false;
   },
 
   // Persist the live document content back to Supabase. This is the DURABLE
