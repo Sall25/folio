@@ -397,6 +397,89 @@ async function storeCopyDocument(
   notifyCopiesChanged(pageId);
 }
 
+// ── Version history ──────────────────────────────────────────────────────────
+// A page's versions (migration 077) are snapshots of it, taken here as it is
+// saved: one every SNAPSHOT_EVERY while someone edits, so a page has a
+// history whether or not anyone ever opens it. Each remembers who edited
+// since the one before.
+
+const SNAPSHOT_EVERY = 30 * 60 * 1000;
+/** When each page's last version was taken (read once from the table). */
+const lastSnapshotAt = new Map<string, number>();
+/** Who changed each page since its last version. */
+const editorsSince = new Map<string, Set<string>>();
+
+function noteEditor(pageId: string, personId: string | null | undefined) {
+  if (!personId || personId === "server") return;
+  let set = editorsSince.get(pageId);
+  if (!set) editorsSince.set(pageId, (set = new Set()));
+  set.add(personId);
+}
+
+/** The text of the page's title block, if it has one. */
+function titleOf(content: unknown): string {
+  const first = (content as { content?: { type?: string }[] } | null)
+    ?.content?.[0] as
+    { type?: string; content?: { text?: string }[] } | undefined;
+  if (first?.type !== "title") return "";
+  return (first.content ?? []).map((n) => n.text ?? "").join("");
+}
+
+async function maybeSnapshot(
+  pageId: string,
+  content: unknown,
+  actorId: string | null,
+): Promise<void> {
+  const editors = editorsSince.get(pageId);
+  if (!editors || editors.size === 0) return;
+  let last = lastSnapshotAt.get(pageId);
+  if (last === undefined) {
+    const rows = await sb<{ created_at: number | string }[]>(
+      `/versions?page_id=eq.${encodeURIComponent(
+        pageId,
+      )}&select=created_at&order=created_at.desc&limit=1`,
+    );
+    if (rows === null) return; // the database didn't answer: try next save
+    last = Number(rows[0]?.created_at ?? 0);
+    lastSnapshotAt.set(pageId, last);
+  }
+  const now = Date.now();
+  if (now - last < SNAPSHOT_EVERY) return;
+
+  const who = [...editors];
+  editors.clear();
+  lastSnapshotAt.set(pageId, now);
+  try {
+    const res = await fetch(`${REST}/versions`, {
+      method: "POST",
+      headers: {
+        apikey: SERVICE_ROLE!,
+        Authorization: `Bearer ${SERVICE_ROLE!}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        id: randomUUID(),
+        page_id: pageId,
+        title: titleOf(content),
+        content,
+        created_at: now,
+        created_by:
+          actorId && actorId !== "server" ? actorId : (who[0] ?? null),
+        editors: who,
+        kind: "auto",
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error(`versions ${res.status}: ${await res.text()}`);
+  } catch (err) {
+    // Not taken: the next save tries again, with the same editors.
+    lastSnapshotAt.set(pageId, last);
+    who.forEach((id) => editors.add(id));
+    console.error(`[versions] snapshot failed for ${pageId}:`, err);
+  }
+}
+
 // ── Mention notifications ────────────────────────────────────────────────────
 // A person mentioned in a page is told by the SERVER, when the doc is saved,
 // whoever has the page open. (The writer's browser used to send it, so it was
@@ -787,6 +870,12 @@ const server = new Server<AuthContext>({
     return { personId, access: access as CollabAccess };
   },
 
+  // Who changes a page, for its next version.
+  async onChange({ documentName, context }) {
+    const target = docTarget(documentName);
+    if (target.kind === "page") noteEditor(target.pageId, context?.personId);
+  },
+
   // A copy's owner sent it for review (the app says so on the copy's
   // connection): tell the people who have the page open.
   async onStateless({ documentName, payload }) {
@@ -896,6 +985,11 @@ const server = new Server<AuthContext>({
 
       console.log(
         `[onStoreDocument] PATCH ${res.status} OK for ${documentName}`,
+      );
+
+      // Time for a version? Never blocks or fails the save.
+      void maybeSnapshot(pageId, content, lastContext?.personId ?? null).catch(
+        (err) => console.error(`[versions] ${documentName}:`, err),
       );
     } catch (err) {
       // Only network-level throws reach here (DNS, connection refused, etc).

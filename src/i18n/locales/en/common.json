@@ -3133,5 +3133,48 @@
       "kept_one": "{{count}} change left in {{name}}'s version, for later",
       "kept_other": "{{count}} changes left in {{name}}'s version, for later"
     }
+  },
+  "history": {
+    "title": "Version history",
+    "close": "Close",
+    "filter": "Show",
+    "all": "All",
+    "named": "Named",
+    "now": "Now",
+    "live": "Live",
+    "current": "The page as it is",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "Last 7 days",
+      "older": "Older"
+    },
+    "someone": "Someone",
+    "savedBy": "Saved by {{who}}",
+    "beforeRestore": "Before a restore · {{who}}",
+    "actions": "Version actions",
+    "nameLabel": "Name this version",
+    "saveName": "Save",
+    "cancel": "Cancel",
+    "restoreShort": "Restore",
+    "restore": "Restore this version",
+    "back": "Back to the page",
+    "preview": "Version preview",
+    "readOnly": "Read-only",
+    "inVersion": "In this version",
+    "addedSince": "Added since",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't open this version.",
+    "saveNow": "Save a version now",
+    "hint": "A version is saved every 30 minutes someone edits, and before a restore.",
+    "saved": "Version saved",
+    "saveFailed": "Couldn't save a version.",
+    "restored": "Version restored",
+    "restoreFailed": "Couldn't restore this version.",
+    "nameFailed": "Couldn't name this version.",
+    "noNamed": "No named versions yet.",
+    "empty": "No versions yet. One is saved every 30 minutes someone edits this page.",
+    "confirmTitle": "Restore the version from {{when}}?",
+    "confirmText": "The page as it is now is saved as a version first, so you can come back to it. The restore shows up for everyone with the page open, and nobody's typing is lost."
   }
 }

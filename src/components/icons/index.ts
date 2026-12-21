@@ -262,4 +262,7 @@ export {
   GitBranch,
   GitCompare,
   GitMerge,
+  History,
+  Save,
+  Tag,
 } from "lucide-react";

@@ -3133,5 +3133,48 @@
       "kept_one": "{{count}} modification reste dans la version de {{name}}, pour plus tard",
       "kept_other": "{{count}} modifications restent dans la version de {{name}}, pour plus tard"
     }
+  },
+  "history": {
+    "title": "Historique des versions",
+    "close": "Fermer",
+    "filter": "Afficher",
+    "all": "Toutes",
+    "named": "Nommées",
+    "now": "Maintenant",
+    "live": "En direct",
+    "current": "La page telle qu'elle est",
+    "groups": {
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "week": "7 derniers jours",
+      "older": "Plus ancien"
+    },
+    "someone": "Quelqu'un",
+    "savedBy": "Enregistrée par {{who}}",
+    "beforeRestore": "Avant une restauration · {{who}}",
+    "actions": "Actions de la version",
+    "nameLabel": "Nommer cette version",
+    "saveName": "Enregistrer",
+    "cancel": "Annuler",
+    "restoreShort": "Restaurer",
+    "restore": "Restaurer cette version",
+    "back": "Revenir à la page",
+    "preview": "Aperçu de la version",
+    "readOnly": "Lecture seule",
+    "inVersion": "Dans cette version",
+    "addedSince": "Ajouté depuis",
+    "loading": "Chargement…",
+    "loadFailed": "Impossible d'ouvrir cette version.",
+    "saveNow": "Enregistrer une version maintenant",
+    "hint": "Une version est enregistrée toutes les 30 minutes de modification, et avant chaque restauration.",
+    "saved": "Version enregistrée",
+    "saveFailed": "Impossible d'enregistrer une version.",
+    "restored": "Version restaurée",
+    "restoreFailed": "Impossible de restaurer cette version.",
+    "nameFailed": "Impossible de nommer cette version.",
+    "noNamed": "Aucune version nommée pour l'instant.",
+    "empty": "Aucune version pour l'instant. Une version est enregistrée toutes les 30 minutes de modification de cette page.",
+    "confirmTitle": "Restaurer la version du {{when}} ?",
+    "confirmText": "La page telle qu'elle est maintenant est d'abord enregistrée comme version, pour pouvoir y revenir. La restauration apparaît pour tous ceux qui ont la page ouverte, et personne ne perd ce qu'il est en train d'écrire."
   }
 }

@@ -56,7 +56,7 @@ import { handleImageUpload, MAX_FILE_SIZE } from "src/lib/tiptap-utils";
 import { TitleNode } from "src/components/tiptap-node/title-node";
 import { useMemo } from "react";
 import { PageLinkNode } from "src/components/tiptap-node/page-link-node";
-import { DiffExtension } from "src/features/versions/version-history";
+import { DiffExtension } from "src/features/versions/version-history/diff-extension";
 import type { EditorExtensionRefs } from "../context/editor-extension-refs";
 import { CodeBlockNode } from "src/components/tiptap-node/code-block-node";
 import { CalloutExtension } from "src/components/tiptap-node/callout-node";

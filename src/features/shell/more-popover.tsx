@@ -1,4 +1,4 @@
-import { Ellipsis } from "src/components/icons";
+import { Ellipsis, History } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Card, CardItemGroup } from "src/components/tiptap-ui-primitive/card";
 import {
@@ -25,6 +25,8 @@ import type { ID, Page, PageCategory } from "src/types";
 import { ShortcutsButton } from "src/components/tiptap-ui/shortcut-sheet";
 import { useTranslation } from "react-i18next";
 import { useAvailableOffline } from "../pages/available-offline";
+import { usePageCapabilities } from "src/hooks/use-page-role";
+import { openVersionHistory } from "../versions/version-history";
 
 export function MorePopover({
   includeUndoRedo = false,
@@ -61,6 +63,7 @@ export function MorePopover({
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
   const offline = useAvailableOffline(activePage);
+  const { canEditContent } = usePageCapabilities(activePage?.id);
   const offlineLabel = !offline
     ? ""
     : offline.locked
@@ -205,6 +208,21 @@ export function MorePopover({
           </CardItemGroup>
           <Separator orientation="horizontal" />
           <CardItemGroup className="more-item">
+            {activePage && canEditContent && (
+              <Button
+                variant="ghost"
+                style={{ width: "100%" }}
+                onClick={() => {
+                  setOpen(false);
+                  openVersionHistory(activePage.id);
+                }}
+              >
+                <History className="tiptap-button-icon" />
+                <span className="tiptap-button-text">
+                  {t("history.title", "Version history")}
+                </span>
+              </Button>
+            )}
             <PageTemplateMenu />
             <ExportButtons documentTitle={activePage?.title || undefined} />
             <ShortcutsButton onOpen={() => setOpen(false)} />

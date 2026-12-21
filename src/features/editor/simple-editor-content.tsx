@@ -30,6 +30,7 @@ import { useScrollToAnchor } from "src/components/tiptap-ui/copy-anchor-link-but
 import { DiscussionPane } from "src/features/comments/discussion-pane";
 import { SuggestionPopover } from "./suggestions/suggestion-popover";
 import { ReviewOverlay } from "./suggestions/review-overlay";
+import { VersionHistoryPanel } from "../versions/version-history";
 import { CommentThreadPopover } from "src/features/comments/components/comment-thread-popover";
 import { useSyncThreadsToEditor } from "src/features/comments/hooks/use-sync-threads-to-editor";
 import { BlockCommentHandle } from "src/features/comments/block-comment-handle";
@@ -391,6 +392,7 @@ const StableShell = React.memo(function StableShell() {
       <CommentThreadPopover editor={editor} />
       <SuggestionPopover editor={editor} pageId={activePageId} />
       <ReviewOverlay editor={editor} pageId={activePageId} />
+      <VersionHistoryPanel editor={editor} pageId={activePageId} />
     </>
   );
 });
