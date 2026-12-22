@@ -1,12 +1,13 @@
--- Per teamspace: who can add top-level pages (everyone, or owners only).
--- Sub-pages, private pages and database rows are not affected.
+-- Per teamspace: who can add pages (everyone, or owners only). Owners only
+-- covers every page in the teamspace: sub-pages, templates, database rows.
 
 alter table public.teamspaces
   add column if not exists top_level_create text not null default 'members'
   constraint teamspaces_top_level_create_check
   check (top_level_create in ('members', 'owners'));
 
--- The whole rule lives here, so roles can extend it later.
+-- The whole rule lives here, so roles can extend it later. `ts_id` is the id
+-- of any page: a teamspace's root, or a page somewhere inside it.
 create or replace function public.can_add_to_teamspace_top(ts_id text)
 returns boolean
 language sql
@@ -16,8 +17,9 @@ set search_path = public
 as $$
   select not exists (
     select 1
-    from public.teamspaces t
-    where t.id = ts_id
+    from public.pages p
+    join public.teamspaces t on t.id = p.teamspace_id
+    where p.id = ts_id
       and t.top_level_create = 'owners'
       and (auth.uid())::text <> all (coalesce(t.owner_ids, '{}'))
   );
@@ -30,7 +32,7 @@ create policy pages_insert_teamspace_top
   as restrictive
   for insert
   to authenticated
-  with check (public.can_add_to_teamspace_top(parent_id));
+  with check (public.can_add_to_teamspace_top(teamspace_id));
 
 create or replace function public.move_page_under(
   p_id text,
@@ -85,10 +87,10 @@ begin
       using errcode = '42501';
   end if;
 
-  -- Owners-only teamspaces: only owners can move a page to the top level.
+  -- Owners-only teamspaces: only owners can move a page under them.
   if p_parent is distinct from (select parent_id from public.pages where id = p_id)
      and not public.can_add_to_teamspace_top(p_parent) then
-    raise exception 'Only teamspace owners can add top-level pages'
+    raise exception 'Only teamspace owners can add pages here'
       using errcode = '42501';
   end if;
 
@@ -185,10 +187,10 @@ begin
       using errcode = '22023';
   end if;
 
-  -- Owners-only teamspaces: only owners can move a page to the top level.
+  -- Owners-only teamspaces: only owners can move a page under them.
   if new.parent_id is distinct from old.parent_id
      and not public.can_add_to_teamspace_top(new.parent_id) then
-    raise exception 'Only teamspace owners can add top-level pages'
+    raise exception 'Only teamspace owners can add pages here'
       using errcode = '42501';
   end if;
 

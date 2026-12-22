@@ -940,7 +940,7 @@
   },
   "teamspaceSettings": {
     "topLevelCreate": "Quem pode adicionar páginas",
-    "topLevelCreateDesc": "Quem pode adicionar páginas no primeiro nível deste espaço de equipe. As subpáginas não são afetadas.",
+    "topLevelCreateDesc": "Quem pode adicionar páginas neste espaço de equipe, incluindo subpáginas.",
     "topLevelCreate_members": "Todos",
     "topLevelCreate_owners": "Somente proprietários",
     "readOnly": "Somente os proprietários do espaço de equipe podem alterar estas configurações.",

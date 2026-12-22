@@ -940,7 +940,7 @@
   },
   "teamspaceSettings": {
     "topLevelCreate": "Who can add pages",
-    "topLevelCreateDesc": "Who can add pages at the top level of this teamspace. Sub-pages aren't affected.",
+    "topLevelCreateDesc": "Who can add pages in this teamspace, sub-pages included.",
     "topLevelCreate_members": "Everyone",
     "topLevelCreate_owners": "Owners only",
     "readOnly": "Only the teamspace's owners can change these settings.",

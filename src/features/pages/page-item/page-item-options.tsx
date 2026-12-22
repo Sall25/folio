@@ -24,6 +24,7 @@ import {
 import { useCurrentPerson } from "src/hooks/use-session";
 import { canBeWorkspaceBanner } from "src/lib/banner-page";
 import { TeamspacePlacementMenu } from "src/features/workspace/teamspaces/teamspace-placement-menu";
+import { useCanAddPageUnder } from "src/hooks/use-can-add-page-under";
 
 interface PageItemOptionsProps {
   page: Page;
@@ -56,6 +57,7 @@ export function PageItemOptions({
   }
   const { setActivePageId, activePageId } = useActivePage();
   const createPage = useCreatePage();
+  const canAddInside = useCanAddPageUnder(page.teamspaceId ?? null);
 
   //const { canDeletePage } = usePageCapabilities(activePageId);
 
@@ -147,46 +149,47 @@ export function PageItemOptions({
             >
               {canEdit && (
                 <>
-              <Button
-                variant="ghost"
-                style={{
-                  width: "100%",
-                  justifyContent: "flex-start",
-                  gap: 10,
-                }}
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  close();
-                  await onRenameAsync();
-                }}
-              >
-                <PencilIcon className="tiptap-button-icon" />
-                <span className="tiptap-button-text">
-                  {t("actions.rename")}
-                </span>
-              </Button>
+                  <Button
+                    variant="ghost"
+                    style={{
+                      width: "100%",
+                      justifyContent: "flex-start",
+                      gap: 10,
+                    }}
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      close();
+                      await onRenameAsync();
+                    }}
+                  >
+                    <PencilIcon className="tiptap-button-icon" />
+                    <span className="tiptap-button-text">
+                      {t("actions.rename")}
+                    </span>
+                  </Button>
 
-              <Button
-                variant="ghost"
-                style={{
-                  width: "100%",
-                  justifyContent: "flex-start",
-                  gap: 10,
-                }}
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  const child = makeChildPage(page, t("page.newPage"));
-                  createPage.mutate(child);
-                  setActivePageId(child.id);
-                  close();
-                }}
-              >
-                <Plus className="tiptap-button-icon" />
-                <span className="tiptap-button-text">
-                  {t("ui.addPageInside")}
-                </span>
-              </Button>
-
+                  {canAddInside && (
+                    <Button
+                      variant="ghost"
+                      style={{
+                        width: "100%",
+                        justifyContent: "flex-start",
+                        gap: 10,
+                      }}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        const child = makeChildPage(page, t("page.newPage"));
+                        createPage.mutate(child);
+                        setActivePageId(child.id);
+                        close();
+                      }}
+                    >
+                      <Plus className="tiptap-button-icon" />
+                      <span className="tiptap-button-text">
+                        {t("ui.addPageInside")}
+                      </span>
+                    </Button>
+                  )}
                 </>
               )}
 
@@ -218,25 +221,25 @@ export function PageItemOptions({
               )}
 
               {canEdit && (
-              <Button
-                variant="ghost"
-                style={{
-                  width: "100%",
-                  justifyContent: "flex-start",
-                  gap: 10,
-                }}
-                className="tiptap-button-delete"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeletePage();
-                  close();
-                }}
-              >
-                <Trash2 className="tiptap-button-icon" />
-                <span className="tiptap-button-text">
-                  {t("ui.moveToTrash")}
-                </span>
-              </Button>
+                <Button
+                  variant="ghost"
+                  style={{
+                    width: "100%",
+                    justifyContent: "flex-start",
+                    gap: 10,
+                  }}
+                  className="tiptap-button-delete"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeletePage();
+                    close();
+                  }}
+                >
+                  <Trash2 className="tiptap-button-icon" />
+                  <span className="tiptap-button-text">
+                    {t("ui.moveToTrash")}
+                  </span>
+                </Button>
               )}
             </ButtonGroup>
           </Card>
