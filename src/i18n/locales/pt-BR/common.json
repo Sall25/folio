@@ -960,6 +960,7 @@
     "delete": "Excluir espaço de equipe"
   },
   "teamspaces": {
+    "ownersOnlyCreate": "Somente os proprietários do espaço de equipe podem adicionar páginas aqui.",
     "color": "Cor",
     "colorAuto": "Combinar com o ícone",
     "searchPlaceholder": "Buscar espaços de equipe...",

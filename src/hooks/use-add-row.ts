@@ -3,7 +3,12 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { createPageMutationOptions } from "./use-create-page";
+import type { ID } from "src/types";
+import {
+  createPageMutationOptions,
+  useCreatePageError,
+} from "./use-create-page";
+import { useCurrentPerson } from "./use-session";
 
 // A row is a page, so it is created the way every other page is.
 //
@@ -21,11 +26,13 @@ import { createPageMutationOptions } from "./use-create-page";
 
 /** useAddRow's options, apart from React, so the offline tests run the same
  *  ones the hook does (offline-page-writes.test.ts). */
-export function addRowMutationOptions(qc: QueryClient) {
-  return createPageMutationOptions(qc, { quiet: true });
+export function addRowMutationOptions(qc: QueryClient, personId?: ID) {
+  return createPageMutationOptions(qc, { quiet: true, personId });
 }
 
 export function useAddRow() {
   const qc = useQueryClient();
-  return useMutation(addRowMutationOptions(qc));
+  const { person } = useCurrentPerson();
+  const options = addRowMutationOptions(qc, person?.id);
+  return useMutation({ ...options, onError: useCreatePageError(options) });
 }

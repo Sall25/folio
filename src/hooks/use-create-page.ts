@@ -4,7 +4,11 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { Page } from "../types";
+import type { ID, Page } from "../types";
+import { useTranslation } from "react-i18next";
+import { useToast } from "src/features/shell/toast/toast-context";
+import { canCreatePage, PageNotAllowedError } from "src/lib/can-create-page";
+import { useCurrentPerson } from "./use-session";
 import { createPage } from "../api/pages";
 import { queryKeys } from "../lib/queryKeys";
 import {
@@ -25,14 +29,33 @@ export const createPageMutationKey = ["pages", "create"] as const;
  *  page-editor-layout.tsx. */
 export function useCreatePage({ quiet = false }: { quiet?: boolean } = {}) {
   const qc = useQueryClient();
-  return useMutation(createPageMutationOptions(qc, { quiet }));
+  const { person } = useCurrentPerson();
+  const options = createPageMutationOptions(qc, {
+    quiet,
+    personId: person?.id,
+  });
+  return useMutation({ ...options, onError: useCreatePageError(options) });
+}
+
+/** The options' own rollback, plus a toast when the page wasn't allowed. */
+export function useCreatePageError(
+  options: ReturnType<typeof createPageMutationOptions>,
+): NonNullable<ReturnType<typeof createPageMutationOptions>["onError"]> {
+  const { show } = useToast();
+  const { t } = useTranslation();
+  return (...args) => {
+    if (args[0] instanceof PageNotAllowedError) {
+      show(t("teamspaces.ownersOnlyCreate"), "error");
+    }
+    return options.onError?.(...args);
+  };
 }
 
 /** useCreatePage's options, apart from React, so the offline tests run
  *  them on a QueryClient (offline-page-writes.test.ts). */
 export function createPageMutationOptions(
   qc: QueryClient,
-  { quiet = false }: { quiet?: boolean } = {},
+  { quiet = false, personId }: { quiet?: boolean; personId?: ID } = {},
 ) {
   return mutationOptions({
     mutationKey: createPageMutationKey,
@@ -69,6 +92,10 @@ export function createPageMutationOptions(
       }
     },
     onMutate: async (page: Page) => {
+      // Refused before anything is shown or queued.
+      if (personId && !canCreatePage(qc, page, personId)) {
+        throw new PageNotAllowedError();
+      }
       addLocalPage(page);
       await qc.cancelQueries({ queryKey: queryKeys.pages.all });
 

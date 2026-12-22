@@ -960,6 +960,7 @@
     "delete": "Delete teamspace"
   },
   "teamspaces": {
+    "ownersOnlyCreate": "Only teamspace owners can add pages here.",
     "color": "Colour",
     "colorAuto": "Match icon",
     "searchPlaceholder": "Search teamspaces...",

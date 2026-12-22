@@ -823,6 +823,7 @@
     "delete": "Supprimer l’espace d’équipe"
   },
   "teamspaces": {
+    "ownersOnlyCreate": "Seuls les propriétaires de l’espace d’équipe peuvent ajouter des pages ici.",
     "color": "Couleur",
     "colorAuto": "Comme l’icône",
     "searchPlaceholder": "Rechercher des espaces d’équipe...",

@@ -11,6 +11,9 @@ import {
   selectTree,
 } from "src/features/pages/templates/copy-page-tree";
 import { useCurrentPerson } from "src/hooks/use-session";
+import { useTranslation } from "react-i18next";
+import { useToast } from "src/features/shell/toast/toast-context";
+import { canCreatePage } from "src/lib/can-create-page";
 import { useActivePageActions } from "src/features/pages/context/active-page-context";
 
 // Where the clone lands. Defaults = the original behavior: the user's Private
@@ -30,10 +33,22 @@ export function useClonePage() {
   const { person } = useCurrentPerson();
   const { setActivePageId } = useActivePageActions();
   const [cloning, setCloning] = useState(false);
+  const { show } = useToast();
+  const { t } = useTranslation();
 
   const clone = useCallback(
     async (source: Page, placement: ClonePlacement = {}) => {
       if (!person) return;
+      // A copy into a teamspace adds pages to it.
+      const target = {
+        id: "",
+        teamspaceId: placement.teamspaceId,
+        parentId: placement.parentId,
+      } as Page;
+      if (!canCreatePage(qc, target, person.id)) {
+        show(t("teamspaces.ownersOnlyCreate"), "error");
+        return;
+      }
       setCloning(true);
       try {
         // The whole tree is copied: the page, its sub-pages, and every
@@ -85,7 +100,7 @@ export function useClonePage() {
         setCloning(false);
       }
     },
-    [person, qc, setActivePageId],
+    [person, qc, setActivePageId, show, t],
   );
 
   return { clone, cloning };
