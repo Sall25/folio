@@ -4,10 +4,12 @@ import LanguageDetector from "i18next-browser-languagedetector";
 
 import en from "./locales/en/common.json";
 import fr from "./locales/fr/common.json";
+import ptBR from "./locales/pt-BR/common.json";
 
 export const SUPPORTED_LANGUAGES = [
   { code: "en", label: "English" },
   { code: "fr", label: "Français" },
+  { code: "pt-BR", label: "Português (Brasil)" },
 ] as const;
 
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]["code"];
@@ -19,6 +21,7 @@ i18n
     resources: {
       en: { common: en },
       fr: { common: fr },
+      "pt-BR": { common: ptBR },
     },
     fallbackLng: "en",
     supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.code),
@@ -40,7 +43,7 @@ i18n
     },
   });
 
-// ── dev-only: flag French values left identical to English ──
+// ── dev-only: flag translated values left identical to English ──
 if (import.meta.env.DEV) {
   const flat = (o: Record<string, unknown>, p = ""): [string, unknown][] =>
     Object.entries(o).flatMap(([k, v]) =>
@@ -49,9 +52,16 @@ if (import.meta.env.DEV) {
         : [[p + k, v]],
     );
   const flatEn = Object.fromEntries(flat(en));
-  const flatFr = Object.fromEntries(flat(fr));
-  const same = Object.keys(flatEn).filter((k) => flatEn[k] === flatFr[k]);
-  if (same.length) console.warn("[i18n] identical EN/FR values:", same);
+  for (const [code, resource] of [
+    ["fr", fr],
+    ["pt-BR", ptBR],
+  ] as const) {
+    const flatOther = Object.fromEntries(flat(resource));
+    const same = Object.keys(flatEn).filter((k) => flatEn[k] === flatOther[k]);
+    if (same.length) {
+      console.warn(`[i18n] identical EN/${code} values:`, same);
+    }
+  }
 }
 
 export default i18n;

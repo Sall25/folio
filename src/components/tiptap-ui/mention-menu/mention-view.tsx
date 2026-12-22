@@ -36,7 +36,7 @@ function isPast(date: Date) {
 }
 
 const localeOf = (lang: string | undefined) =>
-  lang?.startsWith("fr") ? "fr-FR" : "en-US";
+  lang?.startsWith("pt") ? "pt-BR" : lang?.startsWith("fr") ? "fr-FR" : "en-US";
 
 /** Older chips stored no date: "Today" meant today, "Remind me" tomorrow. */
 function legacyDate(id: unknown): Date | undefined {

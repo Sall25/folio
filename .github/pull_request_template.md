@@ -16,7 +16,7 @@ Closes #
 - [ ] This PR does one thing, and it's what the linked issue asks for
 - [ ] Rebased on the latest `main` (`git fetch upstream` then `git rebase upstream/main`), not merged
 - [ ] Typecheck passes: `npx tsc --noEmit -p tsconfig.app.json`
-- [ ] Translations pass: `node scripts/check-i18n.mjs` (new text in both `en` and `fr`, existing keys reused)
+- [ ] Translations pass: `node scripts/check-i18n.mjs` (new text in `en`, `fr` and `pt-BR`, existing keys reused)
 - [ ] Build passes: `npm run build`
 - [ ] No new lint errors in my files: `npx eslint <changed files>`
 - [ ] Tried it in the browser, with no new errors in the console

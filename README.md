@@ -1,6 +1,6 @@
 # Folio
 
-A collaborative workspace for teams, schools and communities. Pages with a block editor, databases you can see as a table, board, gallery, list, calendar, timeline, graph or form, real-time editing, comments, chat rooms and live activities, all in one place. It runs in the browser and as a desktop app, works offline, and speaks English and French (more languages welcome).
+A collaborative workspace for teams, schools and communities. Pages with a block editor, databases you can see as a table, board, gallery, list, calendar, timeline, graph or form, real-time editing, comments, chat rooms and live activities, all in one place. It runs in the browser and as a desktop app, works offline, and speaks English, French and Brazilian Portuguese (more languages welcome).
 
 <img src="./docs/screenshots/home.png" alt="Folio's home: recent pages and a teamspace with its pinned pages" />
 
@@ -79,14 +79,14 @@ cd hocuspocus-server && npm install && npm start
 
 **5. Run the app.** In another terminal, at the repo root: `npm run dev` (Vite on http://localhost:5173).
 
-| Command                                 | What it does                                              |
-| --------------------------------------- | --------------------------------------------------------- |
-| `npm run build`                         | Production build to `dist/`                               |
-| `npm run lint`                          | ESLint                                                    |
-| `npm test`                              | Unit tests (Vitest)                                       |
-| `npx tsc -p tsconfig.app.json --noEmit` | Type check                                                |
-| `node scripts/check-i18n.mjs`           | Translations: no duplicate keys, English and French match |
-| `npm run desktop:dev`                   | The desktop app in a window (needs Rust and Tauri)        |
+| Command                                 | What it does                                         |
+| --------------------------------------- | ---------------------------------------------------- |
+| `npm run build`                         | Production build to `dist/`                          |
+| `npm run lint`                          | ESLint                                               |
+| `npm test`                              | Unit tests (Vitest)                                  |
+| `npx tsc -p tsconfig.app.json --noEmit` | Type check                                           |
+| `node scripts/check-i18n.mjs`           | Translations: no duplicate keys, all languages match |
+| `npm run desktop:dev`                   | The desktop app in a window (needs Rust and Tauri)   |
 
 CI runs the type check, the tests, the translation checks and the build on every pull request.
 
@@ -94,7 +94,7 @@ CI runs the type check, the tests, the translation checks and the build on every
 
 Folio is meant for people everywhere, and you don't need to be a developer to add a language.
 
-1. Copy `src/i18n/locales/en/common.json` to `src/i18n/locales/<code>/common.json` (`wo` for Wolof, `ar` for Arabic, `pt` for Portuguese…).
+1. Copy `src/i18n/locales/en/common.json` to `src/i18n/locales/<code>/common.json` (`wo` for Wolof, `ar` for Arabic, `es` for Spanish…).
 2. Translate the values, never the keys. Keep `{{placeholders}}`. Plurals use key endings like `_one` and `_other` ([i18next plurals](https://www.i18next.com/translation-function/plurals)).
 3. Register the language in `src/i18n/config.ts` (import, `resources`, `SUPPORTED_LANGUAGES`) and add its code to `LOCALES` in `scripts/check-i18n.mjs`; run that script to find missing keys.
 4. Open a pull request. A partial translation is welcome: missing strings fall back to English.

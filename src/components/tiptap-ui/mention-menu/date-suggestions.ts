@@ -2,7 +2,8 @@ import i18n from "src/i18n/config";
 
 // Date suggestions for the "@" menu: today, tomorrow, yesterday, next week
 // and "remind me", plus a date read from what was typed ("in 3 days",
-// "friday", "dans 2 semaines", "vendredi", "2026-10-12", "12/10").
+// "friday", "dans 2 semaines", "vendredi", "em 3 dias", "sexta-feira",
+// "2026-10-12", "12/10").
 // Picking one inserts a date chip (a mention with a `date` attribute).
 
 export interface DateSuggestion {
@@ -33,7 +34,12 @@ const addDays = (d: Date, n: number) => {
   return c;
 };
 
-const locale = () => (i18n.language?.startsWith("fr") ? "fr-FR" : "en-US");
+const locale = () =>
+  i18n.language?.startsWith("pt")
+    ? "pt-BR"
+    : i18n.language?.startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
 
 export function formatDateHint(d: Date, withTime = false): string {
   return d.toLocaleDateString(locale(), {
@@ -47,7 +53,7 @@ export function formatDateHint(d: Date, withTime = false): string {
   });
 }
 
-/** "Today", "Tomorrow", "In 3 days", "Aujourd’hui", "Demain"… */
+/** "Today", "Tomorrow", "In 3 days", "Aujourd’hui", "Hoje"… */
 export function relativeDayLabel(date: Date): string {
   const diff = Math.round(
     (startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86400000,
@@ -69,13 +75,13 @@ export function relativeDayLabel(date: Date): string {
 
 // Weekday words, Sunday first (Date#getDay order).
 const WEEKDAYS: string[][] = [
-  ["sunday", "sun", "dimanche", "dim"],
-  ["monday", "mon", "lundi", "lun"],
-  ["tuesday", "tue", "mardi", "mar"],
-  ["wednesday", "wed", "mercredi", "mer"],
-  ["thursday", "thu", "jeudi", "jeu"],
-  ["friday", "fri", "vendredi", "ven"],
-  ["saturday", "sat", "samedi", "sam"],
+  ["sunday", "sun", "dimanche", "dim", "domingo", "dom"],
+  ["monday", "mon", "lundi", "lun", "segunda-feira", "segunda", "seg"],
+  ["tuesday", "tue", "mardi", "mar", "terca-feira", "terca", "ter"],
+  ["wednesday", "wed", "mercredi", "mer", "quarta-feira", "quarta", "qua"],
+  ["thursday", "thu", "jeudi", "jeu", "quinta-feira", "quinta", "qui"],
+  ["friday", "fri", "vendredi", "ven", "sexta-feira", "sexta", "sex"],
+  ["saturday", "sat", "samedi", "sam", "sabado", "sab"],
 ];
 
 /** A date read from the typed text, or null. */
@@ -84,21 +90,22 @@ export function parseTypedDate(query: string): Date | null {
   if (q.length < 2) return null;
   const today = startOfDay(new Date());
 
-  // in 3 days / in 2 weeks / dans 3 jours / dans 2 semaines
+  // in 3 days / dans 3 jours / em 3 dias (and the same in weeks)
   const rel =
-    /^(?:in|dans)\s+(\d{1,3})\s*(d|days?|j|jours?|w|weeks?|semaines?)$/.exec(q);
+    /^(?:in|dans|em)\s+(\d{1,3})\s*(d|days?|j|jours?|dias?|w|weeks?|semaines?|semanas?)$/.exec(
+      q,
+    );
   if (rel) {
     const n = Number(rel[1]);
-    const weeks = /^(w|week|semaine)/.test(rel[2]);
+    const weeks = /^(w|week|semaine|semana)/.test(rel[2]);
     return addDays(today, weeks ? n * 7 : n);
   }
 
   // A weekday: the next one (today's weekday → next week's).
   for (let day = 0; day < 7; day++) {
-    const [en, , fr] = WEEKDAYS[day];
     if (
       WEEKDAYS[day].includes(q) ||
-      (q.length >= 3 && (en.startsWith(q) || fr.startsWith(q)))
+      (q.length >= 3 && WEEKDAYS[day].some((word) => word.startsWith(q)))
     ) {
       const ahead = (day - today.getDay() + 7) % 7 || 7;
       return addDays(today, ahead);
@@ -112,13 +119,14 @@ export function parseTypedDate(query: string): Date | null {
     return Number.isNaN(d.getTime()) ? null : d;
   }
 
-  // 12/10 or 12/10/2026 — day first in French, month first in English.
+  // 12/10 or 12/10/2026 — day first in French and Portuguese, month first
+  // in English.
   const num = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?$/.exec(q);
   if (num) {
     const [a, b] = [Number(num[1]), Number(num[2])];
-    const frenchOrder = locale() === "fr-FR";
-    const day = frenchOrder ? a : b;
-    const month = frenchOrder ? b : a;
+    const dayFirst = locale() !== "en-US";
+    const day = dayFirst ? a : b;
+    const month = dayFirst ? b : a;
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
     let year = num[3] ? Number(num[3]) : today.getFullYear();
     if (year < 100) year += 2000;
@@ -144,28 +152,28 @@ export function getDateSuggestions(query: string): DateSuggestion[] {
       label: t("mention.dates.today"),
       iso: today.toISOString(),
       hint: formatDateHint(today),
-      words: "today now aujourd'hui aujourdhui maintenant",
+      words: "today now aujourd'hui aujourdhui maintenant hoje agora",
     },
     {
       id: "tomorrow",
       label: t("mention.dates.tomorrow"),
       iso: addDays(today, 1).toISOString(),
       hint: formatDateHint(addDays(today, 1)),
-      words: "tomorrow demain",
+      words: "tomorrow demain amanha",
     },
     {
       id: "yesterday",
       label: t("mention.dates.yesterday"),
       iso: addDays(today, -1).toISOString(),
       hint: formatDateHint(addDays(today, -1)),
-      words: "yesterday hier",
+      words: "yesterday hier ontem",
     },
     {
       id: "nextWeek",
       label: t("mention.dates.nextWeek"),
       iso: addDays(today, 7).toISOString(),
       hint: formatDateHint(addDays(today, 7)),
-      words: "next week semaine prochaine",
+      words: "next week semaine prochaine semana que vem proxima semana",
     },
     {
       id: "remind",
@@ -174,7 +182,8 @@ export function getDateSuggestions(query: string): DateSuggestion[] {
       hint: formatDateHint(remindAt, true),
       remind: "on_day",
       includeTime: true,
-      words: "remind me reminder rappel rappelle-moi me rappeler",
+      words:
+        "remind me reminder rappel rappelle-moi me rappeler lembre-me lembrete me lembre",
     },
   ];
 

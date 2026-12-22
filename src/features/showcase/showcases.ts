@@ -41,9 +41,9 @@ export const SHOWCASES: Record<ShowcaseId, Record<ShowcaseLang, JSONContent>> = 
   containers,
 };
 
-/** i18next language → showcase language (French unless English). */
+/** i18next language → showcase language (English unless French). */
 export function showcaseLang(language: string | undefined): ShowcaseLang {
-  return language?.startsWith("en") ? "en" : "fr";
+  return language?.startsWith("fr") ? "fr" : "en";
 }
 
 export function getShowcase(id: ShowcaseId, lang: ShowcaseLang): JSONContent {

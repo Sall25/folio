@@ -50,7 +50,11 @@ function Keys({ shortcut, mac }: { shortcut: Shortcut; mac: boolean }) {
 export function ShortcutSheet() {
   const isOpen = useSheetOpen();
   const { t, i18n } = useTranslation();
-  const lang: Lang = i18n.language?.startsWith("fr") ? "fr" : "en";
+  const lang: Lang = i18n.language?.startsWith("pt")
+    ? "pt-BR"
+    : i18n.language?.startsWith("fr")
+      ? "fr"
+      : "en";
   const mac = useMemo(() => isMac(), []);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -76,7 +80,7 @@ export function ShortcutSheet() {
       ...section,
       items: section.items.filter((item) =>
         normalize(
-          `${item.label.en} ${item.label.fr} ${item.typed ?? ""} ${(item.keys ?? []).join(" ")}`,
+          `${item.label.en} ${item.label.fr} ${item.label["pt-BR"]} ${item.typed ?? ""} ${(item.keys ?? []).join(" ")}`,
         ).includes(q),
       ),
     })).filter((section) => section.items.length > 0);

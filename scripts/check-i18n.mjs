@@ -1,12 +1,12 @@
 // Checks the translation files before a merge:
 //   • no key appears twice in the same object (JSON.parse would silently keep
 //     only the last one, so a duplicate can hide or overwrite a translation);
-//   • every key in English exists in French, and the other way round.
+//   • every key in English exists in every other language, and vice versa.
 // Usage: node scripts/check-i18n.mjs   (exit code 1 when something is wrong)
 
 import { readFileSync } from "node:fs";
 
-const LOCALES = ["en", "fr"];
+const LOCALES = ["en", "fr", "pt-BR"];
 const fileFor = (lng) => `src/i18n/locales/${lng}/common.json`;
 
 // A small JSON reader that remembers every key, so duplicates can be found.
@@ -110,16 +110,21 @@ for (const lng of LOCALES) {
 
 // Plural forms differ between languages, so compare keys without the suffix.
 const base = (k) => k.replace(/_(zero|one|two|few|many|other)$/, "");
-if (keys.en && keys.fr) {
-  for (const [a, b] of [
-    ["en", "fr"],
-    ["fr", "en"],
-  ]) {
-    const other = new Set([...keys[b]].map(base));
-    const missing = [...new Set([...keys[a]].map(base))].filter((k) => !other.has(k));
-    for (const k of missing) {
-      console.error(`✖ "${k}" is in ${a} but missing from ${b}`);
-      problems++;
+if (keys.en) {
+  for (const other of LOCALES.filter((lng) => lng !== "en")) {
+    if (!keys[other]) continue;
+    for (const [a, b] of [
+      ["en", other],
+      [other, "en"],
+    ]) {
+      const otherKeys = new Set([...keys[b]].map(base));
+      const missing = [...new Set([...keys[a]].map(base))].filter(
+        (k) => !otherKeys.has(k),
+      );
+      for (const k of missing) {
+        console.error(`✖ "${k}" is in ${a} but missing from ${b}`);
+        problems++;
+      }
     }
   }
 }
@@ -128,4 +133,4 @@ if (problems) {
   console.error(`\n${problems} translation problem(s).`);
   process.exit(1);
 }
-console.log("✔ Translations OK (no duplicates, en and fr match).");
+console.log(`✔ Translations OK (no duplicates, ${LOCALES.join(", ")} match).`);

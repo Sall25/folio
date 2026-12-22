@@ -325,6 +325,7 @@ export function WorkspaceSettingsContent() {
           options={[
             { value: "en", label: "English" },
             { value: "fr", label: "Français" },
+            { value: "pt-BR", label: "Português (Brasil)" },
           ]}
         />
       </SettingRow>
