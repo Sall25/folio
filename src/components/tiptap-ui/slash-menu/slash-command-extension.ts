@@ -291,8 +291,9 @@ export const SlashCommand = Extension.create<
           ];
         }
 
-        // A query: a flat list, best matches first (English and French
-        // titles and keywords). Colors come last, from two letters on.
+        // A query: a flat list, best matches first (English, French and
+        // Brazilian Portuguese titles and keywords). Colors come last, from
+        // two letters on.
         return commands
           .map((cmd, index) => ({
             cmd,

@@ -1000,7 +1000,7 @@ export interface InviteLink {
 
 export type Theme = "light" | "dark" | "system";
 
-export type WorkspaceLanguage = "en" | "fr";
+export type WorkspaceLanguage = "en" | "fr" | "pt-BR";
 
 // Where a newly-invited person lands the first time they enter the workspace.
 export type InviteLanding = "welcome" | "top-page" | "library";

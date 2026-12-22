@@ -154,7 +154,7 @@ Rows are pages, so the `pages` RLS policies apply, and access is inherited from 
 - **Seeding and cell sync transactions use `addToHistory: false`.** Keep it that way, or undo will remove rows.
 - **Several databases can share a page.** Never use `document.querySelector` or editor-wide storage for something that belongs to one database; key it by database id.
 - **Dates:** a plain `yyyy-mm-dd` string parses as UTC midnight in JavaScript. Build local dates from parts when comparing days.
-- **Every visible string goes through `t()`**, in `en` and `fr`. Run `node scripts/check-i18n.mjs`.
+- **Every visible string goes through `t()`**, in `en`, `fr` and `pt-BR`. Run `node scripts/check-i18n.mjs`.
 
 ## Known issues
 

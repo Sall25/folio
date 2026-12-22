@@ -104,7 +104,8 @@ const headLabels = (c: LandingCopy): PageHeadLabels => ({
  * The public page signed-out visitors see at "/": one long page (header,
  * hero with the real editor, features, desktop, offline, open source,
  * footer: landing-home.tsx), and examples that open in the real editor.
- * French and English (follows i18next), light and dark (follows the system
+ * French and English copy (other interface languages fall back to English),
+ * light and dark (follows the system
  * until toggled, remembered per browser).
  */
 export function Landing({
@@ -115,7 +116,7 @@ export function Landing({
   onSignIn: () => void;
 }) {
   const { i18n } = useTranslation();
-  const lang: LandingLang = i18n.language?.startsWith("en") ? "en" : "fr";
+  const lang: LandingLang = i18n.language?.startsWith("fr") ? "fr" : "en";
   const c = LANDING_COPY[lang];
   const home = HOME_COPY[lang];
 

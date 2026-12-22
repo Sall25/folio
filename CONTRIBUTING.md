@@ -83,9 +83,9 @@ These rules come from real bugs:
 
 ### Text and languages
 
-- Every string a user can see goes through i18next, with both languages: `src/i18n/locales/en/common.json` and `src/i18n/locales/fr/common.json`.
-- Add new keys by hand, next to related ones. Search both files first and reuse a key that already says what you need (`colors.*`, `blockTypes.*`, `toolbar.*`).
-- Run `node scripts/check-i18n.mjs` after changing them: it fails on a duplicate key or a key that's in one language but not the other.
+- Every string a user can see goes through i18next, in every supported language: `src/i18n/locales/en/common.json`, `src/i18n/locales/fr/common.json` and `src/i18n/locales/pt-BR/common.json`.
+- Add new keys by hand, next to related ones. Search all language files first and reuse a key that already says what you need (`colors.*`, `blockTypes.*`, `toolbar.*`).
+- Run `node scripts/check-i18n.mjs` after changing them: it fails on a duplicate key or a key that's in one language but missing from another.
 - Write plainly: short sentences, everyday words, no jargon in the interface.
 
 ### Data and security
@@ -101,7 +101,7 @@ These rules come from real bugs:
 2. **Translations:** `node scripts/check-i18n.mjs` passes.
 3. **Lint your files:** `npx eslint <your files>` with no new errors. (`npm run lint` on the whole repo still reports older errors; fixing those is welcome in its own pull request.)
 4. **Format only what you changed:** `npx prettier --write <your files>`. Don't run it on the whole repo.
-5. **Try it in the browser.** Use the landing editor for editor changes, and a signed-in page for anything that needs data. Check the console for errors, and try light and dark themes, and English and French when you've added text.
+5. **Try it in the browser.** Use the landing editor for editor changes, and a signed-in page for anything that needs data. Check the console for errors, and try light and dark themes, and every supported language when you've added text.
 6. **Build:** `npm run build` succeeds.
 
 The same typecheck, translation check and build run automatically on every pull request (GitHub Actions). A pull request is reviewed once those checks are green.
