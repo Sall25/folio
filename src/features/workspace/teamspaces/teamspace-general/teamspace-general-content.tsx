@@ -24,6 +24,8 @@ import "../../settings/workspace-settings-content.scss";
 import "./teamspace-general-content.scss";
 
 const ACCESS: TeamspaceAccess[] = ["open", "closed", "private"];
+type TopLevelCreate = NonNullable<Teamspace["topLevelCreate"]>;
+const TOP_LEVEL_CREATE: TopLevelCreate[] = ["members", "owners"];
 
 /**
  * A teamspace's own settings (Teamspace settings → Settings): icon, name,
@@ -51,6 +53,7 @@ export function TeamspaceGeneralContent({
     setDescriptionAsync,
     setAccessAsync,
     setAccentColorAsync,
+    setTopLevelCreateAsync,
     deleteTeamspaceAsync,
   } = useManageTeamspaces();
   const patchPageMut = usePatchPage(({ id, patch }) => patchPage(id, patch));
@@ -226,6 +229,24 @@ export function TeamspaceGeneralContent({
           options={ACCESS.map((a) => ({
             value: a,
             label: t(`teamspaces.access.${a}`),
+          }))}
+        />
+      </SettingRow>
+
+      <SettingRow
+        label={t("teamspaceSettings.topLevelCreate", "Who can add pages")}
+        description={t(
+          "teamspaceSettings.topLevelCreateDesc",
+          "Who can add pages at the top level of this teamspace. Sub-pages aren't affected.",
+        )}
+      >
+        <Select<TopLevelCreate>
+          value={ts.topLevelCreate ?? "members"}
+          disabled={!isOwner}
+          onChange={(v) => void setTopLevelCreateAsync(ts.id, v)}
+          options={TOP_LEVEL_CREATE.map((v) => ({
+            value: v,
+            label: t(`teamspaceSettings.topLevelCreate_${v}`),
           }))}
         />
       </SettingRow>

@@ -939,6 +939,10 @@
     "teamspaceRoot": "Isto é um espaço de equipe. Mova-o para outro espaço de trabalho pelo caminho Configurações → Espaços de equipe."
   },
   "teamspaceSettings": {
+    "topLevelCreate": "Quem pode adicionar páginas",
+    "topLevelCreateDesc": "Quem pode adicionar páginas no primeiro nível deste espaço de equipe. As subpáginas não são afetadas.",
+    "topLevelCreate_members": "Todos",
+    "topLevelCreate_owners": "Somente proprietários",
     "readOnly": "Somente os proprietários do espaço de equipe podem alterar estas configurações.",
     "icon": "Ícone",
     "iconDesc": "Exibido ao lado do nome do espaço de equipe na barra lateral.",

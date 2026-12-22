@@ -372,7 +372,7 @@ export function LibraryPalette({ onClose }: { onClose?: () => void }) {
   const space = useCurrentSpace();
   const teamspaceId = space.kind === "teamspace" ? space.id : null;
   const inTeamspace = teamspaceId != null;
-  const { createPageInSpace } = useCreatePageInSpace();
+  const { createPageInSpace, canCreate } = useCreatePageInSpace();
 
   // A workspace-only tab (e.g. opened from the Favorites section) doesn't
   // exist inside a teamspace — fall back to Recents there.
@@ -475,6 +475,7 @@ export function LibraryPalette({ onClose }: { onClose?: () => void }) {
               color: "white",
               borderRadius: "var(--tt-radius-sm)",
             }}
+            disabled={!canCreate}
             onClick={newPage}
           >
             <span className="tiptap-button-text" style={{ width: "75px" }}>
@@ -500,7 +501,7 @@ export function LibraryPalette({ onClose }: { onClose?: () => void }) {
           <div className="library-empty">
             <FileIcon className="library-empty__icon" />
             <p className="library-empty__text">{t(TAB_EMPTY[tab])}</p>
-            {tab === "Recents" && rows.length === 0 && (
+            {tab === "Recents" && rows.length === 0 && canCreate && (
               <button
                 className="library-palette-content__new-btn"
                 onClick={newPage}
