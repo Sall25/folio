@@ -1,5 +1,11 @@
 {
-  "drafts": { "approve": "Approve", "reject": "Reject" },
+  "drafts": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "pending": "Draft",
+    "rejected": "Rejected",
+    "remove": "Remove draft"
+  },
   "desktopHome": {
     "fromAnyApp": "From any app",
     "roomHint": "Chat with your team",

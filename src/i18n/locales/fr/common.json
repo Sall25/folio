@@ -1,5 +1,11 @@
 {
-  "drafts": { "approve": "Approuver", "reject": "Refuser" },
+  "drafts": {
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "pending": "Brouillon",
+    "rejected": "Refusé",
+    "remove": "Retirer le brouillon"
+  },
   "desktopHome": {
     "fromAnyApp": "Depuis n'importe quelle app",
     "roomHint": "Discuter avec l'équipe",

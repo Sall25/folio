@@ -925,6 +925,8 @@ export type Page = {
   workspaceId: ID;
   teamspaceId: ID | null;
   category: PageCategory;
+  /** Set while the page is in Drafts. */
+  draftStatus?: "pending" | "rejected" | null;
   /** Database membership — null when this page is not a database row. */
   sourceId: ID | null;
   /** Cell values keyed by propertyId — null when not a database row. */

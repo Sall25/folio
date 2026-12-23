@@ -1,5 +1,11 @@
 {
-  "drafts": { "approve": "Aprovar", "reject": "Rejeitar" },
+  "drafts": {
+    "approve": "Aprovar",
+    "reject": "Rejeitar",
+    "pending": "Rascunho",
+    "rejected": "Rejeitado",
+    "remove": "Remover rascunho"
+  },
   "desktopHome": {
     "fromAnyApp": "De qualquer aplicativo",
     "roomHint": "Converse com sua equipe",

@@ -16,7 +16,8 @@ export const fetchPages = () => http<Page[]>("/pages");
 const LIGHT_COLUMNS =
   "id,title,settings,cover,parent_id,category,source_id,values,created_at," +
   "updated_at,workspace_id,general_access,general_access_role,owner_id," +
-  "deleted_at,teamspace_id,edited_by,published_at,publish_subpages";
+  "deleted_at,teamspace_id,edited_by,published_at,publish_subpages," +
+  "draft_status";
 
 export async function fetchPagesLight(): Promise<Page[]> {
   const { data, error } = await supabase.from("pages").select(LIGHT_COLUMNS);
@@ -167,11 +168,15 @@ export async function movePageUnder(
   if (error) throw new Error(error.message);
 }
 
-/** Approve or reject a draft (owners only). */
-export async function reviewDraft(id: ID, approve: boolean): Promise<void> {
+/** Decide on a draft. 'remove' sends a rejected one back to its author's
+ *  Private pages; the others are for workspace owners. */
+export async function reviewDraft(
+  id: ID,
+  decision: "approve" | "reject" | "pending" | "remove",
+): Promise<void> {
   const { error } = await supabase.rpc("review_draft", {
     p_id: id,
-    approve,
+    decision,
   });
   if (error) throw new Error(error.message);
 }

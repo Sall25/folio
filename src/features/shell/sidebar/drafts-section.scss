@@ -1,0 +1,26 @@
+// A draft's row, with the owner's Approve / Reject on its right. The buttons
+// sit beside the row, not inside it: a button can't hold buttons.
+.drafts-section {
+  // The same gap the sidebar tree leaves between its sections.
+  margin-bottom: 8px;
+}
+
+.drafts-row {
+  position: relative;
+
+  .sb-nav-row {
+    width: 100%;
+  }
+
+  .sb-nav-row {
+    padding-right: 32px;
+  }
+
+  &__author {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: flex;
+    transform: translateY(-50%);
+  }
+}

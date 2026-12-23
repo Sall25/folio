@@ -23,6 +23,7 @@ import { useActivePageState } from "./context/active-page-context";
 import { Bone } from "../shell/skeletons";
 import { usePageTree } from "src/hooks/use-pages";
 import { PageItemIcon } from "./page-item/page-item-icon";
+import { DraftStatusSelect } from "./draft-status-select";
 
 // Where a page can live — mirrors the sidebar sections. "Teamspaces" isn't a
 // plain option: the menu lists the teamspaces themselves, and picking one
@@ -145,6 +146,11 @@ export function PageCategorySelect({
       document.removeEventListener("keydown", onKey);
     };
   }, [open, updatePosition]);
+
+  // A draft is reviewed, not moved.
+  if (value === "Drafts" && activePageId && !isLoading) {
+    return <DraftStatusSelect pageId={activePageId} />;
+  }
 
   if (isLoading) {
     return (

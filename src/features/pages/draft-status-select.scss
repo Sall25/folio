@@ -1,0 +1,52 @@
+.draft-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &--pending {
+    --draft-tone: #b7791f;
+  }
+  &--approve {
+    --draft-tone: #2f855a;
+  }
+  &--rejected {
+    --draft-tone: #c53030;
+  }
+
+  &__trigger.tiptap-button,
+  &__remove.tiptap-button {
+    height: 26px;
+    gap: 6px;
+    color: var(--draft-tone);
+    background: color-mix(in srgb, var(--draft-tone) 14%, transparent);
+  }
+
+  // The author only reads the status: keep it at full strength.
+  &__trigger.tiptap-button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--draft-tone);
+    flex-shrink: 0;
+  }
+}
+
+// Portaled, so outside .draft-status.
+.draft-status__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 4px;
+  z-index: 10000;
+
+  .draft-status__option {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+}
