@@ -75,6 +75,8 @@ import { useHiddenSections } from "../hooks/use-hidden-sections";
 import { useEditorLayoutActions } from "../context/editor-layout-context";
 import { RoomsSection } from "../../chat/rooms-section";
 import { SbPlusIcon } from "src/components/tiptap-icons/sidebar-icons";
+import { useCanAddPageUnder } from "src/hooks/use-can-add-page-under";
+import { useCurrentSpace } from "src/hooks/use-current-space";
 
 type DropZone = "before" | "after" | "inside";
 
@@ -286,6 +288,7 @@ function SidebarTreeEmpty({ onNewPage }: { onNewPage?: () => void }) {
 }
 
 const CATEGORY_TRANSLATION_MAP: Record<PageCategory, string> = {
+  Drafts: "section.drafts",
   Recent: "section.recent",
   Favorites: "section.favorites",
   Shared: "section.shared",
@@ -359,6 +362,12 @@ function TreeSection({
   const onAddClick = useCallback(
     () => (category === "Recent" ? undefined : onAddPage?.(category)),
     [onAddPage, category],
+  );
+
+  // In an owners-only teamspace, only owners can add pages.
+  const space = useCurrentSpace();
+  const canAddTop = useCanAddPageUnder(
+    space.kind === "teamspace" ? space.id : null,
   );
 
   const { t } = useTranslation();
@@ -443,7 +452,7 @@ function TreeSection({
       headerRef={setHeaderRef}
       bodyRef={setBodyRef}
       dropActive={isSectionDrop}
-      onAddClick={onAddClick}
+      onAddClick={canAddTop ? onAddClick : undefined}
       addLabel={t("ui.newPageIn", {
         section: labelOverride ?? t(CATEGORY_TRANSLATION_MAP[category]),
       })}
@@ -480,7 +489,9 @@ function TreeSection({
         ))
       ) : rows.length === 0 ? (
         <SidebarTreeEmpty
-          onNewPage={category === "Recent" ? undefined : onAddClick}
+          onNewPage={
+            category === "Recent" || !canAddTop ? undefined : onAddClick
+          }
         />
       ) : (
         rows.map((node) => (

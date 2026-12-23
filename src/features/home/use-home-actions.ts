@@ -3,6 +3,7 @@ import type { Page } from "src/types";
 import { useCreatePage } from "src/hooks/use-create-page";
 import { useActivePageActions } from "../pages/context/active-page-context";
 import { makePage } from "src/utils/make-page";
+import { useCanAddPageUnder } from "src/hooks/use-can-add-page-under";
 import { useTemplates } from "src/hooks/use-templates";
 import { useClonePage } from "src/features/database/hooks/use-clone-page";
 import { useCurrentPerson } from "src/hooks/use-session";
@@ -16,6 +17,10 @@ export function useHomeActions() {
   const { t } = useTranslation();
   const { setActivePageId } = useActivePageActions();
   const createPage = useCreatePage();
+  const current = useCurrentSpace();
+  const canAdd = useCanAddPageUnder(
+    current.kind === "teamspace" ? current.id : null,
+  );
   const { person } = useCurrentPerson();
   const { workspaceId } = useCurrentWorkspace();
   const space = useCurrentSpace();
@@ -44,8 +49,9 @@ export function useHomeActions() {
             ownerId: person.id,
             workspaceId,
           });
+    // Refused: the hook shows why; don't navigate to a page that isn't there.
     createPage.mutate(page);
-    setActivePageId(page.id);
+    if (canAdd) setActivePageId(page.id);
   };
 
   // A template is copied into the current space and opened.

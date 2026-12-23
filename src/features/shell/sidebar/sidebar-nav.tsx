@@ -41,7 +41,7 @@ export const SidebarNav = memo(() => {
   const space = useCurrentSpace();
   const { sidebarView, setSidebarView, onCollapsedChange } = useEditorLayout();
 
-  const { createPageInSpace, isPending } = useCreatePageInSpace();
+  const { createPageInSpace, canCreate, isPending } = useCreatePageInSpace();
   const { setActivePageId } = useActivePageActions();
   const { data: chatUnread = {} } = useUnreadCounts();
   const chatTotal = useMemo(
@@ -65,7 +65,6 @@ export const SidebarNav = memo(() => {
     }
     setSidebarView(id);
   };
-
 
   return (
     <nav className="sb-nav" aria-label={t("sidebar.navigation", "Sidebar")}>
@@ -105,7 +104,7 @@ export const SidebarNav = memo(() => {
         <SidebarNavRow
           icon={<SbComposeIcon {...SB_ICON} />}
           label={t("page.newPage")}
-          disabled={isPending}
+          disabled={isPending || !canCreate}
           onClick={() => {
             createPageInSpace(t("page.newPage"))
               .then((page) => {

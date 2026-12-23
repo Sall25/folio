@@ -250,7 +250,8 @@ function TitleGroup({ view }: { view: View }) {
       {view !== "home" &&
         activePage &&
         pageLocation &&
-        canEditContent &&
+        // Owners only read a draft, but they're the ones who review it.
+        (canEditContent || activePage.category === "Drafts") &&
         !isLoading && <PageCategorySelect {...pageLocation} />}
       <SyncStatus />
     </ToolbarGroup>

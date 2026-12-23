@@ -12,6 +12,7 @@ import "./customize-sidebar-panel.scss";
 import { Spacer } from "src/components/tiptap-ui-primitive/spacer";
 
 const SECTION_LABEL: Record<SidebarSectionKey, string> = {
+  Drafts: "section.drafts",
   Recent: "section.recent",
   Favorites: "section.favorites",
   Shared: "section.shared",

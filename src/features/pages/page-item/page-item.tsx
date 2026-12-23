@@ -50,6 +50,7 @@ import { teamspaceTint } from "src/lib/teamspace-color";
 import { useTeamspaceAccentColor } from "src/hooks/use-teamspaces";
 import { TeamspaceFaces } from "./teamspace-faces";
 import { TeamspaceActionsSheet } from "./teamspace-actions-sheet";
+import { useCanAddPageUnder } from "src/hooks/use-can-add-page-under";
 
 function initialOf(title: string): string {
   return Array.from(title.trim())[0]?.toUpperCase() ?? "T";
@@ -146,6 +147,7 @@ function PageItemView({
   // A teamspace's root page carries its own id as teamspace_id — that's how
   // this row knows it IS a teamspace, and offers to enter it.
   const isTeamspaceRoot = page.teamspaceId === page.id;
+  const canAddInside = useCanAddPageUnder(page.teamspaceId ?? null);
   // A teamspace shown here though its home is another workspace (you chose
   // to also show it here): a small "also" tag. Its root page lives in its
   // home workspace.
@@ -473,17 +475,19 @@ function PageItemView({
                     onRenameAsync={async () => setEditing(true)}
                     openSignal={menuSignal}
                   />
-                  <Button
-                    style={smallButtonStyle}
-                    variant="ghost"
-                    tooltip="New page"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      newPageInside();
-                    }}
-                  >
-                    <TbPlus {...SB_ICON_SM} className="tiptap-button-icon" />
-                  </Button>
+                  {canAddInside && (
+                    <Button
+                      style={smallButtonStyle}
+                      variant="ghost"
+                      tooltip="New page"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        newPageInside();
+                      }}
+                    >
+                      <TbPlus {...SB_ICON_SM} className="tiptap-button-icon" />
+                    </Button>
+                  )}
                 </>
               )}
               {isTeamspaceRoot && (
@@ -514,7 +518,7 @@ function PageItemView({
       {sheetOpen && (
         <TeamspaceActionsSheet
           title={title}
-          canCreate={canEditContent}
+          canCreate={canEditContent && canAddInside}
           onClose={() => setSheetOpen(false)}
           onOpenPage={() => setActivePageId(page.id)}
           onOpenSpace={() => goToSpace(page.id)}

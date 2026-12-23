@@ -17,7 +17,13 @@ export type PageView = "Full" | "Center" | "Peek";
 // Primitives
 // ─────────────────────────────────────────────────────────────────────────────
 export type StatusColor =
-  "gray" | "blue" | "green" | "orange" | "red" | "purple" | "yellow";
+  | "gray"
+  | "blue"
+  | "green"
+  | "orange"
+  | "red"
+  | "purple"
+  | "yellow";
 
 export interface StatusItem {
   id: string;
@@ -184,7 +190,10 @@ export type AggregationFunction =
 export type DecimalPlaces = "default" | 0 | 1 | 2 | 3 | 4 | 5;
 export type NumberShowAs = "number" | "bar" | "ring";
 export type DateNotifications =
-  "none" | "same_day" | "1_day_before" | "2_days_before";
+  | "none"
+  | "same_day"
+  | "1_day_before"
+  | "2_days_before";
 
 export type PropertyConfig =
   | { type: "title"; showPageIcon?: boolean }
@@ -865,7 +874,14 @@ export type UpdatedAt = number | null;
 // Stored categories only. "Recent" is a derived view (sort by updatedAt),
 // not a stored category — it lives in the sidebar code, not on the page.
 export type PageCategory =
-  "Recent" | "Favorites" | "Shared" | "Private" | "Template" | "Teamspaces";
+  | "Recent"
+  | "Favorites"
+  | "Shared"
+  | "Private"
+  | "Template"
+  | "Teamspaces"
+  /** Shared by a member, waiting for an owner's approval. */
+  | "Drafts";
 
 export type PageSettings = {
   width: "medium" | "full";
@@ -909,6 +925,8 @@ export type Page = {
   workspaceId: ID;
   teamspaceId: ID | null;
   category: PageCategory;
+  /** Set while the page is in Drafts. */
+  draftStatus?: "pending" | "rejected" | null;
   /** Database membership — null when this page is not a database row. */
   sourceId: ID | null;
   /** Cell values keyed by propertyId — null when not a database row. */
@@ -938,7 +956,13 @@ export type PageTreeNode = {
 export type SaveState = "saved" | "unsaved" | "saving";
 
 export type View =
-  "home" | "page" | "resources" | "library" | "inbox" | "trash" | "chat";
+  | "home"
+  | "page"
+  | "resources"
+  | "library"
+  | "inbox"
+  | "trash"
+  | "chat";
 
 export type SimpleEditorContentProps = {
   activePage: Page;
@@ -1037,6 +1061,9 @@ export interface WorkspaceSettings {
   showRecentActivityOnProfiles: boolean;
   hoverCardsEnabled: boolean;
 
+  /** A member's shared page waits in Drafts until an owner approves it. */
+  sharedNeedsApproval?: boolean;
+
   /** Invite link — folded in from the former standalone settings singleton. */
   inviteLink: InviteLink;
 
@@ -1131,6 +1158,7 @@ export interface Teamspace {
   workspaceId: ID;
   description: string | null;
   access: TeamspaceAccess;
+  topLevelCreate?: "members" | "owners";
   /** People directly in the teamspace. */
   memberIds: ID[];
   /** Groups attached — their members gain access. */
@@ -1204,7 +1232,11 @@ export type Comment = {
 };
 
 export type ThreadStatus =
-  "active" | "resolved" | "drafted" | "open" | "deleted";
+  | "active"
+  | "resolved"
+  | "drafted"
+  | "open"
+  | "deleted";
 
 // A suggested replacement for the anchored text (a "suggestion" thread).
 //   original — the text when it was suggested (shown struck through, and

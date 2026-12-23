@@ -12,7 +12,7 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 export const NewPageButton = memo(
   ({ className, label = false }: { className?: string; label?: boolean }) => {
     const { t } = useTranslation();
-    const { createPageInSpace, isPending } = useCreatePageInSpace();
+    const { createPageInSpace, canCreate, isPending } = useCreatePageInSpace();
     const { setActivePageId } = useActivePageActions();
     const isMobile = useIsMobile();
     const { onCollapsedChange } = useEditorLayoutActions();
@@ -23,7 +23,7 @@ export const NewPageButton = memo(
         className={className}
         aria-label={t("page.newPage")}
         tooltip={t("page.newPage")}
-        disabled={isPending}
+        disabled={isPending || !canCreate}
         onClick={() => {
           createPageInSpace(t("page.newPage"))
             .then((page) => {

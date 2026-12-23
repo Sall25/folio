@@ -1,10 +1,11 @@
 import { useCallback } from "react";
-import type { Page } from "src/types";
+import type { Page, Teamspace } from "src/types";
 import { makePage } from "src/utils/make-page";
 import { useCreatePage } from "src/hooks/use-create-page";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { useCurrentWorkspace } from "src/hooks/use-workspaces";
 import { useCurrentSpace } from "src/hooks/use-current-space";
+import { useTeamspaces } from "src/hooks/use-teamspaces";
 
 // One rule for "new page here":
 //   • in your workspace → a root-level Private page;
@@ -16,10 +17,21 @@ export function useCreatePageInSpace() {
   const { person } = useCurrentPerson();
   const { workspaceId } = useCurrentWorkspace();
   const space = useCurrentSpace();
+  const { data: teamspaces = [] } = useTeamspaces();
+
+  // Some teamspaces only let owners add top-level pages (the database
+  // enforces it; this keeps the buttons honest).
+  const teamspace =
+    space.kind === "teamspace"
+      ? (teamspaces as Teamspace[]).find((t) => t.id === space.id)
+      : undefined;
+  const canCreate =
+    teamspace?.topLevelCreate !== "owners" ||
+    (!!person && teamspace.ownerIds.includes(person.id));
 
   const buildPage = useCallback(
     (title: string): Page | null => {
-      if (!person || !workspaceId) return null;
+      if (!person || !workspaceId || !canCreate) return null;
       if (space.kind === "teamspace") {
         return makePage({
           title,
@@ -38,10 +50,11 @@ export function useCreatePageInSpace() {
         workspaceId,
       });
     },
-    [person, workspaceId, space],
+    [person, workspaceId, space, canCreate],
   );
 
-  // Resolves with the created page, or null if the session isn't loaded yet.
+  // Resolves with the created page, or null if the session isn't loaded yet or
+  // the caller can't add pages here.
   const createPageInSpace = useCallback(
     async (title: string): Promise<Page | null> => {
       const page = buildPage(title);
@@ -52,5 +65,10 @@ export function useCreatePageInSpace() {
     [buildPage, createPage],
   );
 
-  return { buildPage, createPageInSpace, isPending: createPage.isPending };
+  return {
+    buildPage,
+    createPageInSpace,
+    canCreate,
+    isPending: createPage.isPending,
+  };
 }

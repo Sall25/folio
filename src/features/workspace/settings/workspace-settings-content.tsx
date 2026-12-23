@@ -437,6 +437,17 @@ export function WorkspaceSettingsContent() {
           onChange={(v) => set("hoverCardsEnabled", v)}
         />
       </SettingRow>
+
+      <SettingRow
+        label={t("settings.workspace.sharedApproval")}
+        description={t("settings.workspace.sharedApprovalDesc")}
+      >
+        <Toggle
+          checked={!!s.sharedNeedsApproval}
+          disabled={!isOwner}
+          onChange={(v) => set("sharedNeedsApproval", v)}
+        />
+      </SettingRow>
     </div>
   );
 }

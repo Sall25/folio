@@ -1,4 +1,11 @@
 {
+  "drafts": {
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "pending": "Brouillon",
+    "rejected": "Refusé",
+    "remove": "Retirer le brouillon"
+  },
   "desktopHome": {
     "fromAnyApp": "Depuis n'importe quelle app",
     "roomHint": "Discuter avec l'équipe",
@@ -561,6 +568,7 @@
     "items_other": "{{count}} éléments"
   },
   "section": {
+    "drafts": "Brouillons",
     "private": "Privés",
     "shared": "Partagés",
     "teamspaces": "Travail de Groupes",
@@ -802,6 +810,10 @@
     "teamspaceRoot": "Ceci est un espace d’équipe. Déplace-le vers un autre espace de travail depuis Paramètres → Espaces d’équipe."
   },
   "teamspaceSettings": {
+    "topLevelCreate": "Qui peut ajouter des pages",
+    "topLevelCreateDesc": "Qui peut ajouter des pages dans cet espace d’équipe, sous-pages comprises.",
+    "topLevelCreate_members": "Tout le monde",
+    "topLevelCreate_owners": "Propriétaires uniquement",
     "readOnly": "Seuls les propriétaires de l’espace d’équipe peuvent modifier ces paramètres.",
     "icon": "Icône",
     "iconDesc": "Affichée à côté du nom de l’espace d’équipe dans la barre latérale.",
@@ -819,6 +831,7 @@
     "delete": "Supprimer l’espace d’équipe"
   },
   "teamspaces": {
+    "ownersOnlyCreate": "Seuls les propriétaires de l’espace d’équipe peuvent ajouter des pages ici.",
     "color": "Couleur",
     "colorAuto": "Comme l’icône",
     "searchPlaceholder": "Rechercher des espaces d’équipe...",
@@ -1000,6 +1013,8 @@
       "lightNote": "Image claire : le verre en prend la teinte, avec un texte sombre."
     },
     "workspace": {
+      "sharedApproval": "Approbation des pages partagées",
+      "sharedApprovalDesc": "La page partagée par un membre reste dans les brouillons jusqu’à l’approbation d’un propriétaire.",
       "banner": "Bannière d’accueil",
       "bannerDesc": "Une page affichée en haut de l’accueil de tout le monde : sa couverture, ses premières lignes et ses pages.",
       "noBanner": "Aucune bannière",
@@ -2049,7 +2064,7 @@
       "change": "Modifier",
       "addHelp": "Ajouter une description",
       "selectType": "Choisir un type",
-        "addQuestion": "Ajouter une question",
+      "addQuestion": "Ajouter une question",
       "always": "Toujours",
       "answerCount_one": "réponse",
       "answerCount_other": "réponses",
@@ -2855,9 +2870,9 @@
   "notif.reminder.remind.1_day_before": "Rappel 1 jour avant le {{dateShort}}",
   "notif.reminder.remind.2_days_before": "Rappel 2 jours avant le {{dateShort}}",
   "notif.reminder.remind.1_week_before": "Rappel 1 semaine avant le {{dateShort}}",
-    "notif.form.response": "{{who}} a répondu à « {{page}} »",
+  "notif.form.response": "{{who}} a répondu à « {{page}} »",
   "notif.form.responseAnon": "Quelqu'un a répondu à « {{page}} »",
-"notif.chat.you.dm": "{{who}} vous a mentionné dans un message privé",
+  "notif.chat.you.dm": "{{who}} vous a mentionné dans un message privé",
   "notif.chat.you.page": "{{who}} vous a mentionné dans la discussion de « {{page}} »",
   "notif.chat.you.room": "{{who}} vous a mentionné dans #{{room}}",
   "notif.chat.all.dm": "{{who}} a mentionné tout le monde dans un message privé",

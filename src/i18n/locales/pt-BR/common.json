@@ -1,4 +1,11 @@
 {
+  "drafts": {
+    "approve": "Aprovar",
+    "reject": "Rejeitar",
+    "pending": "Rascunho",
+    "rejected": "Rejeitado",
+    "remove": "Remover rascunho"
+  },
   "desktopHome": {
     "fromAnyApp": "De qualquer aplicativo",
     "roomHint": "Converse com sua equipe",
@@ -698,6 +705,7 @@
     "items_other": "{{count}} itens"
   },
   "section": {
+    "drafts": "Rascunhos",
     "private": "Privados",
     "shared": "Compartilhados",
     "teamspaces": "Espaços de equipe",
@@ -939,6 +947,10 @@
     "teamspaceRoot": "Isto é um espaço de equipe. Mova-o para outro espaço de trabalho pelo caminho Configurações → Espaços de equipe."
   },
   "teamspaceSettings": {
+    "topLevelCreate": "Quem pode adicionar páginas",
+    "topLevelCreateDesc": "Quem pode adicionar páginas neste espaço de equipe, incluindo subpáginas.",
+    "topLevelCreate_members": "Todos",
+    "topLevelCreate_owners": "Somente proprietários",
     "readOnly": "Somente os proprietários do espaço de equipe podem alterar estas configurações.",
     "icon": "Ícone",
     "iconDesc": "Exibido ao lado do nome do espaço de equipe na barra lateral.",
@@ -956,6 +968,7 @@
     "delete": "Excluir espaço de equipe"
   },
   "teamspaces": {
+    "ownersOnlyCreate": "Somente os proprietários do espaço de equipe podem adicionar páginas aqui.",
     "color": "Cor",
     "colorAuto": "Combinar com o ícone",
     "searchPlaceholder": "Buscar espaços de equipe...",
@@ -1066,6 +1079,8 @@
       "lightNote": "Imagem clara: o vidro ganha o tom dela, com texto escuro."
     },
     "workspace": {
+      "sharedApproval": "Páginas compartilhadas exigem aprovação",
+      "sharedApprovalDesc": "A página compartilhada por um membro fica em Rascunhos até um proprietário aprovar.",
       "banner": "Banner do Início",
       "bannerDesc": "Uma página exibida no topo do Início de todas as pessoas: a capa, as primeiras linhas e as páginas dela.",
       "noBanner": "Sem banner",

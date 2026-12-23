@@ -163,6 +163,11 @@ export function useManageTeamspaces() {
     setAccessAsync: (id: ID, access: TeamspaceAccess) =>
       patch.mutateAsync({ id, patch: { access } }),
 
+    setTopLevelCreateAsync: (
+      id: ID,
+      topLevelCreate: NonNullable<Teamspace["topLevelCreate"]>,
+    ) => patch.mutateAsync({ id, patch: { topLevelCreate } }),
+
     setAccentColorAsync: (id: ID, accentColor: string | null) =>
       patch.mutateAsync({ id, patch: { accentColor } }),
 

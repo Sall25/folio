@@ -121,3 +121,9 @@
     display: none;
   }
 }
+
+.sb-nav-row:disabled,
+.tiptap-button.sb-top__new:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
