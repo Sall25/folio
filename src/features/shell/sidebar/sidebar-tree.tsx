@@ -288,6 +288,7 @@ function SidebarTreeEmpty({ onNewPage }: { onNewPage?: () => void }) {
 }
 
 const CATEGORY_TRANSLATION_MAP: Record<PageCategory, string> = {
+  Drafts: "section.drafts",
   Recent: "section.recent",
   Favorites: "section.favorites",
   Shared: "section.shared",

@@ -1,4 +1,5 @@
 {
+  "drafts": { "approve": "Aprovar", "reject": "Rejeitar" },
   "desktopHome": {
     "fromAnyApp": "De qualquer aplicativo",
     "roomHint": "Converse com sua equipe",
@@ -698,6 +699,7 @@
     "items_other": "{{count}} itens"
   },
   "section": {
+    "drafts": "Rascunhos",
     "private": "Privados",
     "shared": "Compartilhados",
     "teamspaces": "Espaços de equipe",
@@ -1071,6 +1073,8 @@
       "lightNote": "Imagem clara: o vidro ganha o tom dela, com texto escuro."
     },
     "workspace": {
+      "sharedApproval": "Páginas compartilhadas exigem aprovação",
+      "sharedApprovalDesc": "A página compartilhada por um membro fica em Rascunhos até um proprietário aprovar.",
       "banner": "Banner do Início",
       "bannerDesc": "Uma página exibida no topo do Início de todas as pessoas: a capa, as primeiras linhas e as páginas dela.",
       "noBanner": "Sem banner",

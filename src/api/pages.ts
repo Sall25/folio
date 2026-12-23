@@ -166,3 +166,12 @@ export async function movePageUnder(
   });
   if (error) throw new Error(error.message);
 }
+
+/** Approve or reject a draft (owners only). */
+export async function reviewDraft(id: ID, approve: boolean): Promise<void> {
+  const { error } = await supabase.rpc("review_draft", {
+    p_id: id,
+    approve,
+  });
+  if (error) throw new Error(error.message);
+}

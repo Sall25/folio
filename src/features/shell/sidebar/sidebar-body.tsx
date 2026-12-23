@@ -57,6 +57,7 @@ import { CreateRoomModal, NewDmModal } from "../../chat/chat-modals";
 import { TeamspacesPanel } from "../../workspace/teamspaces/teamspaces-panel/teamspaces-panel";
 import { TeamspaceMembersModal } from "../../workspace/teamspaces/teamspace-members/teamspace-members-modal";
 import { SidebarNavRow } from "./sidebar-nav-row";
+import { DraftsSection } from "./drafts-section";
 import { SB_ICON } from "./sidebar-icon";
 import "./sidebar-tabs.scss";
 import { useRecentLimit } from "../hooks/use-recent-limit";
@@ -410,6 +411,7 @@ export const SidebarBody = memo(() => {
         return (
           <>
             <div style={{ display: "contents" }}>
+              {!teamspaceId && <DraftsSection onOpen={closeDrawerOnMobile} />}
               <TeamspacePinContext.Provider value={pinControl}>
                 <SidebarTree
                   key={teamspaceId ?? "workspace"}

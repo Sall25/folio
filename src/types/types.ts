@@ -879,7 +879,9 @@ export type PageCategory =
   | "Shared"
   | "Private"
   | "Template"
-  | "Teamspaces";
+  | "Teamspaces"
+  /** Shared by a member, waiting for an owner's approval. */
+  | "Drafts";
 
 export type PageSettings = {
   width: "medium" | "full";
@@ -1057,6 +1059,9 @@ export interface WorkspaceSettings {
   showRecentActivityOnProfiles: boolean;
   hoverCardsEnabled: boolean;
 
+  /** A member's shared page waits in Drafts until an owner approves it. */
+  sharedNeedsApproval?: boolean;
+
   /** Invite link — folded in from the former standalone settings singleton. */
   inviteLink: InviteLink;
 
@@ -1151,6 +1156,7 @@ export interface Teamspace {
   workspaceId: ID;
   description: string | null;
   access: TeamspaceAccess;
+  topLevelCreate?: "members" | "owners";
   /** People directly in the teamspace. */
   memberIds: ID[];
   /** Groups attached — their members gain access. */
@@ -1160,8 +1166,6 @@ export interface Teamspace {
   createdAt: CreatedAt;
   pinnedPageIds?: ID[];
   accentColor?: string | null;
-
-  topLevelCreate?: "members" | "owners";
 }
 
 // ── Derived helpers (pure) ───────────────────────────────────────────────

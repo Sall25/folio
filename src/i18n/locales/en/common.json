@@ -1,4 +1,5 @@
 {
+  "drafts": { "approve": "Approve", "reject": "Reject" },
   "desktopHome": {
     "fromAnyApp": "From any app",
     "roomHint": "Chat with your team",
@@ -698,6 +699,7 @@
     "items_other": "{{count}} items"
   },
   "section": {
+    "drafts": "Drafts",
     "private": "Private",
     "shared": "Shared",
     "teamspaces": "Teamspaces",
@@ -1071,6 +1073,8 @@
       "lightNote": "Light picture: the glass is tinted from it, with dark text."
     },
     "workspace": {
+      "sharedApproval": "Shared pages need approval",
+      "sharedApprovalDesc": "A member's shared page waits in Drafts until an owner approves it.",
       "banner": "Home banner",
       "bannerDesc": "A page shown at the top of everyone's Home: its cover, first lines and pages.",
       "noBanner": "No banner",

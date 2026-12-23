@@ -352,6 +352,7 @@ function RecentGrid({
 
 // Per-tab empty copy (i18n keys, resolved with t() at render).
 const TAB_EMPTY: Record<LibraryTab, string> = {
+  Drafts: "library.empty.private",
   Recents: "library.empty.recents",
   Favorites: "library.empty.favorites",
   Shared: "library.empty.shared",
