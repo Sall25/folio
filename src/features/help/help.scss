@@ -1237,3 +1237,101 @@ $help-font:
 .help-search__box:focus-within {
   border-color: var(--l-text);
 }
+// Home only: a soft glow behind the hero, over the dot grid.
+.help__main:has(.help-home)::before {
+  background-image:
+    radial-gradient(
+      ellipse 50% 36% at 50% 36%,
+      color-mix(in srgb, var(--l-text) 9%, transparent),
+      color-mix(in srgb, var(--l-text) 4%, transparent) 55%,
+      transparent 100%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--l-text) 12%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    22px 22px;
+}
+.landing:not([data-theme="dark"]) .help__main:has(.help-home) {
+  background-color: var(--l-subtle);
+
+  &::before {
+    background-image:
+      radial-gradient(
+        ellipse 50% 36% at 50% 36%,
+        var(--l-bg),
+        transparent 100%
+      ),
+      radial-gradient(
+        color-mix(in srgb, var(--l-text) 12%, transparent) 1px,
+        transparent 1px
+      );
+  }
+}
+// Dots and glow fade in under the header, then out above the cards.
+.help__main:has(.help-home)::before {
+  mask-image: linear-gradient(
+    transparent,
+    #000 140px,
+    #000 55%,
+    transparent
+  );
+}
+
+// Light mode: ease from the header's white into the tint, not a hard step.
+.landing:not([data-theme="dark"]) .help__main:has(.help-home) {
+  background: linear-gradient(var(--l-bg), var(--l-subtle) 260px);
+}
+.help-search__box {
+  background: var(--l-surface);
+  box-shadow: var(--l-shadow);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+
+  &:focus-within {
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:focus-within {
+      transform: none;
+    }
+  }
+}
+@keyframes help-rise {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // Hero: one by one on load.
+  .help-hero > * {
+    animation: help-rise 0.5s ease-out backwards;
+
+    &:nth-child(2) {
+      animation-delay: 0.08s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.16s;
+    }
+  }
+
+  // Further down: tied to the scroll position.
+  @supports (animation-timeline: view()) {
+    .help-section__head,
+    .help-grid > *,
+    .help-cards > * {
+      animation: help-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
