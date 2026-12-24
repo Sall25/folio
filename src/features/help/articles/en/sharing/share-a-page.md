@@ -26,6 +26,8 @@ Below the list, **General access** sets who else can open the page: only the peo
 
 Sub-pages share the access of the page they're in, unless you change theirs.
 
+If your workspace has [approval for shared pages](#/help/sharing/approve-shared-pages) on, a member's page waits in Drafts before the workspace can see it.
+
 ## Copy the link
 
 Click **Copy link** to send the page to someone. They open it if their access allows.

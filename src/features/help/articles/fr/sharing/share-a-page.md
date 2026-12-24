@@ -26,6 +26,8 @@ Sous la liste, **Accès général** règle qui d'autre peut ouvrir la page : seu
 
 Les sous-pages reprennent l'accès de la page qui les contient, sauf si vous changez le leur.
 
+Si votre espace de travail a activé [l'approbation des pages partagées](#/help/sharing/approve-shared-pages), la page d'un membre attend dans les brouillons avant que l'espace de travail puisse la voir.
+
 ## Copier le lien
 
 Cliquez sur **Copier le lien** pour envoyer la page. La personne l'ouvre si son accès le permet.
