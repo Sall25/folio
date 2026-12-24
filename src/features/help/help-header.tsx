@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SiDiscord, SiGithub } from "react-icons/si";
 import { Menu, Moon, Sun, X } from "src/components/icons";
 import { FolioMark } from "src/components/brand/folio-mark";
 import { Button } from "src/components/tiptap-ui-primitive/button";
@@ -77,6 +78,7 @@ export function HelpHeader({
         target="_blank"
         rel="noreferrer"
       >
+        <SiGithub className="tiptap-button-icon" />
         <span className="tiptap-button-text">GitHub</span>
       </a>
       {DISCORD_URL && (
@@ -87,6 +89,7 @@ export function HelpHeader({
           target="_blank"
           rel="noreferrer"
         >
+          <SiDiscord className="tiptap-button-icon" />
           <span className="tiptap-button-text">Discord</span>
         </a>
       )}

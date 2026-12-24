@@ -3,6 +3,7 @@ import {
   CardGroupLabel,
   CardItemGroup,
 } from "src/components/tiptap-ui-primitive/card";
+import { ScrollFog } from "src/components/tiptap-ui-primitive/scroll-frog";
 import {
   GUIDES_ID,
   HELP_CATEGORIES,
@@ -58,6 +59,7 @@ export function HelpSidebar({
 
   return (
     <nav className="help-sidebar" aria-label={c.sidebar.label}>
+      <ScrollFog edge="top" color="var(--l-bg)" />
       <CardItemGroup>
         <CardGroupLabel>{c.sidebar.helpCenter}</CardGroupLabel>
         {HELP_CATEGORIES.map((cat) => {
@@ -137,6 +139,7 @@ export function HelpSidebar({
           <span className="tiptap-button-text">GitHub</span>
         </a>
       </CardItemGroup>
+      <ScrollFog edge="bottom" height={40} color="var(--l-bg)" />
     </nav>
   );
 }

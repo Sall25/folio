@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CaretRight, Github } from "src/components/icons";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import { Card, CardBody } from "src/components/tiptap-ui-primitive/card";
@@ -142,6 +142,27 @@ export function HelpArticleView({
     () => (article ? articleHeadings(article.body) : []),
     [article],
   );
+
+  // The section being read: the last heading that has reached the top.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  useEffect(() => {
+    const update = () => {
+      let current = headings[0]?.id ?? null;
+      for (const h of headings) {
+        const el = document.getElementById(h.id);
+        if (el && el.getBoundingClientRect().top <= 160) current = h.id;
+      }
+      setActiveId(current);
+    };
+    const frame = requestAnimationFrame(update);
+    // Capture: whichever element is doing the scrolling.
+    window.addEventListener("scroll", update, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [headings]);
+
   if (!article) return <NotFound c={c} />;
 
   const siblings = articlesOf(articles, category);
@@ -213,7 +234,20 @@ export function HelpArticleView({
       <aside className="help-toc" aria-label={c.article.onThisPage}>
         {headings.length > 0 && (
           <>
-            <span className="help-toc__label">{c.article.onThisPage}</span>
+            <span className="help-toc__label">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                aria-hidden
+              >
+                <path d="M2 3h12M2 8h8M2 13h10" />
+              </svg>
+              {c.article.onThisPage}
+            </span>
             {headings.map((h) => (
               <Button
                 key={h.id}
@@ -221,6 +255,7 @@ export function HelpArticleView({
                 variant="ghost"
                 size="small"
                 className="help-toc__item"
+                aria-current={h.id === activeId ? "location" : undefined}
                 onClick={() => scrollTo(h.id)}
               >
                 <span className="tiptap-button-text">{h.text}</span>

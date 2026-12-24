@@ -176,6 +176,11 @@ $help-font:
   min-height: calc(100% - 1px);
   font-family: $help-font;
   color: var(--l-text);
+  // background-image: radial-gradient(
+  // color-mix(in srgb, var(--l-text) 12%, transparent) 1px,
+  // transparent 1px
+  // );
+  // background-size: 22px 22px;
 
   a {
     color: inherit;
@@ -193,7 +198,7 @@ $help-font:
   &__main {
     flex: 1 1 0;
     min-width: 0;
-    padding: 48px max(16px, 4vw) 80px;
+    padding: 48px max(16px, 2vw) 80px;
   }
 
   @media (max-width: 900px) {
@@ -244,6 +249,8 @@ $help-font:
   gap: 18px;
   padding: 0 10px 40px 12px;
   box-sizing: border-box;
+  padding-bottom: 0;
+
 
   // A scrollbar you can see and grab.
   scrollbar-width: auto;
@@ -388,7 +395,7 @@ $help-font:
 
 // ── Home ────────────────────────────────────────────────────────────────
 .help-home {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -809,7 +816,7 @@ $help-font:
 
 // ── Category and article pages ──────────────────────────────────────────
 .help-page {
-  max-width: 860px;
+  max-width: 1100px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -880,7 +887,7 @@ $help-font:
   &__main {
     flex: 1 1 0;
     min-width: 0;
-    max-width: 760px;
+    max-width: 900px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -1100,4 +1107,133 @@ $help-font:
     font-size: 12.5px;
     color: var(--l-muted);
   }
+}
+.help__main {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 520px;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--l-text) 12%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+    mask-image: linear-gradient(#000 40%, transparent);
+  }
+}
+// The fogs shouldn't shrink, or take up one of the flex gaps.
+.help-sidebar > .scroll-fog {
+  flex: none;
+ 
+
+  &[data-edge="top"] {
+    margin-bottom: calc(-1 * var(--scroll-fog-height) - 18px);
+  }
+
+  &[data-edge="bottom"] {
+      flex: none;
+      margin-top: -18px; // cancels the flex gap only
+  }
+}
+
+
+// Tree lines from a category to its articles.
+.help-sidebar__sub {
+  margin-left: 20px;
+  padding-left: 14px;
+
+  .help-sidebar__subrow {
+    position: relative;
+
+    // The elbow into each article.
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -14px;
+      width: 10px;
+      height: 50%;
+      border-left: 1px solid var(--l-border-2);
+      border-bottom: 1px solid var(--l-border-2);
+      border-bottom-left-radius: 6px;
+    }
+
+    // The trunk carries on down to the next one.
+    &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: -1px;
+      left: -14px;
+      border-left: 1px solid var(--l-border-2);
+    }
+  }
+}
+.help-toc {
+  flex-basis: 220px;
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  &__item.tiptap-button {
+    height: fit-content !important;
+    min-height: fit-content !important;
+    padding: 3px 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+
+    &[aria-current="location"] {
+      color: var(--l-text);
+      font-weight: 600;
+      background: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--l-text) 10%, transparent),
+        transparent
+      );
+    }
+  }
+}
+@media (min-width: 861px) {
+  .help-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding-inline: max(16px, 2vw);
+
+    &__nav {
+      justify-self: start;
+    }
+
+    &__end {
+      justify-self: end;
+    }
+  }
+}
+.help-search__box .help-search__input.tiptap-input {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+
+  &:focus,
+  &:focus-visible {
+    border-color: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+.help-search__box:focus-within {
+  border-color: var(--l-text);
 }
