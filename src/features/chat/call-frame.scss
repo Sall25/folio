@@ -91,11 +91,57 @@
   &.is-chat-closed > .chat-room {
     display: none;
   }
+}
 
-  // The header has to fit a narrow column.
+// The narrow chat column. The class is doubled to outrank the banner's
+// header rules.
+.chat-room-shell.has-call.has-call {
   .chat-room__wide-only,
-  .chat-room__present {
+  .chat-room__present,
+  .chat-room__icon,
+  .study-start__trigger span {
     display: none;
+  }
+
+  .chat-room__header {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  .chat-room__heading {
+    flex: 1;
+    min-width: 0;
+
+    > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .chat-room__title {
+    font-size: 16px;
+  }
+
+  .chat-room__actions {
+    flex: none;
+    gap: 4px;
+  }
+
+  // You're already in the call: the card only needs its title and menu.
+  .call-bar__meta,
+  .call-bar__people,
+  .call-bar__btn.is-primary {
+    display: none;
+  }
+
+  .call-bar {
+    margin-inline: 8px;
   }
 }
 

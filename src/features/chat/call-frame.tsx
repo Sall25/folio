@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { X } from "src/components/icons";
+import { PanelRight, X } from "src/components/icons";
 import { useCurrentPerson } from "src/hooks/use-session";
-import { embeddableRoom, JITSI_DOMAIN } from "src/lib/call-link";
+import { embeddableRoom, JAAS_APP_ID, JITSI_DOMAIN } from "src/lib/call-link";
+import { supabase } from "src/api/supabase-client";
 import { toggleCallChat, useCallState } from "./call-store";
 import "./call-frame.scss";
 
@@ -28,7 +29,9 @@ let script: Promise<JitsiConstructor> | null = null;
 function loadJitsi(): Promise<JitsiConstructor> {
   script ??= new Promise<JitsiConstructor>((resolve, reject) => {
     const el = document.createElement("script");
-    el.src = `https://${JITSI_DOMAIN}/external_api.js`;
+    el.src = JAAS_APP_ID
+      ? `https://${JITSI_DOMAIN}/${JAAS_APP_ID}/external_api.js`
+      : `https://${JITSI_DOMAIN}/external_api.js`;
     el.async = true;
     const fail = () => {
       script = null; // let the next try load it again
@@ -43,6 +46,16 @@ function loadJitsi(): Promise<JitsiConstructor> {
     document.head.appendChild(el);
   });
   return script;
+}
+
+// JaaS only: a short-lived token that signs this account into this call.
+async function fetchToken(url: string): Promise<string | undefined> {
+  if (!JAAS_APP_ID) return undefined;
+  const { data, error } = await supabase.functions.invoke("jaas-token", {
+    body: { url },
+  });
+  if (error || !data?.token) throw new Error("No meeting token");
+  return data.token as string;
 }
 
 /** The meeting, floating over Folio so the chat stays usable. */
@@ -79,20 +92,30 @@ export function CallFrame({
     };
   }, [stage]);
   const docked = stage && rect ? rect : null;
+  const chatToggleLabel = chatOpen
+    ? t("call.hideChat", "Hide chat")
+    : t("call.showChat", "Show chat");
 
   useEffect(() => {
     if (!room) return;
     let api: JitsiApi | undefined;
     let cancelled = false;
-    loadJitsi()
-      .then((Jitsi) => {
+    Promise.all([loadJitsi(), fetchToken(url)])
+      .then(([Jitsi, jwt]) => {
         if (cancelled || !holder.current) return;
         api = new Jitsi(JITSI_DOMAIN, {
           roomName: room,
+          jwt,
           parentNode: holder.current,
           width: "100%",
           height: "100%",
           userInfo: { displayName: name },
+          // Straight in, but silent and unseen until you turn them on.
+          configOverwrite: {
+            prejoinConfig: { enabled: false },
+            startWithAudioMuted: true,
+            startWithVideoMuted: true,
+          },
         });
         // Hanging up inside the meeting closes the panel.
         api.addListener("readyToClose", onLeave);
@@ -104,7 +127,7 @@ export function CallFrame({
       cancelled = true;
       api?.dispose();
     };
-  }, [room, name, onLeave]);
+  }, [room, url, name, onLeave]);
 
   return createPortal(
     <div
@@ -124,20 +147,13 @@ export function CallFrame({
     >
       <div className="call-frame__bar">
         <span>{t("call.provider", "Jitsi Meet")}</span>
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          {t("call.openTab", "Open in a tab")}
-        </a>
-        {docked ? (
-          <button
-            type="button"
-            aria-expanded={chatOpen}
-            onClick={toggleCallChat}
-          >
-            {chatOpen
-              ? t("call.hideChat", "Hide chat")
-              : t("call.showChat", "Show chat")}
-          </button>
-        ) : (
+        {/* A bare JaaS link has no token, so it can't be opened. */}
+        {!JAAS_APP_ID && (
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            {t("call.openTab", "Open in a tab")}
+          </a>
+        )}
+        {!docked && (
           <button type="button" onClick={() => setLarge(!large)}>
             {large ? t("call.shrink", "Shrink") : t("call.expand", "Expand")}
           </button>
@@ -150,6 +166,18 @@ export function CallFrame({
         >
           <X size={14} />
         </button>
+        {/* At the far right, next to the column it folds away. */}
+        {docked && (
+          <button
+            type="button"
+            aria-expanded={chatOpen}
+            aria-label={chatToggleLabel}
+            title={chatToggleLabel}
+            onClick={toggleCallChat}
+          >
+            <PanelRight size={16} />
+          </button>
+        )}
       </div>
       {failed && (
         <p className="call-frame__error">

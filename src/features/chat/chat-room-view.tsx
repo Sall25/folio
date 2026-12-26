@@ -140,6 +140,7 @@ import { InviteToRoomModal } from "./chat-modals";
 import { MentionPicker, type MentionItem } from "./mention-picker";
 import { CallBar, CallStartButton } from "./call-bar";
 import { setCallStage, useCallState } from "./call-store";
+import { useAutoJoinCall } from "./use-auto-join-call";
 import { RoomTopic } from "./room-topic";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
@@ -346,6 +347,7 @@ export function RoomContent({
   // You're in this room's meeting: it takes the room, chat moves to the side.
   const activeCall = useCallState();
   const inMeeting = variant === "full" && calls.call?.url === activeCall.url;
+  useAutoJoinCall(calls, callOpen, variant === "full" && isMember);
   const canEndCall =
     !!calls.call &&
     (calls.call.startedBy === meId || myMembership?.role === "owner");

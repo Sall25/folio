@@ -7,10 +7,13 @@ export type CallProvider = "jitsi";
  *  the browser). Matches the cutoff in start_chat_call (migration 070). */
 export const CALL_STALE_MS = 12 * 60 * 60 * 1000;
 
-/** The Jitsi server: our own once VITE_JITSI_DOMAIN is set. The public one
- *  cuts embedded calls off after 5 minutes, so it's only good for testing. */
-export const JITSI_DOMAIN: string =
-  import.meta.env.VITE_JITSI_DOMAIN || "meet.jit.si";
+/** Set to use JaaS (8x8's hosted Jitsi), which signs people in for us. */
+export const JAAS_APP_ID: string = import.meta.env.VITE_JAAS_APP_ID || "";
+/** The Jitsi server. Without JaaS it's VITE_JITSI_DOMAIN, or the public one,
+ *  which cuts embedded calls off after 5 minutes. */
+export const JITSI_DOMAIN: string = JAAS_APP_ID
+  ? "8x8.vc"
+  : import.meta.env.VITE_JITSI_DOMAIN || "meet.jit.si";
 const JITSI_ORIGIN = `https://${JITSI_DOMAIN}`;
 
 function slug(text: string): string {
@@ -45,7 +48,10 @@ function randomSuffix(): string {
 export function buildCallUrl(roomName: string, provider: CallProvider): string {
   switch (provider) {
     case "jitsi":
-      return `${JITSI_ORIGIN}/${jitsiRoomName(roomName)}`;
+      // JaaS rooms live under the app's id.
+      return [JITSI_ORIGIN, JAAS_APP_ID, jitsiRoomName(roomName)]
+        .filter(Boolean)
+        .join("/");
   }
 }
 
@@ -55,7 +61,9 @@ export function embeddableRoom(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.host !== JITSI_DOMAIN) return null;
-    return u.pathname.slice(1) || null;
+    const room = u.pathname.slice(1);
+    if (JAAS_APP_ID && !room.startsWith(`${JAAS_APP_ID}/`)) return null;
+    return room || null;
   } catch {
     return null;
   }
