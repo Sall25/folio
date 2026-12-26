@@ -1,0 +1,79 @@
+// A fuller room: edge-to-edge like a chat app, with messages sitting on the
+// composer. Delete this file and its import to go back.
+.chat-room-shell:not(.is-overlay) .chat-room {
+  // ── Use the whole width ───────────────────────────────────────────────
+  .chat-room__header,
+  .chat-room__bottom,
+  .chat-room__list > div,
+  > .study-idle {
+    max-width: none;
+    padding-inline: 20px;
+  }
+
+  > .study-bar {
+    width: calc(100% - 40px);
+    max-width: none;
+  }
+
+  // ── A slim top bar ────────────────────────────────────────────────────
+  .chat-room__header {
+    min-height: 52px;
+    padding-block: 8px;
+    background: color-mix(in srgb, var(--tt-text-primary) 2%, transparent);
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  .chat-room__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  // Name and member count on one line.
+  .chat-room__heading {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  // ── Messages rest on the composer ─────────────────────────────────────
+  .chat-room__list {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 4px;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    // Takes up the spare height; does nothing once the list scrolls.
+    > :first-child {
+      margin-top: auto;
+    }
+  }
+
+  .chat-msg__main {
+    max-width: min(100%, 900px); // long lines stay readable
+  }
+
+  // The start of the room: a left-aligned welcome, not a centred void.
+  .chat-room__empty {
+    align-items: flex-start;
+    gap: 6px;
+    padding: 24px 0 12px;
+    text-align: left;
+  }
+
+  .chat-room__empty-title {
+    font-size: 15px;
+  }
+
+  // ── Composer ──────────────────────────────────────────────────────────
+  .chat-room__bottom {
+    padding-bottom: 12px;
+  }
+
+  .chat-composer {
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+  }
+}

@@ -155,6 +155,7 @@ import "./chat-attachments.scss";
 import "./chat-blocks.scss";
 import "./block-thread.scss";
 import "./chat-showcase.scss";
+import "./room-look.scss";
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const PICKER_LIMIT = 5;
