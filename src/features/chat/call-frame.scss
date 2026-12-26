@@ -1,0 +1,166 @@
+.call-frame {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 32px));
+  height: min(320px, calc(100dvh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-lg, 0.75rem);
+  background: var(--tt-card-bg-color);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+
+  &--large {
+    inset: 16px;
+    width: auto;
+    height: auto;
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 12px;
+    font-size: 12.5px;
+    color: var(--tt-text-primary);
+
+    span {
+      flex: 1;
+      font-weight: 600;
+    }
+
+    a,
+    button {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: var(--tt-radius-sm);
+      background: transparent;
+      font: inherit;
+      color: var(--tt-text-secondary);
+      cursor: pointer;
+    }
+  }
+
+  &__meeting {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__error {
+    margin: 0;
+    padding: 0 12px 8px;
+    font-size: 12px;
+    color: var(--tt-color-red-dec-2, #e5484d);
+  }
+}
+
+// Docked over its room's stage.
+.call-frame--docked {
+  right: auto;
+  bottom: auto;
+  z-index: 40;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+// ── The room while you're in its meeting ────────────────────────────────
+.chat-room-shell.has-call {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  > .call-stage {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  > .chat-room {
+    flex: 0 0 360px;
+    width: 360px;
+    border-left: 1px solid var(--tt-border-color);
+  }
+
+  &.is-chat-closed > .chat-room {
+    display: none;
+  }
+}
+
+// The narrow chat column. The class is doubled to outrank the banner's
+// header rules.
+.chat-room-shell.has-call.has-call {
+  .chat-room__wide-only,
+  .chat-room__present,
+  .chat-room__icon,
+  .study-start__trigger span {
+    display: none;
+  }
+
+  .chat-room__header {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  .chat-room__heading {
+    flex: 1;
+    min-width: 0;
+
+    > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .chat-room__title {
+    font-size: 16px;
+  }
+
+  .chat-room__actions {
+    flex: none;
+    gap: 4px;
+  }
+
+  // You're already in the call: the card only needs its title and menu.
+  .call-bar__meta,
+  .call-bar__people,
+  .call-bar__btn.is-primary {
+    display: none;
+  }
+
+  .call-bar {
+    margin-inline: 8px;
+  }
+}
+
+@media (max-width: 800px) {
+  .chat-room-shell.has-call {
+    flex-direction: column;
+
+    > .call-stage {
+      flex: 0 0 45%;
+    }
+
+    > .chat-room {
+      flex: 1;
+      width: 100%;
+      border-left: 0;
+    }
+
+    &.is-chat-closed > .call-stage {
+      flex: 1;
+    }
+  }
+}

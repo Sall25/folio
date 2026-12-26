@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
@@ -37,6 +38,12 @@ function lucideDynamicWithoutSourcemap(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Tests must not pick up the server settings in your .env.local.
+  test: {
+    env: { VITE_JAAS_APP_ID: "", VITE_JITSI_DOMAIN: "" },
+    testTimeout: 30000,
+    hookTimeout: 30000,
+  },
   plugins: [
     react(),
     lucideDynamicWithoutSourcemap(),

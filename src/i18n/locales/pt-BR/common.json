@@ -3072,8 +3072,15 @@
     "endHint": "A reunião continua aberta até todos saírem.",
     "live": "Uma chamada está em andamento",
     "titleOf": "Chamada de {{name}}",
-    "joinHint": "Abre no seu navegador. Compartilhe sua tela pela barra de ferramentas da reunião.",
+    "joinHint": "Compartilhe sua tela pela barra de ferramentas da reunião.",
+    "openTab": "Abrir em uma aba",
+    "expand": "Expandir",
+    "shrink": "Reduzir",
+    "leave": "Sair da chamada",
+    "loadError": "Não foi possível carregar a chamada. Abra em uma aba.",
     "more": "Opções da chamada",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "hideChat": "Ocultar chat",
+    "showChat": "Mostrar chat"
   }
 }

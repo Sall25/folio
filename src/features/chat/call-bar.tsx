@@ -8,7 +8,7 @@ import { displayCallUrl, isCallOpen } from "src/lib/call-link";
 import type { ChatPerson } from "src/types";
 import "./call-bar.scss";
 
-// Header button: start a call in this room. The meeting opens in the browser.
+// Header button: start a call in this room.
 export function CallStartButton({ calls }: { calls: ChatCallApi }) {
   const { t } = useTranslation();
   const label = t("call.start", "Start a call");
@@ -130,7 +130,7 @@ export function CallBar({
             disabled={calls.join.isPending}
             title={t(
               "call.joinHint",
-              "Opens in your browser. Share your screen from the meeting toolbar.",
+              "Share your screen from the meeting toolbar.",
             )}
             onClick={() => calls.join.mutate({ id: call.id, url: call.url })}
           >

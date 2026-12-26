@@ -9,16 +9,28 @@ import {
   joinChatCall,
   startChatCall,
 } from "src/api/chat-calls";
-import { buildCallUrl, isCallOpen, isSafeCallUrl } from "src/lib/call-link";
+import { openCallFrame } from "src/features/chat/call-store";
+import {
+  buildCallUrl,
+  embeddableRoom,
+  isCallOpen,
+  isSafeCallUrl,
+} from "src/lib/call-link";
 
 const callKey = (roomId: string) => ["chat", "call", roomId] as const;
 const joinsKey = (callId: string) => ["chat", "call-joins", callId] as const;
 const openCallsKey = ["chat", "calls-open"] as const;
 
-// Opens the meeting. In the desktop app, window.open goes to the default
+// Opens the meeting in the browser. In the desktop app, window.open goes to the default
 // browser (installDesktopLinks, src/lib/desktop.ts).
 function openMeeting(url: string) {
   if (isSafeCallUrl(url)) window.open(url, "_blank", "noopener,noreferrer");
+}
+
+// Inside Folio for a link on our server, in the browser otherwise.
+function enterMeeting(url: string) {
+  if (embeddableRoom(url)) openCallFrame(url);
+  else openMeeting(url);
 }
 
 // The room's call + who pressed Join in Folio, live, with the three actions.
@@ -86,7 +98,7 @@ export function useChatCall(roomId: string, roomName: string) {
       await startChatCall({ roomId, provider: "jitsi", url });
       return url;
     },
-    onSuccess: openMeeting,
+    onSuccess: enterMeeting,
     onSettled: refreshAll,
   });
 
@@ -95,7 +107,7 @@ export function useChatCall(roomId: string, roomName: string) {
       await joinChatCall(c.id);
       return c.url;
     },
-    onSuccess: openMeeting,
+    onSuccess: enterMeeting,
     onSettled: refreshAll,
   });
 

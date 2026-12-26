@@ -139,6 +139,8 @@ import { chatRoomIdFromPath, otherDmMember, roomTitle } from "./chat-utils";
 import { InviteToRoomModal } from "./chat-modals";
 import { MentionPicker, type MentionItem } from "./mention-picker";
 import { CallBar, CallStartButton } from "./call-bar";
+import { setCallStage, useCallState } from "./call-store";
+import { useAutoJoinCall } from "./use-auto-join-call";
 import { RoomTopic } from "./room-topic";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
@@ -342,6 +344,10 @@ export function RoomContent({
   const calls = useChatCall(room.id, room.name ?? "");
   const [wallpaper, setWallpaper] = useRoomWallpaper(room.id);
   const callOpen = isCallOpen(calls.call, now);
+  // You're in this room's meeting: it takes the room, chat moves to the side.
+  const activeCall = useCallState();
+  const inMeeting = variant === "full" && calls.call?.url === activeCall.url;
+  useAutoJoinCall(calls, callOpen, variant === "full" && isMember);
   const canEndCall =
     !!calls.call &&
     (calls.call.startedBy === meId || myMembership?.role === "owner");
@@ -817,9 +823,10 @@ export function RoomContent({
 
   return (
     <div
-      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}`}
+      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}${inMeeting ? " has-call" : ""}${inMeeting && !activeCall.chatOpen ? " is-chat-closed" : ""}`}
       data-wallpaper={hasBanner && wallpaper !== "none" ? wallpaper : undefined}
     >
+      {inMeeting && <div className="call-stage" ref={setCallStage} />}
       <div className="chat-room">
         {variant === "full" && (
           <header className="chat-room__header">
