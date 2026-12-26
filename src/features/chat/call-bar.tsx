@@ -6,9 +6,10 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 import type { ChatCallApi } from "src/hooks/use-chat-call";
 import { displayCallUrl, isCallOpen } from "src/lib/call-link";
 import type { ChatPerson } from "src/types";
+import { CallFrame } from "./call-frame";
 import "./call-bar.scss";
 
-// Header button: start a call in this room. The meeting opens in the browser.
+// Header button: start a call in this room.
 export function CallStartButton({ calls }: { calls: ChatCallApi }) {
   const { t } = useTranslation();
   const label = t("call.start", "Start a call");
@@ -59,7 +60,12 @@ export function CallBar({
     return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
-  if (!call || !isCallOpen(call, now)) return null;
+  // Stays up even if someone ends the card while you're still in the meeting.
+  const frame = calls.activeUrl ? (
+    <CallFrame url={calls.activeUrl} onLeave={calls.leave} />
+  ) : null;
+
+  if (!call || !isCallOpen(call, now)) return frame;
 
   const starter = call.startedBy ? peopleById.get(call.startedBy) : undefined;
   const minutes = Math.max(0, Math.floor((now - call.startedAt) / 60_000));
@@ -80,6 +86,7 @@ export function CallBar({
 
   return (
     <div className="call-bar">
+      {frame}
       <div className="call-bar__main">
         <span className="call-bar__dot" aria-hidden="true" />
         <div className="call-bar__text">
@@ -130,7 +137,7 @@ export function CallBar({
             disabled={calls.join.isPending}
             title={t(
               "call.joinHint",
-              "Opens in your browser. Share your screen from the meeting toolbar.",
+              "Share your screen from the meeting toolbar.",
             )}
             onClick={() => calls.join.mutate({ id: call.id, url: call.url })}
           >

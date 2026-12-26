@@ -3072,7 +3072,12 @@
     "endHint": "The meeting stays open until everyone leaves.",
     "live": "A call is running",
     "titleOf": "{{name}}'s call",
-    "joinHint": "Opens in your browser. Share your screen from the meeting toolbar.",
+    "joinHint": "Share your screen from the meeting toolbar.",
+    "openTab": "Open in a tab",
+    "expand": "Expand",
+    "shrink": "Shrink",
+    "leave": "Leave call",
+    "loadError": "The call couldn't load. Open it in a tab.",
     "more": "Call options",
     "copied": "Copied"
   }

@@ -3072,7 +3072,12 @@
     "endHint": "La réunion reste ouverte jusqu’à ce que tout le monde parte.",
     "live": "Un appel est en cours",
     "titleOf": "Appel de {{name}}",
-    "joinHint": "S’ouvre dans votre navigateur. Partagez votre écran depuis la barre d’outils de la réunion.",
+    "joinHint": "Partagez votre écran depuis la barre d’outils de la réunion.",
+    "openTab": "Ouvrir dans un onglet",
+    "expand": "Agrandir",
+    "shrink": "Réduire",
+    "leave": "Quitter l’appel",
+    "loadError": "L’appel n’a pas pu se charger. Ouvrez-le dans un onglet.",
     "more": "Options de l’appel",
     "copied": "Copié"
   }
