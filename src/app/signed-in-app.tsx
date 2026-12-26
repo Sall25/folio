@@ -32,6 +32,7 @@ import {
 import { isDesktopApp } from "../lib/desktop";
 import { usePrefetchPages } from "../hooks/use-pages";
 import { markLoaded } from "../lib/load-progress";
+import { CallDock } from "src/features/chat/call-dock";
 
 // Everything a signed-in person needs: the app's providers, the router, the
 // sidebar and the pages. Loaded lazily from App.tsx, only once someone is
@@ -55,6 +56,7 @@ export default function SignedInApp() {
                             <UpdatePrompt />
                             <OfflineDocSync />
                             <ChatOutboxSync />
+                            <CallDock />
                             <WorkspacePresence />
                             {/* Desktop app: tabs in the title bar, the rail
                                 (workspaces, Home, Inbox, Chats) beside the

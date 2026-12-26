@@ -6,7 +6,6 @@ import { Button } from "src/components/tiptap-ui-primitive/button";
 import type { ChatCallApi } from "src/hooks/use-chat-call";
 import { displayCallUrl, isCallOpen } from "src/lib/call-link";
 import type { ChatPerson } from "src/types";
-import { CallFrame } from "./call-frame";
 import "./call-bar.scss";
 
 // Header button: start a call in this room.
@@ -60,12 +59,7 @@ export function CallBar({
     return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
-  // Stays up even if someone ends the card while you're still in the meeting.
-  const frame = calls.activeUrl ? (
-    <CallFrame url={calls.activeUrl} onLeave={calls.leave} />
-  ) : null;
-
-  if (!call || !isCallOpen(call, now)) return frame;
+  if (!call || !isCallOpen(call, now)) return null;
 
   const starter = call.startedBy ? peopleById.get(call.startedBy) : undefined;
   const minutes = Math.max(0, Math.floor((now - call.startedAt) / 60_000));
@@ -86,7 +80,6 @@ export function CallBar({
 
   return (
     <div className="call-bar">
-      {frame}
       <div className="call-bar__main">
         <span className="call-bar__dot" aria-hidden="true" />
         <div className="call-bar__text">

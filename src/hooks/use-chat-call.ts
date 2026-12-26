@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "src/api/supabase-client";
 import {
@@ -9,6 +9,7 @@ import {
   joinChatCall,
   startChatCall,
 } from "src/api/chat-calls";
+import { openCallFrame } from "src/features/chat/call-store";
 import {
   buildCallUrl,
   embeddableRoom,
@@ -26,17 +27,15 @@ function openMeeting(url: string) {
   if (isSafeCallUrl(url)) window.open(url, "_blank", "noopener,noreferrer");
 }
 
+// Inside Folio for a link on our server, in the browser otherwise.
+function enterMeeting(url: string) {
+  if (embeddableRoom(url)) openCallFrame(url);
+  else openMeeting(url);
+}
+
 // The room's call + who pressed Join in Folio, live, with the three actions.
 export function useChatCall(roomId: string, roomName: string) {
   const qc = useQueryClient();
-
-  // The meeting being shown inside Folio, if any.
-  const [activeUrl, setActiveUrl] = useState<string | null>(null);
-  const enterMeeting = (url: string) => {
-    if (embeddableRoom(url)) setActiveUrl(url);
-    else openMeeting(url);
-  };
-  const leave = useCallback(() => setActiveUrl(null), []);
 
   const callQuery = useQuery({
     queryKey: callKey(roomId),
@@ -123,8 +122,6 @@ export function useChatCall(roomId: string, roomName: string) {
     start,
     join,
     end,
-    activeUrl,
-    leave,
   };
 }
 
