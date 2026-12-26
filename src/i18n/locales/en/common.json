@@ -1,4 +1,13 @@
 {
+  "roomLive": {
+    "share": "Share a live",
+    "placeholder": "YouTube or Twitch link",
+    "start": "Share",
+    "invalid": "Paste a YouTube video or a Twitch channel link.",
+    "titleOf": "{{name}}'s live",
+    "watch": "Watch",
+    "close": "Close live"
+  },
   "drafts": {
     "approve": "Approve",
     "reject": "Reject",

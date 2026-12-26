@@ -1,6 +1,11 @@
 // Meeting links for chat-room calls, and which of them can be shown inside
 // Folio.
 
+import {
+  parseLiveUrl,
+  type LiveSource,
+} from "src/components/tiptap-node/live-activity-node/live-embed";
+
 export type CallProvider = "jitsi";
 
 /** A call older than this with no "end" is treated as over (the starter closed
@@ -67,6 +72,19 @@ export function embeddableRoom(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** A YouTube or Twitch link a room can play; null for anything else. */
+export function roomLive(url: string): LiveSource | null {
+  const source = parseLiveUrl(url);
+  return source?.provider === "youtube" || source?.provider === "twitch"
+    ? source
+    : null;
+}
+
+/** Whether a session's link is shown inside Folio. */
+export function canShowInRoom(url: string): boolean {
+  return !!embeddableRoom(url) || !!roomLive(url);
 }
 
 /** Only https links are ever opened from a call card. */

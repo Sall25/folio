@@ -1,4 +1,5 @@
 {
+  "roomLive": { "share": "Partager un direct", "placeholder": "Lien YouTube ou Twitch", "start": "Partager", "invalid": "Collez le lien d’une vidéo YouTube ou d’une chaîne Twitch.", "titleOf": "Le direct de {{name}}", "watch": "Regarder", "close": "Fermer le direct" },
   "drafts": {
     "approve": "Approuver",
     "reject": "Refuser",

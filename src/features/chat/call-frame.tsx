@@ -3,7 +3,12 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { PanelRight, X } from "src/components/icons";
 import { useCurrentPerson } from "src/hooks/use-session";
-import { embeddableRoom, JAAS_APP_ID, JITSI_DOMAIN } from "src/lib/call-link";
+import {
+  embeddableRoom,
+  JAAS_APP_ID,
+  JITSI_DOMAIN,
+  roomLive,
+} from "src/lib/call-link";
 import { supabase } from "src/api/supabase-client";
 import { toggleCallChat, useCallState } from "./call-store";
 import "./call-frame.scss";
@@ -72,6 +77,12 @@ export function CallFrame({
   const [large, setLarge] = useState(false);
   const [failed, setFailed] = useState(false);
   const room = embeddableRoom(url);
+  const live = room ? null : roomLive(url);
+  const title = live
+    ? live.provider === "twitch"
+      ? "Twitch"
+      : "YouTube"
+    : t("call.provider", "Jitsi Meet");
   const name = person?.name;
 
   // In its own room the meeting fills the stage. The frame never moves in the
@@ -146,9 +157,9 @@ export function CallFrame({
       }
     >
       <div className="call-frame__bar">
-        <span>{t("call.provider", "Jitsi Meet")}</span>
+        <span>{title}</span>
         {/* A bare JaaS link has no token, so it can't be opened. */}
-        {!JAAS_APP_ID && (
+        {(live || !JAAS_APP_ID) && (
           <a href={url} target="_blank" rel="noopener noreferrer">
             {t("call.openTab", "Open in a tab")}
           </a>
@@ -160,8 +171,8 @@ export function CallFrame({
         )}
         <button
           type="button"
-          aria-label={t("call.leave", "Leave call")}
-          title={t("call.leave", "Leave call")}
+          aria-label={t(live ? "roomLive.close" : "call.leave")}
+          title={t(live ? "roomLive.close" : "call.leave")}
           onClick={onLeave}
         >
           <X size={14} />
@@ -184,7 +195,17 @@ export function CallFrame({
           {t("call.loadError", "The call couldn't load. Open it in a tab.")}
         </p>
       )}
-      <div className="call-frame__meeting" ref={holder} />
+      <div className="call-frame__meeting" ref={holder}>
+        {live && (
+          <iframe
+            src={live.src}
+            title={title}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        )}
+      </div>
     </div>,
     document.body,
   );

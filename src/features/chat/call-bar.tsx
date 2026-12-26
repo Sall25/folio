@@ -1,28 +1,93 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, MoreHorizontal, Video, X } from "src/components/icons";
+import {
+  Check,
+  Copy,
+  MoreHorizontal,
+  Radio,
+  Video,
+  X,
+} from "src/components/icons";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar";
 import { Button } from "src/components/tiptap-ui-primitive/button";
 import type { ChatCallApi } from "src/hooks/use-chat-call";
-import { displayCallUrl, isCallOpen } from "src/lib/call-link";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "src/components/tiptap-ui-primitive/popover";
+import { displayCallUrl, isCallOpen, roomLive } from "src/lib/call-link";
 import type { ChatPerson } from "src/types";
 import "./call-bar.scss";
 
-// Header button: start a call in this room.
+// Paste a YouTube or Twitch link to watch it together in the room.
+function ShareLiveButton({ calls }: { calls: ChatCallApi }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState("");
+  const valid = !!roomLive(link.trim());
+  const label = t("roomLive.share");
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" className="chat-room__action" tooltip={label}>
+          <Radio className="tiptap-button-icon" />
+          <span className="tiptap-button-text chat-room__wide-only">
+            {label}
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="share-live">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid || calls.start.isPending) return;
+            calls.start.mutate(link.trim(), {
+              onSuccess: () => {
+                setOpen(false);
+                setLink("");
+              },
+            });
+          }}
+        >
+          <input
+            type="url"
+            autoFocus
+            value={link}
+            placeholder={t("roomLive.placeholder")}
+            aria-label={t("roomLive.placeholder")}
+            onChange={(e) => setLink(e.target.value)}
+          />
+          <button type="submit" disabled={!valid || calls.start.isPending}>
+            {t("roomLive.start")}
+          </button>
+        </form>
+        {link && !valid && <p>{t("roomLive.invalid")}</p>}
+        {calls.start.error && <p>{calls.start.error.message}</p>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// Header buttons: start a call, or share a live.
 export function CallStartButton({ calls }: { calls: ChatCallApi }) {
   const { t } = useTranslation();
   const label = t("call.start", "Start a call");
   return (
-    <Button
-      variant="ghost"
-      className="chat-room__action"
-      tooltip={label}
-      disabled={calls.start.isPending}
-      onClick={() => calls.start.mutate()}
-    >
-      <Video className="tiptap-button-icon" />
-      <span className="tiptap-button-text chat-room__wide-only">{label}</span>
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        className="chat-room__action"
+        tooltip={label}
+        disabled={calls.start.isPending}
+        onClick={() => calls.start.mutate()}
+      >
+        <Video className="tiptap-button-icon" />
+        <span className="tiptap-button-text chat-room__wide-only">{label}</span>
+      </Button>
+      <ShareLiveButton calls={calls} />
+    </>
   );
 }
 
@@ -63,6 +128,7 @@ export function CallBar({
 
   const starter = call.startedBy ? peopleById.get(call.startedBy) : undefined;
   const minutes = Math.max(0, Math.floor((now - call.startedAt) / 60_000));
+  const live = roomLive(call.url);
   const error = calls.start.error ?? calls.join.error ?? calls.end.error;
 
   const copyLink = () => {
@@ -84,15 +150,22 @@ export function CallBar({
         <span className="call-bar__dot" aria-hidden="true" />
         <div className="call-bar__text">
           <strong className="call-bar__title">
-            {starter
-              ? t("call.titleOf", {
-                  name: starter.name,
-                  defaultValue: "{{name}}'s call",
-                })
-              : t("call.started", "A call is running")}
+            {live && starter
+              ? t("roomLive.titleOf", { name: starter.name })
+              : starter
+                ? t("call.titleOf", {
+                    name: starter.name,
+                    defaultValue: "{{name}}'s call",
+                  })
+                : t("call.started", "A call is running")}
           </strong>
           <span className="call-bar__meta">
-            {t("call.provider", "Jitsi Meet")} ·{" "}
+            {live
+              ? live.provider === "twitch"
+                ? "Twitch"
+                : "YouTube"
+              : t("call.provider", "Jitsi Meet")}{" "}
+            ·{" "}
             {minutes < 1
               ? t("call.justNow", "just now")
               : t("call.minutesAgo", {
@@ -128,13 +201,17 @@ export function CallBar({
             type="button"
             className="call-bar__btn is-primary"
             disabled={calls.join.isPending}
-            title={t(
-              "call.joinHint",
-              "Share your screen from the meeting toolbar.",
-            )}
+            title={
+              live
+                ? undefined
+                : t(
+                    "call.joinHint",
+                    "Share your screen from the meeting toolbar.",
+                  )
+            }
             onClick={() => calls.join.mutate({ id: call.id, url: call.url })}
           >
-            {t("call.join", "Join call")}
+            {live ? t("roomLive.watch") : t("call.join", "Join call")}
           </button>
         )}
 
