@@ -3079,6 +3079,8 @@
     "leave": "Quitter l’appel",
     "loadError": "L’appel n’a pas pu se charger. Ouvrez-le dans un onglet.",
     "more": "Options de l’appel",
-    "copied": "Copié"
+    "copied": "Copié",
+    "hideChat": "Masquer la discussion",
+    "showChat": "Afficher la discussion"
   }
 }

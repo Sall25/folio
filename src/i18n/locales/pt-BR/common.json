@@ -3079,6 +3079,8 @@
     "leave": "Sair da chamada",
     "loadError": "Não foi possível carregar a chamada. Abra em uma aba.",
     "more": "Opções da chamada",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "hideChat": "Ocultar chat",
+    "showChat": "Mostrar chat"
   }
 }

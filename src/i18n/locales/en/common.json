@@ -3079,6 +3079,8 @@
     "leave": "Leave call",
     "loadError": "The call couldn't load. Open it in a tab.",
     "more": "Call options",
-    "copied": "Copied"
+    "copied": "Copied",
+    "hideChat": "Hide chat",
+    "showChat": "Show chat"
   }
 }

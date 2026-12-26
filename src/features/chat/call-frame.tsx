@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { X } from "src/components/icons";
 import { useCurrentPerson } from "src/hooks/use-session";
 import { embeddableRoom, JITSI_DOMAIN } from "src/lib/call-link";
+import { toggleCallChat, useCallState } from "./call-store";
 import "./call-frame.scss";
 
 type JitsiApi = {
@@ -60,6 +61,25 @@ export function CallFrame({
   const room = embeddableRoom(url);
   const name = person?.name;
 
+  // In its own room the meeting fills the stage. The frame never moves in the
+  // DOM (that would reload the meeting): it is positioned over the stage.
+  const { stage, chatOpen } = useCallState();
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (!stage) return;
+    const measure = () => setRect(stage.getBoundingClientRect());
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    observer.observe(document.body);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [stage]);
+  const docked = stage && rect ? rect : null;
+
   useEffect(() => {
     if (!room) return;
     let api: JitsiApi | undefined;
@@ -87,15 +107,41 @@ export function CallFrame({
   }, [room, name, onLeave]);
 
   return createPortal(
-    <div className={`call-frame${large ? " call-frame--large" : ""}`}>
+    <div
+      className={`call-frame${
+        docked ? " call-frame--docked" : large ? " call-frame--large" : ""
+      }`}
+      style={
+        docked
+          ? {
+              top: docked.top,
+              left: docked.left,
+              width: docked.width,
+              height: docked.height,
+            }
+          : undefined
+      }
+    >
       <div className="call-frame__bar">
         <span>{t("call.provider", "Jitsi Meet")}</span>
         <a href={url} target="_blank" rel="noopener noreferrer">
           {t("call.openTab", "Open in a tab")}
         </a>
-        <button type="button" onClick={() => setLarge(!large)}>
-          {large ? t("call.shrink", "Shrink") : t("call.expand", "Expand")}
-        </button>
+        {docked ? (
+          <button
+            type="button"
+            aria-expanded={chatOpen}
+            onClick={toggleCallChat}
+          >
+            {chatOpen
+              ? t("call.hideChat", "Hide chat")
+              : t("call.showChat", "Show chat")}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setLarge(!large)}>
+            {large ? t("call.shrink", "Shrink") : t("call.expand", "Expand")}
+          </button>
+        )}
         <button
           type="button"
           aria-label={t("call.leave", "Leave call")}
