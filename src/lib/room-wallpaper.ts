@@ -13,6 +13,11 @@ export const ROOM_WALLPAPERS = [
   "dots",
   "grid",
   "lines",
+  "diamonds",
+  "stripes",
+  "checks",
+  "rings",
+  "stars",
 ] as const;
 
 export type RoomWallpaper = (typeof ROOM_WALLPAPERS)[number];

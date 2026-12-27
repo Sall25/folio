@@ -100,3 +100,7 @@
     display: none !important;
   }
 }
+:root.dark:not([data-theme]) .room-panel {
+  background: #141414;
+  border-left-color: transparent;
+}

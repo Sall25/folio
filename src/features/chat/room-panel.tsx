@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "src/components/tiptap-ui-primitive/avatar/avatar";
 import type { ChatCallApi } from "src/hooks/use-chat-call";
@@ -15,6 +15,7 @@ export function RoomPanel({
   callOpen,
   studyIds,
   canPost,
+  children,
 }: {
   members: { personId: string; role: string }[];
   onlineIds: string[];
@@ -24,6 +25,7 @@ export function RoomPanel({
   /** Who's in the running study session; empty when there is none. */
   studyIds: string[];
   canPost: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const call = callOpen ? calls.call : null;
@@ -113,6 +115,7 @@ export function RoomPanel({
       )}
       {group(t("roomPanel.online"), online, true)}
       {group(t("roomPanel.offline"), offline, false)}
+      {children}
     </aside>
   );
 }

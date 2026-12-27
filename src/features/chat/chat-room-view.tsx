@@ -158,6 +158,7 @@ import "./chat-blocks.scss";
 import "./block-thread.scss";
 import "./chat-showcase.scss";
 import "./room-look.scss";
+import { RoomShared } from "./room-shared";
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const PICKER_LIMIT = 5;
@@ -1298,7 +1299,15 @@ export function RoomContent({
           callOpen={callOpen}
           studyIds={sessionOpen ? study.participants : []}
           canPost={isMember}
-        />
+        >
+          <RoomShared
+            attachments={attachments}
+            signedUrls={signedUrls}
+            blockRefs={blockRefs}
+            pagesById={pagesById}
+            onOpenPage={setActivePageId}
+          />
+        </RoomPanel>
       )}
 
       {rowThreadOpen && threadMsg && threadRowRef?.pageId && (

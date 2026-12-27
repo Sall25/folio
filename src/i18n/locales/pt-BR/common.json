@@ -1,4 +1,5 @@
 {
+  "roomShared": { "title": "Compartilhado nesta sala" },
   "roomPanel": {
     "toggle": "Membros",
     "now": "Acontecendo agora",
@@ -256,7 +257,12 @@
         "ocean": "Oceano",
         "dots": "Pontos",
         "grid": "Grade",
-        "lines": "Linhas"
+        "lines": "Linhas",
+        "diamonds": "Losangos",
+        "stripes": "Listras",
+        "checks": "Xadrez",
+        "rings": "Anéis",
+        "stars": "Estrelas"
       }
     }
   },

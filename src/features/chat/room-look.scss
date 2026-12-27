@@ -92,3 +92,15 @@
     display: none;
   }
 }
+// Default theme in dark mode: the header matches the side panel.
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) .chat-room {
+  .chat-room__header {
+    background: #141414;
+    border-bottom-color: transparent;
+  }
+}
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) {
+  .chat-room {
+    background: #151515;
+  }
+}
