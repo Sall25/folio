@@ -22,6 +22,7 @@ import { OutboxNote } from "./outbox-note";
 import type { JSONContent } from "@tiptap/core";
 import { useLocation, useNavigate } from "@tanstack/react-location";
 import {
+  PanelRight,
   ArrowUp,
   ArrowUpRight,
   Check,
@@ -141,6 +142,7 @@ import { MentionPicker, type MentionItem } from "./mention-picker";
 import { CallBar, CallStartButton } from "./call-bar";
 import { setCallStage, useCallState } from "./call-store";
 import { useAutoJoinCall } from "./use-auto-join-call";
+import { RoomPanel } from "./room-panel";
 import { RoomTopic } from "./room-topic";
 import { StudySessionBar, StudyStartMenu } from "./study-session";
 import {
@@ -335,6 +337,22 @@ export function RoomContent({
   );
 
   const [threadFor, setThreadFor] = useState<string | null>(null);
+  // The members column, shown unless you've folded it away.
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem("folio:room-panel") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const togglePanel = () => {
+    setPanelOpen(!panelOpen);
+    try {
+      localStorage.setItem("folio:room-panel", panelOpen ? "0" : "1");
+    } catch {
+      /* storage blocked */
+    }
+  };
 
   const study = useStudySession(room.id);
   const sessionOpen = isSessionOpen(study.session, now);
@@ -349,6 +367,8 @@ export function RoomContent({
   const activeCall = useCallState();
   const inMeeting = variant === "full" && calls.call?.url === activeCall.url;
   useAutoJoinCall(calls, callOpen, variant === "full" && isMember);
+  const hasPanel = variant === "full" && room.kind === "room" && isMember;
+  const showPanel = hasPanel && panelOpen && !inMeeting;
   const canEndCall =
     !!calls.call &&
     (calls.call.startedBy === meId || myMembership?.role === "owner");
@@ -824,7 +844,7 @@ export function RoomContent({
 
   return (
     <div
-      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}${inMeeting ? " has-call" : ""}${inMeeting && !activeCall.chatOpen ? " is-chat-closed" : ""}`}
+      className={`chat-room-shell${variant === "panel" ? " is-overlay" : ""}${hasBanner ? " has-banner" : ""}${inMeeting ? " has-call" : ""}${showPanel ? " has-panel" : ""}${inMeeting && !activeCall.chatOpen ? " is-chat-closed" : ""}`}
       data-wallpaper={hasBanner && wallpaper !== "none" ? wallpaper : undefined}
     >
       {inMeeting && <div className="call-stage" ref={setCallStage} />}
@@ -929,6 +949,18 @@ export function RoomContent({
                   <span className="tiptap-button-text chat-room__wide-only">
                     {t("chat.showcase.open", "Open showcase")}
                   </span>
+                </Button>
+              )}
+              {hasPanel && !inMeeting && (
+                <Button
+                  variant="ghost"
+                  className="room-panel-toggle"
+                  aria-expanded={panelOpen}
+                  aria-label={t("roomPanel.toggle")}
+                  tooltip={t("roomPanel.toggle")}
+                  onClick={togglePanel}
+                >
+                  <PanelRight className="tiptap-button-icon" />
                 </Button>
               )}
               {room.kind === "room" && isMember && (
@@ -1257,6 +1289,17 @@ export function RoomContent({
           )}
         </div>
       </div>
+      {showPanel && (
+        <RoomPanel
+          members={room.members}
+          onlineIds={present.map((p) => p.id)}
+          peopleById={peopleById}
+          calls={calls}
+          callOpen={callOpen}
+          studyIds={sessionOpen ? study.participants : []}
+          canPost={isMember}
+        />
+      )}
 
       {rowThreadOpen && threadMsg && threadRowRef?.pageId && (
         <RowThreadPanel

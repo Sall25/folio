@@ -1,4 +1,16 @@
 {
+  "roomPanel": {
+    "toggle": "Members",
+    "now": "Happening now",
+    "online": "Here now",
+    "offline": "Not here",
+    "owner": "Owner",
+    "live": "Live",
+    "call": "Call",
+    "study": "Study session",
+    "join": "Join",
+    "watch": "Watch"
+  },
   "roomLive": {
     "share": "Share a live",
     "placeholder": "YouTube or Twitch link",

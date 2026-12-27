@@ -1,4 +1,16 @@
 {
+  "roomPanel": {
+    "toggle": "Membros",
+    "now": "Acontecendo agora",
+    "online": "Aqui agora",
+    "offline": "Ausentes",
+    "owner": "Proprietário",
+    "live": "Ao vivo",
+    "call": "Chamada",
+    "study": "Sessão de estudo",
+    "join": "Entrar",
+    "watch": "Assistir"
+  },
   "roomLive": {
     "share": "Compartilhar uma live",
     "placeholder": "Link do YouTube ou da Twitch",

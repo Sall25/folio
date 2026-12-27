@@ -28,12 +28,6 @@
     height: 30px;
   }
 
-  // Name and member count on one line.
-  .chat-room__heading {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 10px;
-  }
 
   // ── Messages rest on the composer ─────────────────────────────────────
   .chat-room__list {
@@ -75,5 +69,26 @@
   .chat-composer {
     border-radius: 12px;
     background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+  }
+}
+.chat-room-shell:not(.is-overlay) .chat-room {
+  container-type: inline-size;
+
+  .chat-room__heading {
+    min-width: 160px;
+
+    > * {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// Narrow chat column: the header buttons keep only their icons.
+@container (max-width: 1100px) {
+  .chat-room__header .chat-room__wide-only,
+  .chat-room__header .study-start__trigger span {
+    display: none;
   }
 }
