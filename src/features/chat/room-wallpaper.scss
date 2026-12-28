@@ -129,3 +129,92 @@ $tints: (
     );
   }
 }
+
+// ── More patterns ────────────────────────────────────────────────────
+$ink: color-mix(in srgb, var(--tt-text-primary) 6%, transparent);
+
+[data-wallpaper="diamonds"] {
+  background-color: var(--tt-bg-color);
+  background-image:
+    repeating-linear-gradient(45deg, $ink 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-45deg, $ink 0 1px, transparent 1px 20px);
+}
+
+[data-wallpaper="stripes"] {
+  background-color: var(--tt-bg-color);
+  background-image: repeating-linear-gradient(
+    90deg,
+    $ink 0 1px,
+    transparent 1px 22px
+  );
+}
+
+[data-wallpaper="checks"] {
+  background-color: var(--tt-bg-color);
+  background-image: conic-gradient(
+    color-mix(in srgb, var(--tt-text-primary) 3%, transparent) 25%,
+    transparent 0 50%,
+    color-mix(in srgb, var(--tt-text-primary) 3%, transparent) 0 75%,
+    transparent 0
+  );
+  background-size: 28px 28px;
+}
+
+[data-wallpaper="rings"] {
+  background-color: var(--tt-bg-color);
+  background-image: radial-gradient(
+    circle,
+    transparent 8px,
+    $ink 8.5px 9.5px,
+    transparent 10px
+  );
+  background-size: 28px 28px;
+}
+
+[data-wallpaper="stars"] {
+  background-color: var(--tt-bg-color);
+  background-image:
+    radial-gradient(
+      color-mix(in srgb, var(--tt-text-primary) 30%, transparent) 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--tt-text-primary) 18%, transparent) 1px,
+      transparent 1.5px
+    ),
+    radial-gradient($ink 1.5px, transparent 2px);
+  background-size:
+    97px 89px,
+    61px 71px,
+    43px 37px;
+  background-position:
+    0 0,
+    23px 31px,
+    11px 7px;
+}
+
+// ── Default theme, dark: patterns only ───────────────────────────────
+:root.dark:not([data-theme]) {
+  // The flat tints and gradients aren't offered…
+  @each $id in slate, sage, sand, rose, sky, dusk, dawn, ocean {
+    .wp-swatch[data-wallpaper="#{$id}"] {
+      display: none;
+    }
+  }
+
+  // …and a room that already has one shows the plain surface.
+  .chat-room-shell[data-wallpaper] {
+    background-color: #151515;
+  }
+
+  @each $id in slate, sage, sand, rose, sky, dusk, dawn, ocean {
+    .chat-room-shell[data-wallpaper="#{$id}"] {
+      background: #151515;
+    }
+  }
+
+  // Let the pattern through: the chat column must not paint over it.
+  .chat-room-shell[data-wallpaper]:not(.is-overlay) .chat-room {
+    background: transparent;
+  }
+}

@@ -1,4 +1,26 @@
 {
+  "roomShared": { "title": "Shared in this room" },
+  "roomPanel": {
+    "toggle": "Members",
+    "now": "Happening now",
+    "online": "Here now",
+    "offline": "Not here",
+    "owner": "Owner",
+    "live": "Live",
+    "call": "Call",
+    "study": "Study session",
+    "join": "Join",
+    "watch": "Watch"
+  },
+  "roomLive": {
+    "share": "Share a live",
+    "placeholder": "YouTube or Twitch link",
+    "start": "Share",
+    "invalid": "Paste a YouTube video or a Twitch channel link.",
+    "titleOf": "{{name}}'s live",
+    "watch": "Watch",
+    "close": "Close live"
+  },
   "drafts": {
     "approve": "Approve",
     "reject": "Reject",
@@ -235,7 +257,12 @@
         "ocean": "Ocean",
         "dots": "Dots",
         "grid": "Grid",
-        "lines": "Lines"
+        "lines": "Lines",
+        "diamonds": "Diamonds",
+        "stripes": "Stripes",
+        "checks": "Checks",
+        "rings": "Rings",
+        "stars": "Stars"
       }
     }
   },

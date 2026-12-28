@@ -1,4 +1,26 @@
 {
+  "roomShared": { "title": "Compartilhado nesta sala" },
+  "roomPanel": {
+    "toggle": "Membros",
+    "now": "Acontecendo agora",
+    "online": "Aqui agora",
+    "offline": "Ausentes",
+    "owner": "Proprietário",
+    "live": "Ao vivo",
+    "call": "Chamada",
+    "study": "Sessão de estudo",
+    "join": "Entrar",
+    "watch": "Assistir"
+  },
+  "roomLive": {
+    "share": "Compartilhar uma live",
+    "placeholder": "Link do YouTube ou da Twitch",
+    "start": "Compartilhar",
+    "invalid": "Cole o link de um vídeo do YouTube ou de um canal da Twitch.",
+    "titleOf": "Live de {{name}}",
+    "watch": "Assistir",
+    "close": "Fechar live"
+  },
   "drafts": {
     "approve": "Aprovar",
     "reject": "Rejeitar",
@@ -235,7 +257,12 @@
         "ocean": "Oceano",
         "dots": "Pontos",
         "grid": "Grade",
-        "lines": "Linhas"
+        "lines": "Linhas",
+        "diamonds": "Losangos",
+        "stripes": "Listras",
+        "checks": "Xadrez",
+        "rings": "Anéis",
+        "stars": "Estrelas"
       }
     }
   },

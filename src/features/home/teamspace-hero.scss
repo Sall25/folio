@@ -351,3 +351,25 @@
     }
   }
 }
+// Above the banner: only the icon straddles its edge.
+.ts-hero {
+  .ts-hero__main {
+    position: relative; // or the positioned banner paints over it
+    z-index: 1;
+    align-items: flex-start;
+  }
+
+  // Clear the 32px overlap, so text never lands on the cover.
+  .ts-hero__info,
+  .ts-hero__actions {
+    padding-top: 44px;
+  }
+
+  @media (max-width: 720px) {
+    .ts-hero__info,
+    .ts-hero__actions {
+      flex-basis: 100%;
+      padding-top: 0;
+    }
+  }
+}

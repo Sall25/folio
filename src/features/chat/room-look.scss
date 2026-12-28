@@ -1,0 +1,129 @@
+// A fuller room: edge-to-edge like a chat app, with messages sitting on the
+// composer. Delete this file and its import to go back.
+.chat-room-shell:not(.is-overlay) .chat-room {
+  // ── Use the whole width ───────────────────────────────────────────────
+  .chat-room__header,
+  .chat-room__bottom,
+  .chat-room__list > div,
+  > .study-idle {
+    max-width: none;
+    padding-inline: 20px;
+  }
+
+  > .study-bar {
+    width: calc(100% - 40px);
+    max-width: none;
+  }
+
+  // ── A slim top bar ────────────────────────────────────────────────────
+  .chat-room__header {
+    min-height: 52px;
+    padding-block: 8px;
+    background: color-mix(in srgb, var(--tt-text-primary) 2%, transparent);
+    border-bottom: 1px solid var(--tt-border-color);
+  }
+
+  .chat-room__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  // ── Messages rest on the composer ─────────────────────────────────────
+  .chat-room__list {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 4px;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    // Takes up the spare height; does nothing once the list scrolls.
+    > :first-child {
+      margin-top: auto;
+    }
+  }
+
+  .chat-msg__main {
+    max-width: min(100%, 900px); // long lines stay readable
+  }
+
+  // The start of the room: a left-aligned welcome, not a centred void.
+  .chat-room__empty {
+    align-items: flex-start;
+    gap: 6px;
+    padding: 24px 0 12px;
+    text-align: left;
+  }
+
+  .chat-room__empty-title {
+    font-size: 15px;
+  }
+
+  // ── Composer ──────────────────────────────────────────────────────────
+  .chat-room__bottom {
+    padding-bottom: 12px;
+  }
+
+  .chat-composer {
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tt-text-primary) 5%, transparent);
+  }
+}
+.chat-room-shell:not(.is-overlay) .chat-room {
+  container-type: inline-size;
+
+  .chat-room__heading {
+    min-width: 160px;
+
+    > * {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// Narrow chat column: the header buttons keep only their icons.
+@container (max-width: 1100px) {
+  .chat-room__header .chat-room__wide-only,
+  .chat-room__header .study-start__trigger span {
+    display: none;
+  }
+}
+// Default theme in dark mode: the header matches the side panel.
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) .chat-room {
+  .chat-room__header {
+    background: #141414;
+    border-bottom-color: transparent;
+  }
+}
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) {
+  .chat-room {
+    background: #151515;
+  }
+}
+// Default theme, dark: header buttons in the same greys as the surfaces.
+:root.dark:not([data-theme]) .chat-room-shell.has-banner .chat-room__header {
+  .chat-room__action:not(.chat-room__action--invite),
+  .study-start__trigger,
+  .room-panel-toggle {
+    background: #1d1d1d;
+    border-color: transparent;
+
+    &:hover:not(:disabled) {
+      background: #262626;
+    }
+  }
+}
+// Default theme, dark: the composer in the same greys as the rest.
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) .chat-room {
+  .chat-composer {
+    background: #1d1d1d;
+    border-color: transparent;
+
+    &:focus-within {
+      border-color: #2e2e2e;
+    }
+  }
+}

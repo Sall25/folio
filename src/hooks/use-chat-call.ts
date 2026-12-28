@@ -12,9 +12,10 @@ import {
 import { openCallFrame } from "src/features/chat/call-store";
 import {
   buildCallUrl,
-  embeddableRoom,
+  canShowInRoom,
   isCallOpen,
   isSafeCallUrl,
+  roomLive,
 } from "src/lib/call-link";
 
 const callKey = (roomId: string) => ["chat", "call", roomId] as const;
@@ -29,7 +30,7 @@ function openMeeting(url: string) {
 
 // Inside Folio for a link on our server, in the browser otherwise.
 function enterMeeting(url: string) {
-  if (embeddableRoom(url)) openCallFrame(url);
+  if (canShowInRoom(url)) openCallFrame(url);
   else openMeeting(url);
 }
 
@@ -93,9 +94,12 @@ export function useChatCall(roomId: string, roomName: string) {
   }, [qc, roomId]);
 
   const start = useMutation({
-    mutationFn: async () => {
-      const url = buildCallUrl(roomName, "jitsi");
-      await startChatCall({ roomId, provider: "jitsi", url });
+    // With a link: share that live. Without: a new meeting.
+    mutationFn: async (link: string | void) => {
+      const provider = link ? roomLive(link)?.provider : "jitsi";
+      if (!provider) throw new Error("Not a YouTube or Twitch link");
+      const url = link || buildCallUrl(roomName, "jitsi");
+      await startChatCall({ roomId, provider, url });
       return url;
     },
     onSuccess: enterMeeting,
