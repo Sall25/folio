@@ -28,7 +28,6 @@
     height: 30px;
   }
 
-
   // ── Messages rest on the composer ─────────────────────────────────────
   .chat-room__list {
     display: flex;
@@ -102,5 +101,29 @@
 :root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) {
   .chat-room {
     background: #151515;
+  }
+}
+// Default theme, dark: header buttons in the same greys as the surfaces.
+:root.dark:not([data-theme]) .chat-room-shell.has-banner .chat-room__header {
+  .chat-room__action:not(.chat-room__action--invite),
+  .study-start__trigger,
+  .room-panel-toggle {
+    background: #1d1d1d;
+    border-color: transparent;
+
+    &:hover:not(:disabled) {
+      background: #262626;
+    }
+  }
+}
+// Default theme, dark: the composer in the same greys as the rest.
+:root.dark:not([data-theme]) .chat-room-shell:not(.is-overlay) .chat-room {
+  .chat-composer {
+    background: #1d1d1d;
+    border-color: transparent;
+
+    &:focus-within {
+      border-color: #2e2e2e;
+    }
   }
 }

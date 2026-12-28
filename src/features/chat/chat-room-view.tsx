@@ -159,6 +159,7 @@ import "./block-thread.scss";
 import "./chat-showcase.scss";
 import "./room-look.scss";
 import { RoomShared } from "./room-shared";
+import { RoomSidebarButton } from "./room-sidebar-button";
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const PICKER_LIMIT = 5;
@@ -852,6 +853,7 @@ export function RoomContent({
       <div className="chat-room">
         {variant === "full" && (
           <header className="chat-room__header">
+            <RoomSidebarButton />
             <span className="chat-room__icon">
               {room.kind === "dm" ? (
                 <Avatar src={partner?.avatarUrl ?? undefined} name={title} />
